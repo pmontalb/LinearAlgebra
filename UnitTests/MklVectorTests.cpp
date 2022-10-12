@@ -1,0 +1,20 @@
+
+#ifndef LA_USE_MKL
+	#error "wrong setup"
+#endif
+
+#include "VectorTestTemplate.h"
+#include "IgnoreWarning.h"
+
+using MklType = std::integral_constant<int, static_cast<int>(la::Provider::Mkl)>;
+
+#ifdef __clang__
+__START_IGNORING_WARNINGS__
+__IGNORE_WARNING__("-Wused-but-marked-unused")
+#endif
+
+INSTANTIATE_TYPED_TEST_SUITE_P(Mkl, VectorTests, MklType, );
+
+#ifdef __clang__
+__STOP_IGNORING_WARNINGS__
+#endif
