@@ -1,105 +1,60 @@
 
 #pragma once
 
-#include "Buffer.h"
+#include "Impl/Buffer.h"
+
+#include "Buffers/MemoryBuffer.h"
 
 namespace la
 {
+	template<typename T, Provider ProviderT>
+	class Matrix;
+
 	template<typename T, Provider ProviderT>
 	class Vector: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
+		friend class Matrix<T, ProviderT>;
 
 	public:
 		// constructors
-		explicit Vector(const std::size_t size) noexcept : Base(true), _buffer { 0x0, size } { this->Alloc(_buffer); }
-		explicit Vector(const std::size_t size, const T value) noexcept : Vector(size) { Fill(value); }
-		~Vector() noexcept { this->Free(_buffer); }
-		Vector(const Vector& rhs) noexcept : Vector(rhs._buffer.size) { Base::CopyFrom(_buffer, rhs._buffer); }
-		Vector(Vector&& rhs) noexcept : Base(std::move(rhs)), _buffer(rhs._buffer) { rhs._buffer = {}; }
-		[[nodiscard]] std::vector<T> Get() const noexcept { return Base::Get(_buffer); }
+		explicit Vector(const std::size_t size) noexcept;
+		explicit Vector(const std::size_t size, const T value) noexcept;
+		Vector(const Vector& rhs) noexcept;
+		Vector(Vector&& rhs) noexcept;
+		~Vector() noexcept;
+
+		[[nodiscard]] std::vector<T> Get() const noexcept;
 
 		// initializers
 		template<typename U>
-		constexpr Vector& CopyFrom(U&& rhs) noexcept
-		{
-			Base::CopyFrom(_buffer, rhs);
-			return *this;
-		}
-		constexpr Vector& Fill(const T value) noexcept
-		{
-			Base::Fill(_buffer, value);
-			return *this;
-		}
-		constexpr Vector& Reciprocal() noexcept
-		{
-			Base::Reciprocal(_buffer);
-			return *this;
-		}
-		constexpr Vector& LinSpace(const T x0, const T x1) noexcept
-		{
-			Base::LinSpace(_buffer, x0, x1);
-			return *this;
-		}
+		constexpr Vector& CopyFrom(U&& rhs) noexcept;
+		constexpr Vector& Fill(const T value) noexcept;
+		constexpr Vector& Reciprocal() noexcept;
+		constexpr Vector& LinSpace(const T x0, const T x1) noexcept;
 
 		// random
-		Vector& RandomUniform(const unsigned seed = 1234) noexcept
-		{
-			Base::RandomUniform(_buffer, seed);
-			return *this;
-		}
-		Vector& RandomGaussian(const unsigned seed = 1234)
-		{
-			Base::RandomGaussian(_buffer, seed);
-			return *this;
-		}
-		Vector& RandomShuffle(const unsigned seed = 1234)
-		{
-			Base::RandomShuffle(_buffer, seed);
-			return *this;
-		}
-		Vector& RandomShufflePair(Vector& other, const unsigned seed = 1234)
-		{
-			Base::RandomShufflePair(_buffer, other._buffer, seed);
-			return *this;
-		}
+		Vector& RandomUniform(const unsigned seed = 1234) noexcept;
+		Vector& RandomGaussian(const unsigned seed = 1234) noexcept;
+		Vector& RandomShuffle(const unsigned seed = 1234) noexcept;
+		Vector& RandomShufflePair(Vector& other, const unsigned seed = 1234) noexcept;
 
 		// BLAS
-		Vector Add(const Vector& rhs, const T alpha = T(1)) noexcept
-		{
-			Vector ret(*this);
-			ret.AddEqual(rhs, alpha);
-			return ret;
-		}
-		Vector& AddEqual(const Vector& rhs, const T alpha = T(1)) noexcept
-		{
-			Base::AddEqual(_buffer, rhs._buffer, alpha);
-			return *this;
-		}
-		Vector& Scale(const T alpha) noexcept
-		{
-			Base::Scale(_buffer, alpha);
-			return *this;
-		}
-		Vector& ElementWiseProduct(const Vector& rhs, const T alpha = T(1)) noexcept
-		{
-			Base::ElementWiseProduct(_buffer, _buffer, rhs._buffer, alpha);
-			return *this;
-		}
-		[[nodiscard]] T EuclideanNorm() const noexcept
-		{
-			return Base::EuclideanNorm(_buffer);
-		}
+		Vector Add(const Vector& rhs, const T alpha = T(1)) noexcept;
+		Vector& AddEqual(const Vector& rhs, const T alpha = T(1)) noexcept;
+		Vector& Scale(const T alpha) noexcept;
+		Vector& ElementWiseProduct(const Vector& rhs, const T alpha = T(1)) noexcept;
+		[[nodiscard]] T EuclideanNorm() const noexcept;
 
 		// Extra
-		[[nodiscard]] int AbsoluteMinimumIndex() const noexcept { return Base::AbsoluteMinimumIndex(_buffer); }
-		[[nodiscard]] int AbsoluteMaximumIndex() const noexcept { return Base::AbsoluteMaximumIndex(_buffer); }
-		[[nodiscard]] T AbsoluteMinimum() const noexcept { return Base::AbsoluteMinimum(_buffer); }
-		[[nodiscard]] T AbsoluteMaximum() const noexcept { return Base::AbsoluteMaximum(_buffer); }
-		[[nodiscard]] T Minimum() const noexcept { return Base::Minimum(_buffer); }
-		[[nodiscard]] T Maximum() const noexcept { return Base::Maximum(_buffer); }
-		[[nodiscard]] T Sum() const noexcept { return Base::Sum(_buffer); }
+		[[nodiscard]] int AbsoluteMinimumIndex() const noexcept;
+		[[nodiscard]] int AbsoluteMaximumIndex() const noexcept;
+		[[nodiscard]] T AbsoluteMinimum() const noexcept;
+		[[nodiscard]] T AbsoluteMaximum() const noexcept;
+		[[nodiscard]] T Minimum() const noexcept;
+		[[nodiscard]] T Maximum() const noexcept;
+		[[nodiscard]] T Sum() const noexcept;
 
 		// Utilities
 		constexpr auto Size() const noexcept { return _buffer.size; }
@@ -115,54 +70,17 @@ namespace la
 		}
 
 		// operators
-		Vector operator+(const Vector& rhs) const noexcept
-		{
-			Vector ret(*this);
-			ret += rhs;
+		Vector operator+(const Vector& rhs) const noexcept;
+		Vector& operator+=(const Vector& rhs) noexcept;
+		Vector operator-(const Vector& rhs) const noexcept;
+		Vector& operator-=(const Vector& rhs) noexcept;
+		Vector operator%(const Vector& rhs) const noexcept;
+		Vector& operator%=(const Vector& rhs) noexcept;
+		Vector operator*(const T& rhs) const noexcept;
+		Vector& operator*=(const T& rhs) noexcept;
 
-			return ret;
-		}
-		Vector& operator+=(const Vector& rhs) noexcept
-		{
-			AddEqual(rhs);
-			return *this;
-		}
-		Vector operator-(const Vector& rhs) const noexcept
-		{
-			Vector ret(*this);
-			ret -= rhs;
-
-			return ret;
-		}
-		Vector& operator-=(const Vector& rhs) noexcept
-		{
-			AddEqual(rhs, T(-1));
-			return *this;
-		}
-		Vector operator%(const Vector& rhs) const noexcept
-		{
-			Vector ret(*this);
-			ret.ElementWiseProduct(rhs);
-
-			return ret;
-		}
-		Vector& operator%=(const Vector& rhs) noexcept
-		{
-			ElementWiseProduct(rhs);
-			return *this;
-		}
-		Vector operator*(const T& rhs) const noexcept
-		{
-			Vector ret(*this);
-			ret.Scale(rhs);
-
-			return ret;
-		}
-		Vector& operator*=(const T& rhs) noexcept
-		{
-			Scale(rhs);
-			return *this;
-		}
+	protected:
+		Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept;
 
 	private:
 		la::buffer::MemoryBuffer<ProviderT, Domain> _buffer;
@@ -170,50 +88,19 @@ namespace la
 
 	// static API
 	template<typename T, Provider ProviderT>
-	constexpr inline Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size)
-	{
-		Vector<T, ProviderT> ret(size);
-		ret.LinSpace(x0, x1);
-		return ret;
-	}
+	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size);
 	template<typename T, Provider ProviderT>
-	inline Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234)
-	{
-		Vector<T, ProviderT> ret(size);
-		ret.RandomUniform(seed);
-		return ret;
-	}
+	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234);
 	template<typename T, Provider ProviderT>
-	inline Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234)
-	{
-		Vector<T, ProviderT> ret(size);
-		ret.RandomGaussian(seed);
-		return ret;
-	}
+	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234);
 	template<typename T, Provider ProviderT>
-	inline void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234)
-	{
-		v1.RandomShufflePair(v2, seed);
-	}
+	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234);
 	template<typename T, Provider ProviderT>
-	inline Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
-	{
-		Vector<T, ProviderT> ret(lhs);
-		ret += rhs;
-		return ret;
-	}
+	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
 	template<typename T, Provider ProviderT>
-	inline Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
-	{
-		Vector<T, ProviderT> ret(lhs);
-		ret -= rhs;
-		return ret;
-	}
+	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
 	template<typename T, Provider ProviderT>
-	inline Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
-	{
-		Vector<T, ProviderT> ret(lhs);
-		ret %= rhs;
-		return ret;
-	}
+	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
 }	 // namespace la
+
+#include "Impl/Vector.tpp"

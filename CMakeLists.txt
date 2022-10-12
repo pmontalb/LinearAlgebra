@@ -65,15 +65,6 @@ elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "clBlas")
 	message(FATAL_ERROR "not impl")
 endif()
 
-create_executable(
-	NAME Main
-	SOURCES main.cpp
-	SYSTEM_DEPENDENCIES
-#		MKL::MKL
-#		OpenBlas::OpenBlas
-		${LA_DEPENDENCIES}
-)
-
 add_subdirectory(UnitTests)
 
 

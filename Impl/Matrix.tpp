@@ -1,0 +1,486 @@
+
+#include "Matrix.h"
+
+namespace la
+{
+	// constructors
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const std::size_t nRows, const std::size_t nCols) noexcept : Base(true), _buffer(0x0, nRows, nCols)
+	{
+		this->Alloc(_buffer);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const std::size_t nRows, const std::size_t nCols, const T value) noexcept : Matrix(nRows, nCols)
+	{
+		Fill(value);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const std::size_t nRows) noexcept : Matrix(nRows, nRows)
+	{
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const Matrix& rhs) noexcept : Matrix(rhs._buffer.nRows, rhs._buffer.nCols)
+	{
+		Base::CopyFrom(_buffer, rhs._buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(Matrix&& rhs) noexcept : Base(std::move(rhs)), _buffer(rhs._buffer)
+	{
+		rhs._buffer = {};
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept : Base(false), _buffer(rhs._buffer)
+	{
+		assert(colStart < colEnd);
+		assert(colEnd <= Cols());
+
+		const auto nCols = colEnd - colStart;
+		_buffer.nCols = nCols;
+		_buffer.size = _buffer.nRows * nCols;
+
+		const auto colStartShift = colStart * Rows() * _buffer.ElementarySize();
+		_buffer.pointer += colStartShift;
+
+		SetUp(nCols);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept : Base(false), _buffer(0x0, nRows, nCols)
+	{
+		assert(startOffset + nRows * nCols <= rhs.size());
+		_buffer.pointer = rhs.GetBuffer().pointer + startOffset * rhs.GetBuffer().ElementarySize();
+		SetUp(nCols);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept : Matrix(nRows, nCols)
+	{
+		CopyFrom(rhs);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs) noexcept : Matrix(rhs.Size(), 1)
+	{
+		CopyFrom(rhs);
+	}
+
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::SetUp(const std::size_t nCols) noexcept
+	{
+		_columns.clear();
+		_columns.reserve(nCols);
+		for (std::size_t i = 0; i < nCols; i++)
+		{
+			const std::size_t colShift = i * Rows() * _buffer.ElementarySize();
+			la::buffer::MemoryBuffer<ProviderT, Domain> colBuffer(_buffer.pointer + colShift, _buffer.nRows);
+			_columns[i].emplace_back(colBuffer);
+		}
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::~Matrix() noexcept
+	{
+		this->Free(_buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	std::vector<T> Matrix<T, ProviderT>::Get() const noexcept
+	{
+		return Base::Get(_buffer);
+	}
+	template<typename T, Provider ProviderT>
+	std::vector<T> Matrix<T, ProviderT>::Get(std::size_t column) const noexcept
+	{
+		return _columns[column]->Get();
+	}
+
+	// initializers
+	template<typename T, Provider ProviderT>
+	template<typename U>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::CopyFrom(U&& rhs) noexcept
+	{
+		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, U>)
+			Base::CopyFrom(_buffer, rhs._buffer);
+		else
+			Base::CopyFrom(_buffer, rhs);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::Fill(const T value) noexcept
+	{
+		Base::Fill(_buffer, value);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::Reciprocal() noexcept
+	{
+		Base::Reciprocal(_buffer);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::LinSpace(const T x0, const T x1) noexcept
+	{
+		Base::LinSpace(_buffer, x0, x1);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::MakeIdentity() noexcept
+	{
+		Base::Eye(_buffer);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Vector<T, ProviderT> Matrix<T, ProviderT>::Flatten() const noexcept
+	{
+		Vector<T, ProviderT> ret(_buffer.size);
+		ret.CopyFrom(_buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::SetColumn(const Vector<T, ProviderT>& columnVector, const std::size_t column) noexcept
+	{
+		_columns[column]->CopyFrom(columnVector);
+	}
+
+	// Level-1 BLAS
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::Add(const Matrix& rhs, const T alpha) noexcept
+	{
+		Matrix ret(*this);
+		ret.AddEqual(rhs, alpha);
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::AddEqual(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) noexcept
+	{
+		Base::AddEqual(_buffer, rhs._buffer, lhsOperation, rhsOperation, alpha, beta);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::Scale(const T alpha) noexcept
+	{
+		Base::Scale(_buffer, alpha);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::ElementWiseProduct(const Matrix<T, ProviderT>& rhs, const T alpha) noexcept
+	{
+		Base::ElementWiseProduct(_buffer, rhs._buffer, alpha);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::EuclideanNorm() const noexcept
+	{
+		return Base::EuclideanNorm(_buffer);
+	}
+
+	// Level-2 BLAS
+	// y = alpha * A * x + beta * y
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> Matrix<T, ProviderT>::Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
+	{
+		Vector<T, ProviderT> ret(Rows());
+		Dot(ret, rhs, lhsOperation, alpha, beta);
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
+	{
+		if (lhsOperation == MatrixOperation::None)
+		{
+			assert(Cols() == rhs.size());
+			assert(Rows() == out.size());
+		}
+		else
+		{
+			assert(Rows() == rhs.size());
+			assert(Cols() == out.size());
+		}
+
+		Base::Dot(out._buffer, _buffer, rhs._buffer, lhsOperation, alpha, beta);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const bool rowWise, const T alpha)
+	{
+		const size_t onesSize = !rowWise ? Cols() : Rows();
+		Vector<T, ProviderT> ones(onesSize, T(1));
+		AddEqualBroadcast(rhs, ones, rowWise, alpha);
+
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const Vector<T, ProviderT>& ones, const bool rowWise, const T alpha)
+	{
+		assert((rowWise && rhs.size() == Cols()) || (!rowWise && rhs.size() == Rows()));
+		assert((rowWise && ones.size() == Rows()) || (!rowWise && ones.size() == Cols()));
+
+		if (rowWise)
+			Base::KroneckerProduct(_buffer, ones._buffer, rhs._buffer, alpha);
+		else
+			Base::KroneckerProduct(_buffer, rhs._buffer, ones._buffer, alpha);
+
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> Matrix<T, ProviderT>::RowWiseSum() const noexcept
+	{
+		Vector<T, ProviderT> ret(Rows());
+		RowWiseSum(ret);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::RowWiseSum(Vector<T, ProviderT>& out) const noexcept
+	{
+		Vector<T, ProviderT> ones(Cols(), 1.0);
+		RowWiseSum(out, ones);
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::RowWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
+	{
+		Base::RowWiseSum(out._buffer, _buffer, cache._buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> Matrix<T, ProviderT>::ColumnWiseSum() const noexcept
+	{
+		Vector<T, ProviderT> ret(Cols());
+		ColumnWiseSum(ret);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ColumnWiseSum(Vector<T, ProviderT>& out) const noexcept
+	{
+		Vector<T, ProviderT> ones(Rows(), 1.0);
+		RowWiseSum(out, ones);
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ColumnWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
+	{
+		Base::RowWiseSum(out._buffer, _buffer, cache._buffer, MatrixOperation::Transpose);
+	}
+
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ScaleColumns(const Vector<T, ProviderT>& alpha) noexcept
+	{
+		assert(Cols() == alpha.Size());
+
+		Base::ScaleColumns(_buffer, alpha._buffer);
+	}
+
+	// Level-3 BLAS
+	// A = alpha * B * C + beta * A
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::Multiply(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
+														const T alpha, const T beta) const noexcept
+	{
+		std::size_t nRows, nCols;
+		if (lhsOperation == MatrixOperation::None)
+			nRows = Rows();
+		else
+			nRows = Cols();
+		if (rhsOperation == MatrixOperation::None)
+			nCols = Cols();
+		else
+			nCols = Rows();
+
+		Matrix<T, ProviderT> ret(nRows, nCols);
+		Multiply(ret, rhs, lhsOperation, rhsOperation, alpha, beta);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::Multiply(Matrix& out, const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
+										const T alpha, const T beta) const noexcept
+	{
+		std::size_t nRowsEnd, nColsEnd, nColsRhsEnd;
+		if (lhsOperation == MatrixOperation::None)
+		{
+			nRowsEnd = Rows();
+			nColsEnd = Cols();
+		}
+		else
+		{
+			nRowsEnd = Cols();
+			nColsEnd = Rows();
+		}
+		if (rhsOperation == MatrixOperation::None)
+			nColsRhsEnd = rhs.nCols();
+		else
+			nColsRhsEnd = rhs.nRows();
+
+		SubMultiply(out, rhs, 0, 0, nRowsEnd, nColsEnd, 0, nColsRhsEnd, lhsOperation, rhsOperation, alpha, beta);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::SubMultiply(const Matrix& rhs, const size_t rowStart, const size_t colStart, const size_t nRows, const size_t nCols, const size_t colRhsStart,
+														   const size_t nColsRhs, const MatrixOperation lhsOperation,
+														   const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
+	{
+		Matrix<T, ProviderT> ret(Rows(), Cols(), 0.0);
+		SubMultiply(ret, rhs, rowStart, colStart, nRows, nCols, colRhsStart, nColsRhs, lhsOperation, rhsOperation, alpha, beta);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::SubMultiply(Matrix& out, const Matrix& rhs, const size_t rowStart, const size_t colStart, const size_t nRows, const size_t nCols, const size_t colRhsStart,
+										   const size_t nColsRhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
+										   const T alpha, const T beta) const noexcept
+	{
+		auto shiftedLhsBuffer = _buffer;
+		auto shiftedRhsBuffer = rhs._buffer;
+		auto shiftedOutBuffer = out._buffer;
+		if (rhsOperation == MatrixOperation::Transpose)
+		{
+			shiftedRhsBuffer.nRows = rhs.Cols();
+			shiftedRhsBuffer.nCols = rhs.Rows();
+		}
+
+		if (lhsOperation == MatrixOperation::None)
+			assert(this->Cols() == shiftedRhsBuffer.nRows);
+		else
+		{
+			shiftedLhsBuffer.nRows = Cols();
+			shiftedLhsBuffer.nCols = Rows();
+			assert(this->nRows() == shiftedRhsBuffer.nRows);
+		}
+
+		assert(rowStart <= (lhsOperation == MatrixOperation::None ? this->nRows() : this->nCols()));
+		assert(nRows + rowStart <= (lhsOperation == MatrixOperation::None ? this->nRows() : this->nCols()));
+		assert(colStart <= (lhsOperation == MatrixOperation::None ? this->nCols() : this->nRows()));
+		assert(nCols + colStart <= (lhsOperation == MatrixOperation::None ? this->nCols() : this->nRows()));
+		assert(colRhsStart <= (rhsOperation == MatrixOperation::None ? rhs.nCols() : rhs.nRows()));
+		assert(colRhsStart + nColsRhs <=  (rhsOperation == MatrixOperation::None ? rhs.nCols() : rhs.nRows()));
+
+		size_t rowOffset;
+		size_t colOffset;
+		size_t rowRhsOffset;
+		size_t colRhsOffset;
+		if (lhsOperation == MatrixOperation::None)
+		{
+			rowOffset = rowStart * this->_buffer.ElementarySize();
+			colOffset = colStart * this->nRows() * this->_buffer.ElementarySize();
+			rowRhsOffset = 0 * rhs.GetBuffer().ElementarySize();
+			colRhsOffset = colRhsStart * rhs.nRows() * rhs.GetBuffer().ElementarySize();
+		}
+		else
+		{
+			rowOffset = rowStart * this->nCols() * this->_buffer.ElementarySize();
+			colOffset = colStart * this->_buffer.ElementarySize();
+			rowRhsOffset = 0 * rhs.nCols() * rhs.GetBuffer().ElementarySize();
+			colRhsOffset = colRhsStart * rhs.GetBuffer().ElementarySize();
+		}
+
+		shiftedOutBuffer.pointer += rowOffset + colRhsOffset;
+		shiftedLhsBuffer.pointer += rowOffset + colOffset;
+		shiftedRhsBuffer.pointer += rowRhsOffset + colRhsOffset;
+
+		Base::SubMultiply(shiftedOutBuffer, shiftedLhsBuffer, shiftedRhsBuffer, nRows, nCols, nColsRhs, lhsOperation, rhsOperation, alpha, beta);
+	}
+
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::Invert(const MatrixOperation lhsOperation) noexcept
+	{
+		Base::Invert(_buffer, lhsOperation);
+	}
+
+	// random
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::RandomUniform(const unsigned seed) noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::RandomGaussian(const unsigned seed) noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::RandomShuffle(const unsigned seed) noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::RandomShufflePair(Matrix& other, const unsigned seed) noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::RandomShuffleColumns(const unsigned seed) noexcept
+	{
+	}
+
+	// Extra
+	template<typename T, Provider ProviderT>
+	int Matrix<T, ProviderT>::AbsoluteMinimumIndex() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	int Matrix<T, ProviderT>::AbsoluteMaximumIndex() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::AbsoluteMinimum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::AbsoluteMaximum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::Minimum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::Maximum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::Sum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	Vector<int, ProviderT> Matrix<T, ProviderT>::ColumnWiseArgAbsMinimum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ColumnWiseArgAbsMinimum(Vector<int, ProviderT>& out) const noexcept
+	{
+	}
+
+	template<typename T, Provider ProviderT>
+	Vector<int, ProviderT> Matrix<T, ProviderT>::ColumnWiseArgAbsMaximum() const noexcept
+	{
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ColumnWiseArgAbsMaximum(Vector<int, ProviderT>& out) const noexcept
+	{
+	}
+
+	// static API
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha)
+	{
+		Matrix<T, ProviderT> ret(lhs.size(), rhs.size(), 0.0);
+		KroneckerProduct(ret, lhs, rhs, alpha);
+
+		return ret;
+	}
+
+	template<typename T, Provider ProviderT>
+	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha)
+	{
+		detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>::KroneckerProduct(out._buffer, lhs._buffer, rhs._buffer, alpha);
+	}
+
+}	 // namespace la

@@ -18,24 +18,12 @@ namespace la::detail
 	class Buffer
 	{
 		using MemoryBuffer = buffer::MemoryBuffer<ProviderT, DomainT>;
+		using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
 		using Type = typename DomainTraits<DomainT>::Type;
 
 	public:
 		explicit Buffer(const bool isOwner) noexcept : _isOwner(isOwner) {}
 		Buffer(Buffer&& rhs) noexcept : _isOwner(rhs._isOwner) { rhs._isOwner = false; }
-
-	protected:
-		void Alloc(MemoryBuffer& buffer) noexcept
-		{
-			assert(_isOwner);
-			la::routines::host::Alloc(buffer);
-		}
-		void Free(MemoryBuffer& buffer) noexcept
-		{
-			if (!_isOwner)
-				return;
-			la::routines::host::Free(buffer);
-		}
 
 		static std::vector<Type> Get(const MemoryBuffer& buffer) noexcept
 		{
@@ -160,7 +148,7 @@ namespace la::detail
 				// TODO
 			}
 		}
-		static void ElementWiseProduct(MemoryBuffer& res, MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = 1.0) noexcept
+		static void ElementWiseProduct(MemoryBuffer& res, MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ElementWiseProduct(res, lhs, rhs, alpha);
@@ -179,6 +167,89 @@ namespace la::detail
 				// TODO
 			}
 			return norm;
+		}
+
+		static void Eye(MemoryTile& res) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Eye(res);
+			else
+			{
+				// TODO
+			}
+		}
+		static void AddEqual(MemoryTile& lhs, MemoryTile& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void Dot(MemoryBuffer& out, MemoryTile& lhs, MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void KroneckerProduct(MemoryTile& A, const MemoryBuffer& x, const MemoryBuffer& y, const Type alpha = Type(1)) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::KroneckerProduct(A, x, y, alpha);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void RowWiseSum(MemoryBuffer& x, const MemoryTile& A, MemoryBuffer& cache, const MatrixOperation aOperation = MatrixOperation::None) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::RowWiseSum(x, A, cache, aOperation);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void ScaleColumns(MemoryTile& z, const MemoryBuffer& alpha) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::ScaleColumns(z, alpha);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB,
+								const std::size_t nColsB, const std::size_t nColsC, const MatrixOperation opB = MatrixOperation::None, const MatrixOperation opC = MatrixOperation::None, const Type alpha = Type(1),
+								const Type beta = Type(0))
+		{
+			static_assert(OnHost<ProviderT>());
+
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
+			else
+			{
+				// TODO
+			}
+		}
+
+		static void Invert(MemoryTile& A, const MatrixOperation aOperation = MatrixOperation::None)
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Invert(A, aOperation);
+			else
+			{
+				// TODO
+			}
 		}
 
 		// Extra
@@ -260,6 +331,20 @@ namespace la::detail
 				// TODO
 			}
 			return sum;
+		}
+
+
+	protected:
+		void Alloc(MemoryBuffer& buffer) noexcept
+		{
+			assert(_isOwner);
+			la::routines::host::Alloc(buffer);
+		}
+		void Free(MemoryBuffer& buffer) noexcept
+		{
+			if (!_isOwner)
+				return;
+			la::routines::host::Free(buffer);
 		}
 
 	private:
