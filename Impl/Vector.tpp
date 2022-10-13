@@ -47,7 +47,7 @@ namespace la
 	template<typename U>
 	constexpr Vector<T, ProviderT>& Vector<T, ProviderT>::CopyFrom(U&& rhs) noexcept
 	{
-		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, U>)
+		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, std::decay_t<U>>)
 			Base::CopyFrom(_buffer, rhs._buffer);
 		else
 			Base::CopyFrom(_buffer, rhs);
@@ -228,47 +228,47 @@ namespace la
 
 	// static API
 	template<typename T, Provider ProviderT>
-	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size)
+	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept
 	{
 		Vector<T, ProviderT> ret(size);
 		ret.LinSpace(x0, x1);
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed)
+	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed) noexcept
 	{
 		Vector<T, ProviderT> ret(size);
 		ret.RandomUniform(seed);
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed)
+	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed) noexcept
 	{
 		Vector<T, ProviderT> ret(size);
 		ret.RandomGaussian(seed);
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed)
+	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed) noexcept
 	{
 		v1.RandomShufflePair(v2, seed);
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
+	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{
 		Vector<T, ProviderT> ret(lhs);
 		ret += rhs;
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
+	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{
 		Vector<T, ProviderT> ret(lhs);
 		ret -= rhs;
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs)
+	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{
 		Vector<T, ProviderT> ret(lhs);
 		ret %= rhs;

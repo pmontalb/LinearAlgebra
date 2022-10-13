@@ -88,19 +88,19 @@ namespace la
 
 	// static API
 	template<typename T, Provider ProviderT>
-	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size);
+	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234);
+	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234);
+	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234);
+	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
+	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
+	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs);
+	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/Vector.tpp"

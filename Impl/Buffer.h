@@ -128,6 +128,24 @@ namespace la::detail
 				// TODO
 			}
 		}
+		static void RandomShuffleColumns(MemoryTile& buffer, const unsigned seed) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::RandShuffleColumns(buffer, seed);
+			else
+			{
+				// TODO
+			}
+		}
+		static void RandomShuffleColumnsPair(MemoryTile& buffer, MemoryTile& other, const unsigned seed) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::RandShuffleColumnsPair(buffer, other, seed);
+			else
+			{
+				// TODO
+			}
+		}
 
 		// BLAS
 		static void AddEqual(MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
@@ -148,7 +166,7 @@ namespace la::detail
 				// TODO
 			}
 		}
-		static void ElementWiseProduct(MemoryBuffer& res, MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
+		static void ElementWiseProduct(MemoryBuffer& res, const MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ElementWiseProduct(res, lhs, rhs, alpha);
@@ -178,7 +196,7 @@ namespace la::detail
 				// TODO
 			}
 		}
-		static void AddEqual(MemoryTile& lhs, MemoryTile& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		static void AddEqual(MemoryTile& lhs, const MemoryTile& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
@@ -188,7 +206,7 @@ namespace la::detail
 			}
 		}
 
-		static void Dot(MemoryBuffer& out, MemoryTile& lhs, MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
@@ -332,7 +350,24 @@ namespace la::detail
 			}
 			return sum;
 		}
-
+		static void ColumnWiseArgAbsMinimum(const MemoryBuffer& out, const MemoryTile& buffer, const unsigned seed) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::ColumnWiseArgAbsMin(out, buffer);
+			else
+			{
+				// TODO
+			}
+		}
+		static void ColumnWiseArgAbsMaximum(const MemoryBuffer& out, const MemoryTile& buffer, const unsigned seed) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::ColumnWiseArgAbsMax(out, buffer);
+			else
+			{
+				// TODO
+			}
+		}
 
 	protected:
 		void Alloc(MemoryBuffer& buffer) noexcept

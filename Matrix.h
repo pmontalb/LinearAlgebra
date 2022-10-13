@@ -46,8 +46,23 @@ namespace la
 		// utilities
 		constexpr Vector<T, ProviderT> Flatten() const noexcept;
 		void SetColumn(const Vector<T, ProviderT>& columnVector, const std::size_t column) noexcept;
-		constexpr unsigned Rows() const noexcept { return _buffer.nRows; }
-		constexpr unsigned Cols() const noexcept { return _buffer.nCols; }
+		constexpr auto Rows() const noexcept { return _buffer.nRows; }
+		constexpr auto Cols() const noexcept { return _buffer.nCols; }
+		constexpr auto Size() const noexcept { return _buffer.size; }
+
+		template<typename OStream>
+		[[nodiscard]] friend OStream& operator<<(OStream& os, const Matrix& m)
+		{
+			const auto mat = m.Get();
+			for (std::size_t j = 0; j < m.Cols(); ++j)
+			{
+				for (std::size_t i = 0; i < m.Rows(); ++i)
+					os << mat[i + j * m.Rows()] << ",";
+				os << "\n";
+			}
+
+			return os;
+		}
 
 		// Level-1 BLAS
 		[[nodiscard]] Matrix Add(const Matrix& rhs, const T alpha = T(1)) noexcept;
@@ -62,8 +77,9 @@ namespace la
 		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 
-		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const bool rowWise = true, const T alpha = T(1));
-		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const Vector<T, ProviderT>& cache, const bool rowWise = true, const T alpha = T(1));
+		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const bool rowWise = true, const T alpha = T(1)) noexcept;
+		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const Vector<T, ProviderT>& cache, const bool rowWise = true, const T alpha = T(1)) noexcept;
+		static void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha) noexcept;
 
 		[[nodiscard]] Vector<T, ProviderT> RowWiseSum() const noexcept;
 		void RowWiseSum(Vector<T, ProviderT>& out) const noexcept;
@@ -98,6 +114,7 @@ namespace la
 		Matrix& RandomShuffle(const unsigned seed = 1234) noexcept;
 		Matrix& RandomShufflePair(Matrix& other, const unsigned seed = 1234) noexcept;
 		Matrix& RandomShuffleColumns(const unsigned seed = 1234) noexcept;
+		Matrix& RandomShuffleColumnsPair(Matrix& other, const unsigned seed = 1234) noexcept;
 
 		// Extra
 		[[nodiscard]] int AbsoluteMinimumIndex() const noexcept;
@@ -112,21 +129,54 @@ namespace la
 		[[nodiscard]] Vector<int, ProviderT> ColumnWiseArgAbsMaximum() const noexcept;
 		void ColumnWiseArgAbsMaximum(Vector<int, ProviderT>& out) const noexcept;
 
+		// operators
+		Matrix operator+(const Matrix& rhs) const noexcept;
+		Matrix& operator+=(const Matrix& rhs) noexcept;
+		Matrix operator-(const Matrix& rhs) const noexcept;
+		Matrix& operator-=(const Matrix& rhs) noexcept;
+		Matrix operator%(const Matrix& rhs) const noexcept;
+		Matrix& operator%=(const Matrix& rhs) noexcept;
+		Matrix operator*(const T& rhs) const noexcept;
+		Matrix& operator*=(const T& rhs) noexcept;
+		Vector<T, ProviderT> operator*(const Vector<T, ProviderT>& rhs) const noexcept;
+
 	private:
 		void SetUp(const std::size_t nCols) noexcept;
 
 	private:
 		la::buffer::MemoryTile<ProviderT, Domain> _buffer;
 		std::vector<std::unique_ptr<Vector<T, ProviderT>>> _columns {};
-
-		friend void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha);
 	};
 
 	// static API
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1));
+	constexpr Matrix<T, ProviderT> Eye(const std::size_t nRows) noexcept;
+
 	template<typename T, Provider ProviderT>
-	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1));
+	constexpr Matrix<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	template<typename T, Provider ProviderT>
+	void RandomShufflePair(Matrix<T, ProviderT>& v1, Matrix<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
+	template<typename T, Provider ProviderT>
+	void RandomShuffleColumnsPair(Matrix<T, ProviderT>& v1, Matrix<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator+(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator-(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator%(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
+	template<typename T, Provider ProviderT>
+	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 
 
 }	 // namespace la

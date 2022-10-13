@@ -7,6 +7,7 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
+# vector tests
 create_test(
 	NAME MklVectorTests
 	SOURCES MklVectorTests.cpp
@@ -44,3 +45,42 @@ create_test(
 		${ATLAS_LIBRARIES} GTest::gtest_main
 )
 target_compile_definitions(AtlasVectorTests PRIVATE LA_USE_ATLAS)
+
+# matrix tests
+create_test(
+	NAME MklMatrixTests
+	SOURCES MklMatrixTests.cpp
+	SYSTEM_DEPENDENCIES
+	MKL::MKL GTest::gtest_main
+)
+target_compile_definitions(MklMatrixTests PRIVATE LA_USE_MKL)
+
+create_test(
+	NAME BlasLapackMatrixTests
+	SOURCES BlasLapackMatrixTests.cpp
+	PUBLIC_SYSTEM_INCLUDE_DIRECTORIES
+		${BLAS_LAPACK_INCLUDES}
+	SYSTEM_DEPENDENCIES
+		${BLAS_LAPACK_LIBRARIES} GTest::gtest_main
+)
+target_compile_definitions(BlasLapackMatrixTests PRIVATE LA_USE_LAPACK_BLAS)
+
+create_test(
+	NAME OpenBlasMatrixTests
+	SOURCES OpenBlasMatrixTests.cpp
+	PUBLIC_SYSTEM_INCLUDE_DIRECTORIES
+		${OPEN_BLAS_INCLUDES}
+	SYSTEM_DEPENDENCIES
+		${OPEN_BLAS_LIBRARIES} GTest::gtest_main
+)
+target_compile_definitions(OpenBlasMatrixTests PRIVATE LA_USE_OPEN_BLAS)
+
+create_test(
+	NAME AtlasMatrixTests
+	SOURCES AtlasMatrixTests.cpp
+	PUBLIC_SYSTEM_INCLUDE_DIRECTORIES
+		${ATLAS_INCLUDES}
+	SYSTEM_DEPENDENCIES
+		${ATLAS_LIBRARIES} GTest::gtest_main
+)
+target_compile_definitions(AtlasMatrixTests PRIVATE LA_USE_ATLAS)
