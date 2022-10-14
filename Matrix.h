@@ -35,6 +35,55 @@ namespace la
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
 
+		// flat access
+		T operator[](const std::size_t i) const noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.size);
+			return _buffer.GetPointer()[i];
+		}
+		T& operator[](const std::size_t i) noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.size);
+			return _buffer.GetPointer()[i];
+		}
+		// row-col access
+		T operator()(const std::size_t i, const std::size_t j) const noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.nRows);
+			assert(j < _buffer.nCols);
+			return _buffer.GetPointer()[i + j * _buffer.nRows];
+		}
+		T& operator()(const std::size_t i, const std::size_t j) noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.nRows);
+			assert(j < _buffer.nCols);
+			return _buffer.GetPointer()[i + j * _buffer.nRows];
+		}
+
 		// initializers
 		template<typename U>
 		constexpr Matrix& CopyFrom(U&& rhs) noexcept;

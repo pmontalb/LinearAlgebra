@@ -29,6 +29,29 @@ namespace la
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
+		T operator[](const std::size_t i) const noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.size);
+			return _buffer.GetPointer()[i];
+		}
+		T& operator[](const std::size_t i) noexcept
+		{
+			if constexpr (!OnHost<ProviderT>())
+			{
+				// you should never use this when on device,
+				// you need to write a kernel or use some predefined operation
+				std::abort();
+			}
+			assert(i < _buffer.size);
+			return _buffer.GetPointer()[i];
+		}
+
 		// initializers
 		template<typename U>
 		constexpr Vector& CopyFrom(U&& rhs) noexcept;

@@ -74,6 +74,26 @@ TYPED_TEST_P(MatrixTests, Copy)
 	ASSERT_TRUE(this->AreEqual(m5, m6));
 }
 
+TYPED_TEST_P(MatrixTests, BracketOperator)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Matrix<float, Provider> m1(10, 12, 1.2345f);
+	m1[4] = 2.0;
+
+	const auto v2 = m1;
+	std::cout << v2[0];
+
+	auto _v = m1.Get();
+	ASSERT_FLOAT_EQ(_v[4], 2.0);
+
+	m1(1, 5) = 4;
+	std::cout << v2(2, 4);
+
+	_v = m1.Get();
+	ASSERT_FLOAT_EQ(_v[1 + 5 * m1.Rows()], 4.0);
+}
+
 TYPED_TEST_P(MatrixTests, Eye)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
@@ -702,6 +722,7 @@ TYPED_TEST_P(MatrixTests, TransposeMultiply)
 REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Allocation,
 							Copy,
+							BracketOperator,
 							Eye,
 							Linspace,
 							RandomUniform,

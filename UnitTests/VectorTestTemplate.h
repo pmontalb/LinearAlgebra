@@ -59,6 +59,20 @@ TYPED_TEST_P(VectorTests, Copy)
 	ASSERT_TRUE(this->AreEqual(v5, v6));
 }
 
+TYPED_TEST_P(VectorTests, BracketOperator)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Vector<float, Provider> v1(10, 1.2345f);
+	v1[4] = 2.0;
+
+	const auto v2 = v1;
+	std::cout << v2[0];
+
+	auto _v = v1.Get();
+	ASSERT_FLOAT_EQ(_v[4], 2.0);
+}
+
 TYPED_TEST_P(VectorTests, LinSpace)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
@@ -297,6 +311,7 @@ TYPED_TEST_P(VectorTests, ElementWiseProduct)
 REGISTER_TYPED_TEST_SUITE_P(VectorTests,
 							Allocation,
 							Copy,
+							BracketOperator,
 							LinSpace,
 							RandomUniform,
 							RandomGaussian,
