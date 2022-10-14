@@ -260,16 +260,6 @@ namespace la::detail
 			}
 		}
 
-		static void Invert(MemoryTile& A, const MatrixOperation aOperation = MatrixOperation::None)
-		{
-			if constexpr (OnHost<ProviderT>())
-				la::routines::host::Invert(A, aOperation);
-			else
-			{
-				// TODO
-			}
-		}
-
 		// Extra
 		static int AbsoluteMinimumIndex(const MemoryBuffer& buffer) noexcept
 		{
@@ -350,7 +340,7 @@ namespace la::detail
 			}
 			return sum;
 		}
-		static void ColumnWiseArgAbsMinimum(const MemoryBuffer& out, const MemoryTile& buffer, const unsigned seed) noexcept
+		static void ColumnWiseArgAbsMinimum(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& out, const MemoryTile& buffer) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ColumnWiseArgAbsMin(out, buffer);
@@ -359,7 +349,7 @@ namespace la::detail
 				// TODO
 			}
 		}
-		static void ColumnWiseArgAbsMaximum(const MemoryBuffer& out, const MemoryTile& buffer, const unsigned seed) noexcept
+		static void ColumnWiseArgAbsMaximum(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& out, const MemoryTile& buffer) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ColumnWiseArgAbsMax(out, buffer);

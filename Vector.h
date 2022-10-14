@@ -15,7 +15,9 @@ namespace la
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
-		friend class Matrix<T, ProviderT>;
+
+		template<typename U, Provider P>
+		friend class Matrix;
 
 	public:
 		// constructors

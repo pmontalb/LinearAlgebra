@@ -30,6 +30,19 @@ public:
 
 		return true;
 	}
+
+	template<typename T, la::Provider U>
+	static la::Matrix<T, U> GetInvertibleMatrix(const std::size_t nRows, const unsigned seed = 1234) noexcept
+	{
+		auto A = la::RandomUniform<T, U>(nRows, nRows, seed);
+		auto _A = A.Get();
+
+		for (std::size_t i = 0; i < nRows; ++i)
+			_A[i + nRows * i] += 2;
+
+		A.CopyFrom(_A);
+		return A;
+	}
 };
 
 TYPED_TEST_SUITE_P(MatrixTests);
@@ -67,7 +80,7 @@ TYPED_TEST_P(MatrixTests, Eye)
 	const auto v = la::Eye<float, Provider>(128);
 
 	auto _v = v.Get();
-	for (size_t i = 0; i < v.Rows(); ++i)
+	for (std::size_t i = 0; i < v.Rows(); ++i)
 		ASSERT_TRUE(std::fabs(_v[i + v.Rows() * i] - 1.0f) <= 5e-16f);
 }
 
@@ -107,7 +120,7 @@ TYPED_TEST_P(MatrixTests, GetColumn)
 		auto col = m1.Get(j);
 
 		ASSERT_EQ(static_cast<unsigned>(col.size()), m1.Rows());
-		for (size_t i = 0; i < col.size(); ++i)
+		for (std::size_t i = 0; i < col.size(); ++i)
 			ASSERT_TRUE(std::fabs(col[i] - 1.2345f) <= 1e-7f);
 	}
 }
@@ -132,12 +145,12 @@ TYPED_TEST_P(MatrixTests, SetColumn)
 
 		if (j != 3)
 		{
-			for (size_t i = 0; i < col.size(); ++i)
+			for (std::size_t i = 0; i < col.size(); ++i)
 				ASSERT_TRUE(std::fabs(col[i] - _m1[i + m1.Rows() * j]) <= 1e-7f);
 		}
 		else
 		{
-			for (size_t i = 0; i < col.size(); ++i)
+			for (std::size_t i = 0; i < col.size(); ++i)
 				ASSERT_TRUE(std::fabs(col[i] - _v1[i]) <= 1e-7f);
 		}
 	}
@@ -154,9 +167,9 @@ TYPED_TEST_P(MatrixTests, RandomShuffle)
 	auto _m2 = m.Get();
 
 	// check columns have been permuted, not changing rows
-	for (size_t j = 0; j < m.Cols(); ++j)
+	for (std::size_t j = 0; j < m.Cols(); ++j)
 	{
-		size_t j2 = 0;
+		std::size_t j2 = 0;
 		bool found = false;
 		for (; j2 < m.Cols(); ++j2)
 		{
@@ -168,7 +181,7 @@ TYPED_TEST_P(MatrixTests, RandomShuffle)
 		}
 		ASSERT_TRUE(found);
 
-		for (size_t i = 0; i < m.Rows(); ++i)
+		for (std::size_t i = 0; i < m.Rows(); ++i)
 			ASSERT_DOUBLE_EQ(_m2[i + j2 * m.Rows()], _m1[i + j * m.Rows()]);
 	}
 }
@@ -187,9 +200,9 @@ TYPED_TEST_P(MatrixTests, RandomShufflePair)
 	auto _n2 = n.Get();
 
 	// check columns have been permuted, not changing rows
-	for (size_t j = 0; j < m.Cols(); ++j)
+	for (std::size_t j = 0; j < m.Cols(); ++j)
 	{
-		size_t j2 = 0;
+		std::size_t j2 = 0;
 		bool found = false;
 		for (; j2 < m.Cols(); ++j2)
 		{
@@ -201,7 +214,7 @@ TYPED_TEST_P(MatrixTests, RandomShufflePair)
 		}
 		ASSERT_TRUE(found);
 
-		size_t k2 = 0;
+		std::size_t k2 = 0;
 		found = false;
 		for (; k2 < m.Cols(); ++k2)
 		{
@@ -214,7 +227,7 @@ TYPED_TEST_P(MatrixTests, RandomShufflePair)
 		ASSERT_TRUE(found);
 		ASSERT_EQ(k2, j2);
 
-		for (size_t i = 0; i < m.Rows(); ++i)
+		for (std::size_t i = 0; i < m.Rows(); ++i)
 		{
 			ASSERT_DOUBLE_EQ(_m2[i + j2 * m.Rows()], _m1[i + j * m.Rows()]);
 			ASSERT_DOUBLE_EQ(_n2[i + j2 * n.Rows()], _n1[i + j * n.Rows()]);
@@ -227,8 +240,8 @@ TYPED_TEST_P(MatrixTests, SubMatrix)
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	la::Matrix<float, Provider> m = la::RandomGaussian<float, Provider>(10, 20, 1234);
 
-	const size_t nStart = 4;
-	const size_t nEnd = 17;
+	const std::size_t nStart = 4;
+	const std::size_t nEnd = 17;
 	la::Matrix<float, Provider> n(m, nStart, nEnd);
 
 	ASSERT_EQ(n.Rows(), m.Rows());
@@ -237,9 +250,9 @@ TYPED_TEST_P(MatrixTests, SubMatrix)
 	auto _m = m.Get();
 	auto _n = n.Get();
 
-	for (size_t i = 0; i < m.Rows(); ++i)
+	for (std::size_t i = 0; i < m.Rows(); ++i)
 	{
-		for (size_t j = nStart; j < nEnd; ++j)
+		for (std::size_t j = nStart; j < nEnd; ++j)
 		{
 			ASSERT_DOUBLE_EQ(_m[i + j * m.Rows()], _n[i + (j - nStart) * n.Rows()]);
 		}
@@ -270,6 +283,421 @@ TYPED_TEST_P(MatrixTests, ElementWiseProduct)
 		ASSERT_FLOAT_EQ(_m1[i] * _m2[i], _m3[i]);
 }
 
+TYPED_TEST_P(MatrixTests, ScaleColumns)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> m = la::RandomUniform<float, Provider>(10, 100, 1234);
+	la::Vector<float, Provider> v(m.Cols(), 2.0);
+
+	auto _v = v.Get();
+	auto _m1 = m.Get();
+
+	m.ScaleColumns(v);
+	auto _m2 = m.Get();
+
+	for (std::size_t i = 0; i < m.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < m.Cols(); ++j)
+			ASSERT_NEAR(_m2[i + j * m.Rows()], _m1[i + j * m.Rows()] * _v[j], 1e-7);
+	}
+}
+
+// BLAS
+TYPED_TEST_P(MatrixTests, Add)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
+	
+	auto _v1 = v1.Get();
+
+	la::Matrix<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Rows(), v1.Cols(), 1234);
+
+	auto _v2 = v2.Get();
+
+	auto v3 = v1 + v2;
+
+	auto _v3 = v3.Get();
+
+	for (std::size_t i = 0; i < v1.Size(); ++i)
+		ASSERT_TRUE(std::fabs(_v3[i] - _v1[i] - _v2[i]) <= 1e-7f);
+
+	auto v4 = v1.Add(v2, la::MatrixOperation::None, la::MatrixOperation::None, 1.0, 2.0);
+
+	auto _v4 = v4.Get();
+
+	for (std::size_t i = 0; i < v1.Size(); ++i)
+		ASSERT_NEAR(_v4[i], _v1[i] + 2.0f * _v2[i], 1.2e-7f);
+
+	la::Vector<int, Provider> v5(32, 5);
+
+	auto _v5 = v5.Get();
+
+	la::Vector<int, Provider> v6(32, 7);
+
+	auto _v6 = v6.Get();
+
+	auto v7 = v5.Add(v6, 3);
+
+	auto _v7 = v7.Get();
+
+	for (std::size_t i = 0; i < v7.Size(); ++i)
+		ASSERT_EQ(_v7[i], _v5[i] + 3 * _v6[i]);
+
+	auto v8 = v5.Add(v6, -2);
+
+	auto _v8 = v8.Get();
+
+	for (std::size_t i = 0; i < v7.Size(); ++i)
+		ASSERT_EQ(_v8[i], _v5[i] - 2 * _v6[i]);
+
+	v5.AddEqual(v6, +10);
+
+	auto _v5New = v5.Get();
+
+	for (std::size_t i = 0; i < v7.Size(); ++i)
+		ASSERT_EQ(_v5New[i], _v5[i] + 10 * _v6[i]);
+}
+
+TYPED_TEST_P(MatrixTests, AddMatrix)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	if constexpr (Provider != la::Provider::Mkl)
+		return;
+
+	la::Matrix<float, Provider> m1 = la::LinSpace<float, Provider>(-1.0f, 1.0f, 100, 100);
+
+	auto _m1 = m1.Get();
+
+	la::Matrix<float, Provider> m2 = la::RandomUniform<float, Provider>(m1.Rows(), m1.Cols(), 1234);
+
+	auto _m2 = m2.Get();
+
+	auto m3 = m1 + m2;
+
+	auto _m3 = m3.Get();
+
+	for (std::size_t i = 0; i < m1.Size(); ++i)
+		ASSERT_TRUE(std::fabs(_m3[i] - _m1[i] - _m2[i]) <= 1e-7f);
+
+	auto m4 = m1.Add(m2, la::MatrixOperation::None, la::MatrixOperation::None, 2.0, 3.0);
+
+	auto _m4 = m4.Get();
+
+	for (std::size_t i = 0; i < m1.Size(); ++i)
+		ASSERT_LT(std::fabs(_m4[i] / (2.0f * _m1[i] + 3.0f * _m2[i]) - 1.0f), 1e-7) << i << "; " << _m4[i] << "; " << 2.0f * _m1[i] - 3.0f * _m2[i];
+}
+
+TYPED_TEST_P(MatrixTests, BroadcastAdd)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> m1 = la::LinSpace<float, Provider>(-1.0f, 1.0f, 64, 128);
+
+	auto _m1 = m1.Get();
+	auto m1Copy = m1;
+
+	la::Vector<float, Provider> v1 = la::RandomUniform<float, Provider>(m1.Rows());
+
+	auto _v1 = v1.Get();
+
+	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(m1.Cols());
+
+	auto _v2 = v2.Get();
+
+	auto m2 = m1.AddEqualBroadcast(v1, false, 2.5f);
+
+	auto _m2 = m2.Get();
+
+	auto m3 = m1Copy.AddEqualBroadcast(v2, true, 5.2f);
+
+	auto _m3 = m3.Get();
+
+	for (std::size_t i = 0; i < m1.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < m1.Cols(); ++j)
+		{
+			ASSERT_NEAR(_m2[i + j * m1.Rows()], _m1[i + j * m1.Rows()] + 2.5f * _v1[i], 5e-7);
+			ASSERT_NEAR(_m3[i + j * m1.Rows()], _m1[i + j * m1.Rows()] + 5.2f * _v2[j], 5e-7);
+		}
+	}
+}
+
+TYPED_TEST_P(MatrixTests, Reciprocal)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(1.0, 2.0, 100);
+
+	auto _v1 = v1.Get();
+
+	v1.Reciprocal();
+	auto _v2 = v1.Get();
+
+	for (std::size_t i = 0; i < v1.Size(); ++i)
+		ASSERT_NEAR(1.0f / _v1[i], _v2[i], 1e-7);
+}
+
+TYPED_TEST_P(MatrixTests, Multiply)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+
+	auto _m1 = m1.Get();
+
+	la::Matrix<float, Provider> m2(10, 10, 9.8765f);
+
+	auto _m2 = m2.Get();
+
+	auto m3 = m1 * m2;
+
+	auto _m3 = m3.Get();
+
+	for (std::size_t i = 0; i < m1.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < m1.Cols(); ++j)
+		{
+			double m1m2 = 0.0;
+			for (std::size_t k = 0; k < m1.Cols(); ++k)
+				m1m2 += static_cast<double>(_m1[i + k * m1.Rows()] * _m2[k + j * m2.Rows()]);
+			ASSERT_TRUE(std::fabs(static_cast<float>(m1m2) - _m3[i + j * m1.Rows()]) <= 5e-5f);
+		}
+	}
+}
+
+TYPED_TEST_P(MatrixTests, SubMultiply)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+
+	auto _m1 = m1.Get();
+
+	la::Matrix<float, Provider> m2(10, 10, 9.8765f);
+
+	auto _m2 = m2.Get();
+
+	la::Matrix<float, Provider> m3(m1.Rows(), m2.Cols(), -123456789.0f);
+	auto _initialM3 = m3.Get();
+
+	la::Matrix<float, Provider> m4 = m1 * m2;
+	auto _m4 = m4.Get();
+
+	const std::size_t rowStartM1 = 2;
+	const std::size_t nRowsM1 = 3;
+
+	const std::size_t colStartM1 = 4;
+	const std::size_t nColsM1 = 4;
+
+	const std::size_t rowStartM2 = 3;
+	const std::size_t colStartM2 = 3;
+	const std::size_t nColsM2 = 5;
+	m1.SubMultiply(m3, m2, rowStartM1, colStartM1, nRowsM1, nColsM1, colStartM2, nColsM2);
+
+	auto _m3 = m3.Get();
+
+	for (std::size_t i = rowStartM1; i < rowStartM1 + nRowsM1; ++i)
+	{
+		for (std::size_t j = colStartM2; j < colStartM2 + nColsM2; ++j)
+		{
+			double m1m2 = 0.0;
+			for (std::size_t k = 0; k < nColsM1; ++k)
+				m1m2 += static_cast<double>(_m1[i + (k + colStartM1) * m1.Rows()] * _m2[(k + rowStartM2) + j * m2.Rows()]);
+
+			ASSERT_NEAR(m1m2, _m3[i + j * m1.Rows()], 5e-5) << "i=" << i << "; j=" << j << "; idx=" << i + j * m1.Rows();
+		}
+	}
+
+	for (std::size_t i = 0; i < rowStartM1; ++i)
+		for (std::size_t j = 0; j < colStartM2; ++j)
+			ASSERT_NEAR(_initialM3[i + j * m1.Rows()], _m3[i + j * m1.Rows()], 5e-5);
+	for (std::size_t i = rowStartM1 + nRowsM1; i < m1.Rows(); ++i)
+		for (std::size_t j = colStartM2 + nColsM2; j < m1.Cols(); ++j)
+			ASSERT_NEAR(_initialM3[i + j * m1.Rows()], _m3[i + j * m1.Rows()], 5e-5);
+}
+
+TYPED_TEST_P(MatrixTests, Dot)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+
+	auto _m1 = m1.Get();
+
+	la::Vector<float, Provider> v1(10, 9.8765f);
+
+	auto _v1 = v1.Get();
+
+	auto v2 = m1 * v1;
+
+	auto _v2 = v2.Get();
+
+	for (std::size_t i = 0; i < m1.Rows(); ++i)
+	{
+		double m1v1 = 0.0;
+		for (std::size_t j = 0; j < m1.Cols(); ++j)
+			m1v1 += static_cast<double>(_m1[i + j * m1.Rows()] * _v1[j]);
+		ASSERT_TRUE(std::fabs(static_cast<float>(m1v1) - _v2[i]) <= 5e-5f);
+	}
+}
+
+TYPED_TEST_P(MatrixTests, KroneckerProduct)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Vector<float, Provider> u(64, 0.1f);
+
+	auto _u = u.Get();
+
+	la::Vector<float, Provider> v(128, 0.2f);
+
+	auto _v = v.Get();
+
+	la::Matrix<float, Provider> A = la::KroneckerProduct<float, Provider>(u, v, 2.0);
+
+	auto _A = A.Get();
+	ASSERT_EQ(A.Rows(), u.Size());
+	ASSERT_EQ(A.Cols(), v.Size());
+
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < A.Cols(); ++j)
+		{
+			float expected = 2.0f * _u[i] * _v[j];
+			ASSERT_TRUE(std::fabs(_A[i + A.Rows() * j] - expected) <= 5e-5f);
+		}
+	}
+}
+
+TYPED_TEST_P(MatrixTests, RowWiseSum)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A(128, 64);
+	A.RandomGaussian(1234);
+
+	const auto rowSum = A.RowWiseSum();
+	const auto _A = A.Get();
+	const auto _rowSum = rowSum.Get();
+
+	ASSERT_EQ(rowSum.Size(), A.Rows());
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+	{
+		double goldenRowSum = 0.0;
+		for (std::size_t j = 0; j < A.Cols(); ++j)
+			goldenRowSum += static_cast<double>(_A[i + j * A.Rows()]);
+		ASSERT_NEAR(goldenRowSum, _rowSum[i], 5e-6);
+	}
+}
+
+TYPED_TEST_P(MatrixTests, ColumnWiseSum)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A(128, 64);
+	A.RandomGaussian(1234);
+
+	const auto columnSum = A.ColumnWiseSum();
+	const auto _A = A.Get();
+	const auto _columnSum = columnSum.Get();
+
+	ASSERT_EQ(columnSum.Size(), A.Cols());
+	for (std::size_t j = 0; j < A.Cols(); ++j)
+	{
+		double goldenColSum = 0.0;
+		for (std::size_t i = 0; i < A.Rows(); ++i)
+			goldenColSum += static_cast<double>(_A[i + j * A.Rows()]);
+		ASSERT_NEAR(goldenColSum, _columnSum[j], 5e-6);
+	}
+}
+
+TYPED_TEST_P(MatrixTests, ColumnWiseAbsoluteMinMax)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A = la::LinSpace<float, Provider>(-1.0f, 1.0f, 32, 128);
+	auto _A = A.Get();
+
+	auto AMin = A.ColumnWiseArgAbsMinimum();
+	auto _AMin = AMin.Get();
+	auto AMax = A.ColumnWiseArgAbsMaximum();
+	auto _AMax = AMax.Get();
+
+	std::vector<int> _min(A.Cols(), 0);
+	std::vector<int> _max(A.Cols(), 0);
+
+	for (std::size_t j = 0; j < A.Cols(); j++)
+	{
+		for (std::size_t i = 0; i < A.Rows(); i++)
+		{
+			const std::size_t idx = i + A.Rows() * j;
+			if (std::fabs(_A[idx]) < std::fabs(_A[static_cast<std::size_t>(_min[j]) + A.Rows() * j]))
+				_min[j] = static_cast<int>(i);
+			if (std::fabs(_A[idx]) > std::fabs(_A[static_cast<std::size_t>(_max[j]) + A.Rows() * j]))
+				_max[j] = static_cast<int>(i);
+		}
+	}
+
+	for (std::size_t j = 0; j < A.Cols(); j++)
+	{
+		ASSERT_TRUE(std::fabs(_min[j] - (_AMin[j] - 1)) <= 1e-7);
+		ASSERT_TRUE(std::fabs(_max[j] - (_AMax[j] - 1)) <= 1e-7);
+	}
+}
+
+TYPED_TEST_P(MatrixTests, TransposeMultiply)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A(64, 128);
+	A.RandomUniform();
+
+	la::Matrix<float, Provider> B(64, 32);	   // for A^T * B
+	B.RandomUniform();
+
+	la::Matrix<float, Provider> C(16, 128);	// for A * C^T
+	C.RandomUniform();
+
+	la::Matrix<float, Provider> D(32, 64);	   // for A^T * D^T
+	D.RandomUniform();
+
+	auto ATB = A.Multiply(B, la::MatrixOperation::Transpose, la::MatrixOperation::None);
+	auto ACT = A.Multiply(C, la::MatrixOperation::None, la::MatrixOperation::Transpose);
+	auto ATDT = A.Multiply(D, la::MatrixOperation::Transpose, la::MatrixOperation::Transpose);
+
+	auto _A = A.Get();
+	auto _B = B.Get();
+	auto _C = C.Get();
+	auto _D = D.Get();
+
+	auto _ATB = ATB.Get();
+	auto _ACT = ACT.Get();
+	auto _ATDT = ATDT.Get();
+
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < B.Cols(); ++j)
+		{
+			double goldenATB = 0.0;
+			for (std::size_t k = 0; k < A.Rows(); ++k)
+				goldenATB += static_cast<double>(_A[k + i * A.Rows()] * _B[k + j * B.Rows()]);
+			ASSERT_NEAR(goldenATB / static_cast<double>(_ATB[i + j * ATB.Rows()]), 1.0, 5e-7);
+		}
+	}
+
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < C.Rows(); ++j)
+		{
+			double goldenACT = 0.0;
+			for (std::size_t k = 0; k < A.Cols(); ++k)
+				goldenACT += static_cast<double>(_A[i + k * A.Rows()] * _C[j + k * C.Rows()]);
+			ASSERT_NEAR(goldenACT / static_cast<double>(_ACT[i + j * ACT.Rows()]), 1.0, 6e-7);
+		}
+	}
+
+	for (std::size_t i = 0; i < A.Cols(); ++i)
+	{
+		for (std::size_t j = 0; j < D.Rows(); ++j)
+		{
+			double goldenATDT = 0.0;
+			for (std::size_t k = 0; k < A.Rows(); ++k)
+				goldenATDT += static_cast<double>(_A[k + i * A.Rows()] * _D[j + k * D.Rows()]);
+			ASSERT_NEAR(goldenATDT / static_cast<double>(_ATDT[i + j * ATDT.Rows()]), 1.0, 5e-7);
+		}
+	}
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Allocation,
@@ -284,6 +712,18 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							RandomShufflePair,
 							SubMatrix,
 							Scale,
-							ElementWiseProduct
-							);
+							ElementWiseProduct,
+							AddMatrix,
+							BroadcastAdd,
+							ColumnWiseAbsoluteMinMax,
+							ColumnWiseSum,
+							Dot,
+							KroneckerProduct,
+							Multiply,
+							Reciprocal,
+							RowWiseSum,
+							ScaleColumns,
+							Add,
+							SubMultiply,
+							TransposeMultiply);
 // clang-format on

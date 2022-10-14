@@ -104,7 +104,7 @@ namespace la
 	template<typename U>
 	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::CopyFrom(U&& rhs) noexcept
 	{
-		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, U>)
+		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, std::decay_t<U>>)
 			Base::CopyFrom(_buffer, rhs._buffer);
 		else
 			Base::CopyFrom(_buffer, rhs);
@@ -154,10 +154,10 @@ namespace la
 
 	// Level-1 BLAS
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> Matrix<T, ProviderT>::Add(const Matrix& rhs, const T alpha) noexcept
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::Add(const Matrix& rhs,  const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) noexcept
 	{
 		Matrix ret(*this);
-		ret.AddEqual(rhs, MatrixOperation::None, MatrixOperation::None, alpha);
+		ret.AddEqual(rhs, lhsOperation, rhsOperation, alpha, beta);
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
@@ -201,13 +201,13 @@ namespace la
 	{
 		if (lhsOperation == MatrixOperation::None)
 		{
-			assert(Cols() == rhs.size());
-			assert(Rows() == out.size());
+			assert(Cols() == rhs.Size());
+			assert(Rows() == out.Size());
 		}
 		else
 		{
-			assert(Rows() == rhs.size());
-			assert(Cols() == out.size());
+			assert(Rows() == rhs.Size());
+			assert(Cols() == out.Size());
 		}
 
 		Base::Dot(out._buffer, _buffer, rhs._buffer, lhsOperation, alpha, beta);
@@ -226,8 +226,8 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>& Matrix<T, ProviderT>::AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const Vector<T, ProviderT>& ones, const bool rowWise, const T alpha) noexcept
 	{
-		assert((rowWise && rhs.size() == Cols()) || (!rowWise && rhs.size() == Rows()));
-		assert((rowWise && ones.size() == Rows()) || (!rowWise && ones.size() == Cols()));
+		assert((rowWise && rhs.Size() == Cols()) || (!rowWise && rhs.Size() == Rows()));
+		assert((rowWise && ones.Size() == Rows()) || (!rowWise && ones.Size() == Cols()));
 
 		if (rowWise)
 			Base::KroneckerProduct(_buffer, ones._buffer, rhs._buffer, alpha);
@@ -275,7 +275,7 @@ namespace la
 	void Matrix<T, ProviderT>::ColumnWiseSum(Vector<T, ProviderT>& out) const noexcept
 	{
 		Vector<T, ProviderT> ones(Rows(), 1.0);
-		RowWiseSum(out, ones);
+		ColumnWiseSum(out, ones);
 	}
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
@@ -328,9 +328,9 @@ namespace la
 			nColsEnd = Rows();
 		}
 		if (rhsOperation == MatrixOperation::None)
-			nColsRhsEnd = rhs.nCols();
+			nColsRhsEnd = rhs.Cols();
 		else
-			nColsRhsEnd = rhs.nRows();
+			nColsRhsEnd = rhs.Rows();
 
 		SubMultiply(out, rhs, 0, 0, nRowsEnd, nColsEnd, 0, nColsRhsEnd, lhsOperation, rhsOperation, alpha, beta);
 	}
@@ -359,38 +359,38 @@ namespace la
 		}
 
 		if (lhsOperation == MatrixOperation::None)
-			assert(this->Cols() == shiftedRhsBuffer.nRows);
+			assert(Cols() == shiftedRhsBuffer.nRows);
 		else
 		{
 			shiftedLhsBuffer.nRows = Cols();
 			shiftedLhsBuffer.nCols = Rows();
-			assert(this->nRows() == shiftedRhsBuffer.nRows);
+			assert(Rows() == shiftedRhsBuffer.nRows);
 		}
 
-		assert(rowStart <= (lhsOperation == MatrixOperation::None ? this->nRows() : this->nCols()));
-		assert(nRows + rowStart <= (lhsOperation == MatrixOperation::None ? this->nRows() : this->nCols()));
-		assert(colStart <= (lhsOperation == MatrixOperation::None ? this->nCols() : this->nRows()));
-		assert(nCols + colStart <= (lhsOperation == MatrixOperation::None ? this->nCols() : this->nRows()));
-		assert(colRhsStart <= (rhsOperation == MatrixOperation::None ? rhs.nCols() : rhs.nRows()));
-		assert(colRhsStart + nColsRhs <=  (rhsOperation == MatrixOperation::None ? rhs.nCols() : rhs.nRows()));
+		assert(rowStart <= (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
+		assert(nRows + rowStart <= (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
+		assert(colStart <= (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
+		assert(nCols + colStart <= (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
+		assert(colRhsStart <= (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
+		assert(colRhsStart + nColsRhs <=  (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
 
-		size_t rowOffset;
-		size_t colOffset;
-		size_t rowRhsOffset;
-		size_t colRhsOffset;
+		std::size_t rowOffset;
+		std::size_t colOffset;
+		std::size_t rowRhsOffset;
+		std::size_t colRhsOffset;
 		if (lhsOperation == MatrixOperation::None)
 		{
-			rowOffset = rowStart * this->_buffer.ElementarySize();
-			colOffset = colStart * this->nRows() * this->_buffer.ElementarySize();
-			rowRhsOffset = 0 * rhs.GetBuffer().ElementarySize();
-			colRhsOffset = colRhsStart * rhs.nRows() * rhs.GetBuffer().ElementarySize();
+			rowOffset = rowStart * _buffer.ElementarySize();
+			colOffset = colStart * Rows() * _buffer.ElementarySize();
+			rowRhsOffset = 0 * rhs._buffer.ElementarySize();
+			colRhsOffset = colRhsStart * rhs.Rows() * rhs._buffer.ElementarySize();
 		}
 		else
 		{
-			rowOffset = rowStart * this->nCols() * this->_buffer.ElementarySize();
-			colOffset = colStart * this->_buffer.ElementarySize();
-			rowRhsOffset = 0 * rhs.nCols() * rhs.GetBuffer().ElementarySize();
-			colRhsOffset = colRhsStart * rhs.GetBuffer().ElementarySize();
+			rowOffset = rowStart * Cols() * _buffer.ElementarySize();
+			colOffset = colStart * _buffer.ElementarySize();
+			rowRhsOffset = 0 * rhs.Cols() * rhs._buffer.ElementarySize();
+			colRhsOffset = colRhsStart * rhs._buffer.ElementarySize();
 		}
 
 		shiftedOutBuffer.pointer += rowOffset + colRhsOffset;
@@ -398,12 +398,6 @@ namespace la
 		shiftedRhsBuffer.pointer += rowRhsOffset + colRhsOffset;
 
 		Base::SubMultiply(shiftedOutBuffer, shiftedLhsBuffer, shiftedRhsBuffer, nRows, nCols, nColsRhs, lhsOperation, rhsOperation, alpha, beta);
-	}
-
-	template<typename T, Provider ProviderT>
-	void Matrix<T, ProviderT>::Invert(const MatrixOperation lhsOperation) noexcept
-	{
-		Base::Invert(_buffer, lhsOperation);
 	}
 
 	// random
@@ -485,6 +479,7 @@ namespace la
 	{
 		Vector<int, ProviderT> ret(Cols());
 		ColumnWiseArgAbsMinimum(ret);
+		return ret;
 	}
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseArgAbsMinimum(Vector<int, ProviderT>& out) const noexcept
@@ -497,11 +492,12 @@ namespace la
 	{
 		Vector<int, ProviderT> ret(Cols());
 		ColumnWiseArgAbsMaximum(ret);
+		return ret;
 	}
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseArgAbsMaximum(Vector<int, ProviderT>& out) const noexcept
 	{
-		Base::ColumnWiseArgAbsMinimum(out._buffer, _buffer);
+		Base::ColumnWiseArgAbsMaximum(out._buffer, _buffer);
 	}
 
 	// operators
@@ -564,7 +560,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> Matrix<T, ProviderT>::operator*(const Vector<T, ProviderT>& rhs) const noexcept
 	{
-		assert(Cols() == rhs.size());
+		assert(Cols() == rhs.Size());
 
 		Vector<T, ProviderT> ret(Rows());
 		Dot(ret, rhs);
@@ -654,7 +650,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha) noexcept
 	{
-		Matrix<T, ProviderT> ret(lhs.size(), rhs.size(), 0.0);
+		Matrix<T, ProviderT> ret(lhs.Size(), rhs.Size(), 0.0);
 		KroneckerProduct(ret, lhs, rhs, alpha);
 
 		return ret;
@@ -663,7 +659,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha) noexcept
 	{
-		Matrix<T, ProviderT>::KroneckerProduct(out._buffer, lhs._buffer, rhs._buffer, alpha);
+		Matrix<T, ProviderT>::KroneckerProduct(out, lhs, rhs, alpha);
 	}
 
 }	 // namespace la

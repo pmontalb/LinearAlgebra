@@ -82,6 +82,17 @@ namespace la::routines::atlas
 	}
 
 	template<MathDomain DomainT>
+	inline void AddEqualMatrix(MemoryTile<DomainT>& A, const MemoryTile<DomainT>& B, const MatrixOperation opA, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+							   const typename DomainTraits<DomainT>::Type beta)
+	{
+		if (opA != MatrixOperation::None || opB != MatrixOperation::None || std::abs(alpha - 1) > typename DomainTraits<DomainT>::Type(1e-7))
+			// not supported
+			assert(false);
+
+		AddEqual(A, B, beta);
+	}
+
+	template<MathDomain DomainT>
 	inline void Scale(MemoryBuffer<DomainT>& z, const typename DomainTraits<DomainT>::Type alpha)
 	{
 		if constexpr (DomainT == MathDomain::Float)
@@ -98,9 +109,9 @@ namespace la::routines::atlas
 		for (size_t i = 0; i < z.nCols; ++i)
 		{
 			if constexpr (DomainT == MathDomain::Float)
-				cblas_sscal(static_cast<int>(z.nRows), alpha.GetPointer()[i], z.GetPointer()[i * z.nRows], 1);
+				cblas_sscal(static_cast<int>(z.nRows), alpha.GetPointer()[i], z.GetPointer() + i * z.nRows, 1);
 			else if constexpr (DomainT == MathDomain::Double)
-				cblas_dscal(static_cast<int>(z.nRows), alpha.GetPointer()[i], z.GetPointer()[i * z.nRows], 1);
+				cblas_dscal(static_cast<int>(z.nRows), alpha.GetPointer()[i], z.GetPointer() + i * z.nRows, 1);
 			else
 				StaticAssertFail<DomainT>();
 		}
@@ -184,123 +195,6 @@ namespace la::routines::atlas
 			StaticAssertFail<DomainT>();
 	}
 
-	template<MathDomain DomainT, LinearSystemSolverType SolverT>
-	inline bool Solve(const MemoryTile<DomainT>& A, MemoryTile<DomainT>& B, const MatrixOperation opA)
-	{
-		// Need to copy A, as it will be overwritten by its factorization
-		MemoryTile<DomainT> aCopy(A);
-		Alloc(aCopy);
-		Copy(aCopy, A);
-
-		const auto nra = static_cast<int>(A.nRows);
-		const auto lda = static_cast<int>(A.leadingDimension);
-		const auto ncb = static_cast<int>(B.nCols);
-		const auto ldb = static_cast<int>(B.leadingDimension);
-
-		// Initializes auxiliary value for solver
-		int info = 0;
-
-		if constexpr (SolverT == LinearSystemSolverType::Lu)
-		{
-			// allocate memory for pivoting
-			MemoryBuffer<MathDomain::Int> pivot { 0, A.nRows };
-			routines::host::Alloc(pivot);
-
-			// Factorize A (and overwrite it with L)
-			if constexpr (DomainT == MathDomain::Float)
-				sgetrf(&nra, &nra, aCopy.GetPointer(), &lda, pivot.GetPointer(), &info);
-			else if constexpr (DomainT == MathDomain::Double)
-				dgetrf(&nra, &nra, aCopy.GetPointer(), &lda, pivot.GetPointer(), &info);
-			else
-				StaticAssertFail<DomainT>();
-
-			if (info != 0)
-			{
-				routines::host::Free(pivot);
-				routines::host::Free(aCopy);
-				return false;
-			}
-
-			// Solve factorized system
-			if constexpr (DomainT == MathDomain::Float)
-				sgetrs(&nra, &ncb, aCopy.GetPointer(), &lda, pivot.GetPointer(), B.GetPointer(), &ldb, &info);
-			else if constexpr (DomainT == MathDomain::Double)
-				dgetrs(&nra, &ncb, aCopy.GetPointer(), &lda, pivot.GetPointer(), B.GetPointer(), &ldb, &info);
-			else
-				StaticAssertFail<DomainT>();
-			if (info != 0)
-			{
-				routines::host::Free(pivot);
-				routines::host::Free(aCopy);
-				return false;
-			}
-
-			routines::host::Free(pivot);
-			routines::host::Free(aCopy);
-			return true;
-		}
-		else if (SolverT == LinearSystemSolverType::Qr)
-		{
-			// allocate memory for tau
-			MemoryBuffer<DomainT> tau { 0, A.nRows };
-			routines::host::Alloc(tau);
-
-			static constexpr size_t workBufferMultiple = { 64 };
-			const int workSize = static_cast<int>(A.nCols * workBufferMultiple);
-			// allocate memory for workBuffer
-			MemoryBuffer<DomainT> buffer { 0, static_cast<std::size_t>(workSize) };
-			routines::host::Alloc(buffer);
-
-			// A = Q * R
-			if constexpr (DomainT == MathDomain::Float)
-				sgeqrf(&nra, &nra, aCopy.GetPointer(), &lda, tau.GetPointer(), buffer.GetPointer(), &workSize, &info);
-			else if constexpr (DomainT == MathDomain::Double)
-				dgeqrf(&nra, &nra, aCopy.GetPointer(), &lda, tau.GetPointer(), buffer.GetPointer(), &workSize, &info);
-			else
-				StaticAssertFail<DomainT>();
-			if (info != 0)
-			{
-				routines::host::Free(tau);
-				routines::host::Free(buffer);
-				routines::host::Free(aCopy);
-				return false;
-			}
-
-			// B = Q^T * B
-			if constexpr (DomainT == MathDomain::Float)
-				sormqr("L", "T", &nra, &nra, &ncb, aCopy.GetPointer(), &lda, tau.GetPointer(), B.GetPointer(), &ldb, buffer.GetPointer(), &workSize, &info);
-			else if constexpr (DomainT == MathDomain::Double)
-				dormqr("L", "T", &nra, &nra, &ncb, aCopy.GetPointer(), &lda, tau.GetPointer(), B.GetPointer(), &ldb, buffer.GetPointer(), &workSize, &info);
-			else
-				StaticAssertFail<DomainT>();
-			if (info != 0)
-			{
-				Free(tau);
-				Free(buffer);
-				Free(aCopy);
-				return false;
-			}
-
-			// Solve (x = R \ (Q^T * B))
-			if constexpr (DomainT == MathDomain::Float)
-				cblas_strsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, mklOperationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, nra, 1.0,
-							aCopy.GetPointer(), lda, B.GetPointer(), ldb);
-			else if constexpr (DomainT == MathDomain::Double)
-				cblas_dtrsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, mklOperationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, nra, 1.0,
-							aCopy.GetPointer(), lda, B.GetPointer(), ldb);
-			else
-				StaticAssertFail<DomainT>();
-
-			// free memory
-			routines::host::Free(tau);
-			routines::host::Free(buffer);
-			routines::host::Free(aCopy);
-			return true;
-		}
-		else
-			StaticAssertFail<SolverT>();
-	}
-
 	template<MathDomain DomainT>
 	inline void ArgAbsMin(int& argMin, const MemoryBuffer<DomainT>& x)
 	{
@@ -313,7 +207,7 @@ namespace la::routines::atlas
 	}
 
 	template<MathDomain DomainT>
-	inline void ColumnWiseArgAbsMin(MemoryBuffer<DomainT>& argMin, const MemoryTile<DomainT>& A)
+	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMin, const MemoryTile<DomainT>& A)
 	{
 		// 1 added for compatibility
 		for (size_t j = 0; j < A.nCols; ++j)
@@ -339,7 +233,7 @@ namespace la::routines::atlas
 	}
 
 	template<MathDomain DomainT>
-	inline void ColumnWiseArgAbsMax(MemoryBuffer<DomainT>& argMax, const MemoryTile<DomainT>& A)
+	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMax, const MemoryTile<DomainT>& A)
 	{
 		// 1 added for compatibility
 		for (size_t j = 0; j < A.nCols; ++j)
@@ -484,13 +378,6 @@ namespace la::routines::atlas
 		assert(false);
 	}
 
-	template<MathDomain DomainT, LinearSystemSolverType SolverT>
-	inline bool Solve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MatrixOperation)
-	{
-		assert(false);
-		return false;
-	}
-
 	template<MathDomain DomainT>
 	inline void ArgAbsMin(int&, const MemoryBuffer<DomainT>&)
 	{
@@ -498,7 +385,7 @@ namespace la::routines::atlas
 	}
 
 	template<MathDomain DomainT>
-	inline void ColumnWiseArgAbsMin(MemoryBuffer<DomainT>&, const MemoryTile<DomainT>&)
+	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, MathDomain::Int>&, const MemoryTile<DomainT>&)
 	{
 		assert(false);
 	}
@@ -510,7 +397,7 @@ namespace la::routines::atlas
 	}
 
 	template<MathDomain DomainT>
-	inline void ColumnWiseArgAbsMax(MemoryBuffer<DomainT>&, const MemoryTile<DomainT>&)
+	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, MathDomain::Int>&, const MemoryTile<DomainT>&)
 	{
 		assert(false);
 	}
@@ -541,12 +428,6 @@ namespace la::routines::atlas
 		assert(false);
 	}
 
-	template<MathDomain DomainT, LinearSystemSolverType SolverT>
-	inline bool SparseSolve(SparseMemoryTile<DomainT>&, MemoryTile<DomainT>&)
-	{
-		assert(false);
-		return false;
-	}
 }	 // namespace la::routines::open_blas
 
 #endif

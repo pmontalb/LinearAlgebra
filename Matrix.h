@@ -65,7 +65,7 @@ namespace la
 		}
 
 		// Level-1 BLAS
-		[[nodiscard]] Matrix Add(const Matrix& rhs, const T alpha = T(1)) noexcept;
+		[[nodiscard]] Matrix Add(const Matrix& rhs,  const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(1)) noexcept;
 		Matrix& AddEqual(const Matrix& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1),
 						 const T beta = T(1)) noexcept;
 		Matrix& Scale(const T alpha) noexcept;
@@ -102,11 +102,6 @@ namespace la
 		void SubMultiply(Matrix& out, const Matrix& rhs, const size_t rowStart, const size_t colStart, const size_t nRows, const size_t nCols, const size_t colRhsStart, const size_t nColsRhs,
 						 const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1),
 						 const T beta = T(0)) const noexcept;
-
-		/**
-		 * Invert inplace - WARNING, use a solver for higher performance and better accuracy
-		 */
-		void Invert(const MatrixOperation lhsOperation = MatrixOperation::None) noexcept;
 
 		// random
 		Matrix& RandomUniform(const unsigned seed = 1234) noexcept;

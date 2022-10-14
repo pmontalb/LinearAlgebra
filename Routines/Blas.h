@@ -9,7 +9,9 @@
 #include "Routines/Vendors/OpenBlasWrappers.h"
 #include "Routines/Vendors/AtlasWrappers.h"
 #include "Routines/Vendors/BlasLapackWrappers.h"
+
 #include "Routines/Initializers.h"
+#include "Routines/MemoryManager.h"
 
 #include "Assert.h"
 
@@ -92,10 +94,18 @@ namespace la::routines::host
 
 		assert(A.pointer != 0);
 		assert(B.pointer != 0);
-		assert(A.nRows != B.nRows);
-		assert(A.nCols != B.nCols);
 
-		INVOKE_PROVIDER_FUNCTION(AddEqual, A, B, opA, opB, alpha, beta);
+#ifndef NDEBUG
+		std::size_t rowsA = opA == MatrixOperation::None ? A.nRows : A.nCols;
+		std::size_t colsA = opA == MatrixOperation::None ? A.nCols : A.nRows;
+
+		std::size_t rowsB = opB == MatrixOperation::None ? B.nRows : B.nCols;
+		std::size_t colsB = opB == MatrixOperation::None ? B.nCols : B.nRows;
+		assert(rowsA == rowsB);
+		assert(colsA == colsB);
+#endif
+
+		INVOKE_PROVIDER_FUNCTION(AddEqualMatrix, A, B, opA, opB, alpha, beta);
 	}
 
 	// z *= alpha
@@ -202,8 +212,13 @@ namespace la::routines::host
 		assert(y.pointer != 0);
 		assert(A.pointer != 0);
 		assert(x.pointer != 0);
-		assert(y.size == A.nRows);
-		assert(A.nCols == x.size);
+
+#ifndef NDEBUG
+		std::size_t rowsA = opA == MatrixOperation::None ? A.nRows : A.nCols;
+		std::size_t colsA = opA == MatrixOperation::None ? A.nCols : A.nRows;
+		assert(rowsA == y.size);
+		assert(colsA == x.size);
+#endif
 
 		INVOKE_PROVIDER_FUNCTION(Dot, y, A, x, opA, alpha, beta);
 	}
@@ -292,10 +307,10 @@ namespace la::routines::host
 		{
 			cache = buffer::MemoryBuffer<ProviderT, DomainT>{ cache.pointer, dim };
 			Alloc(cache);
-			Initialize(cache, 1.0);
+			Fill(cache, 1.0);
 		}
 
-		Dot(x, A, cache, aOperation);
+		Dot(x, A, cache, aOperation, typename DomainTraits<DomainT>::Type(1), typename DomainTraits<DomainT>::Type(0));
 	}
 
 	// x = sum(A[:, :, ])
@@ -353,35 +368,6 @@ namespace la::routines::host
 		BatchedMultiply(tmp1, tmp2, tmp3, cacheReshape.nRows * cacheReshape.nCols, 0);
 	}
 
-	 // A = A^(-1) by means of LU factorization (NB: don't use this directly, favour a Solver instead)
-	template<Provider ProviderT, MathDomain DomainT>
-	void Invert(buffer::MemoryTile<ProviderT, DomainT>& A, const MatrixOperation aOperation = MatrixOperation::None)
-	{
-		buffer::MemoryTile<ProviderT, DomainT> eye(0x0, A.nRows, A.nRows);
-		Alloc(eye);
-		Eye(eye);
-
-		// A^{-1} -> eye
-		Solve(A, eye, aOperation);
-
-		// eye -> A
-		Copy(A, eye);
-
-		Free(eye);
-	}
-
-	template<Provider ProviderT, MathDomain DomainT, LinearSystemSolverType SolverT>
-	inline bool Solve(const buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryTile<ProviderT, DomainT>& B, const MatrixOperation opA)
-	{
-		static_assert(OnHost<ProviderT>());
-
-		assert(A.pointer != 0);
-		assert(B.pointer != 0);
-		assert(A.nRows == B.nRows);
-
-		INVOKE_PROVIDER_FUNCTION(Solve, A, B, opA);
-	}
-
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void ArgAbsMin(int& argMin, const buffer::MemoryBuffer<ProviderT, DomainT>& x)
 	{
@@ -393,12 +379,12 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, DomainT>& argMin, const buffer::MemoryTile<ProviderT, DomainT>& A)
+	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMin, const buffer::MemoryTile<ProviderT, DomainT>& A)
 	{
 		static_assert(OnHost<ProviderT>());
 
 		assert(A.pointer != 0);
-		assert(A.nRows == argMin.size);
+		assert(A.nCols == argMin.size);
 
 		INVOKE_PROVIDER_FUNCTION(ColumnWiseArgAbsMin, argMin, A);
 	}
@@ -414,12 +400,12 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, DomainT>& argMax, const buffer::MemoryTile<ProviderT, DomainT>& A)
+	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMax, const buffer::MemoryTile<ProviderT, DomainT>& A)
 	{
 		static_assert(OnHost<ProviderT>());
 
 		assert(A.pointer != 0);
-		assert(A.nRows == argMax.size);
+		assert(A.nCols == argMax.size);
 
 		INVOKE_PROVIDER_FUNCTION(ColumnWiseArgAbsMax, argMax, A);
 	}
@@ -489,20 +475,6 @@ namespace la::routines::host
 			StaticAssertFail<ProviderT>();
 	}
 
-	template<Provider ProviderT, MathDomain DomainT, LinearSystemSolverType SolverT>
-	inline bool SparseSolve(buffer::SparseMemoryTile<ProviderT, DomainT>& A, buffer::MemoryTile<ProviderT, DomainT>& B)
-	{
-		static_assert(OnHost<ProviderT>());
-
-		assert(A.pointer != 0);
-		assert(B.pointer != 0);
-		assert(A.nRows == B.nRows);
-
-		if constexpr (ProviderT == Provider::Mkl)
-			return la::routines::mkl::SparseSolve(A, B);
-		else
-			StaticAssertFail<ProviderT>();
-	}
 
 #undef INVOKE_PROVIDER_FUNCTION
 }	 // namespace la::routines::host
