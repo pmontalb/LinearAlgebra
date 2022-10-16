@@ -23,6 +23,28 @@ namespace la
 	{
 		rhs._buffer = {};
 	}
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT>& Vector<T, ProviderT>::operator=(const Vector& rhs) noexcept
+	{
+		// deallocate only if it's been previously allocated with different size
+		if (_buffer.pointer != 0x0 && _buffer.size != rhs.Size())
+			Base::Free(_buffer);
+
+		_buffer.size = rhs.Size();
+		this->Alloc(_buffer);
+		Base::CopyFrom(_buffer, rhs._buffer);
+	}
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT>& Vector<T, ProviderT>::operator=(Vector&& rhs) noexcept
+	{
+		// need to deallocate as we're taking over the rhs memory
+		if (_buffer.pointer != 0x0)
+			Base::Free(_buffer);
+
+		Base::operator=(std::move(rhs));
+		_buffer = rhs._buffer;
+		rhs._buffer = {};
+	}
 
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT>::Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept
@@ -33,6 +55,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT>::~Vector() noexcept
 	{
+		assert(_buffer.pointer != 0x0);
 		this->Free(_buffer);
 	}
 

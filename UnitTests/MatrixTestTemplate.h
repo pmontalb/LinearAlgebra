@@ -326,7 +326,7 @@ TYPED_TEST_P(MatrixTests, ScaleColumns)
 TYPED_TEST_P(MatrixTests, Add)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
+	la::Matrix<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100, 20);
 	
 	auto _v1 = v1.Get();
 
@@ -339,7 +339,7 @@ TYPED_TEST_P(MatrixTests, Add)
 	auto _v3 = v3.Get();
 
 	for (std::size_t i = 0; i < v1.Size(); ++i)
-		ASSERT_TRUE(std::fabs(_v3[i] - _v1[i] - _v2[i]) <= 1e-7f);
+		ASSERT_NEAR(_v3[i], _v1[i] + _v2[i], 1e-7f);
 
 	auto v4 = v1.Add(v2, la::MatrixOperation::None, la::MatrixOperation::None, 1.0, 2.0);
 
@@ -381,7 +381,7 @@ TYPED_TEST_P(MatrixTests, Add)
 TYPED_TEST_P(MatrixTests, AddMatrix)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	if constexpr (Provider != la::Provider::Mkl)
+	if constexpr (Provider != la::Provider::cuBlas)
 		return;
 
 	la::Matrix<float, Provider> m1 = la::LinSpace<float, Provider>(-1.0f, 1.0f, 100, 100);

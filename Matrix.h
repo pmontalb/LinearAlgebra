@@ -10,6 +10,9 @@
 
 namespace la
 {
+	template<typename T, Provider ProviderT>
+	class IDenseSolver;
+
 	// Column-wise
 	template<typename T, Provider ProviderT>
 	class Matrix: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
@@ -17,6 +20,8 @@ namespace la
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
+		template<typename U, Provider P>
+		friend class IDenseSolver;
 	public:
 		// constructors
 		Matrix(const std::size_t nRows, const std::size_t nCols) noexcept;
@@ -25,7 +30,7 @@ namespace la
 		Matrix(const Matrix& rhs) noexcept;
 		Matrix(Matrix&& rhs) noexcept;
 		Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept;
-		Matrix(const Vector<T, ProviderT>& rhs) noexcept;
+		explicit Matrix(const Vector<T, ProviderT>& rhs) noexcept;
 		// view only, doesn't own the memory
 		Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept;
 		Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept;
@@ -34,6 +39,8 @@ namespace la
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
+		Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
+
 
 		// flat access
 		T operator[](const std::size_t i) const noexcept

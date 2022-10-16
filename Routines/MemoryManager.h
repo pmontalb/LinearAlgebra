@@ -16,30 +16,29 @@ namespace la::routines::host
 	inline void Alloc(buffer::MemoryBuffer<ProviderT, DomainT>& buffer) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		assert(buffer.pointer == 0);
+		assert(buffer.pointer == 0x0);
 
 		if constexpr (ProviderT == Provider::Mkl)
-		{
 			la::routines::mkl::Alloc(buffer);
-			return;
-		}
+		else
+		{
+			static constexpr std::size_t alignmentBits = { 64 };
 
-		static constexpr size_t alignmentBits = { 64 };
-
-		// NOLINTNEXTLINE
-		auto err = posix_memalign(reinterpret_cast<void**>(buffer::GetRefPointer(buffer)), alignmentBits, buffer.TotalSize());
+			// NOLINTNEXTLINE
+			auto err = posix_memalign(reinterpret_cast<void**>(buffer::GetRefPointer(buffer)), alignmentBits, buffer.TotalSize());
 #ifdef NDEBUG
-		static_cast<void>(err);
+			static_cast<void>(err);
 #endif
-		assert(err == 0);
-		assert(buffer.pointer != 0);
+			assert(err == 0);
+		}
+		assert(buffer.pointer != 0x0);
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void Free(buffer::MemoryBuffer<ProviderT, DomainT>& buffer) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		assert(buffer.pointer != 0);
+		assert(buffer.pointer != 0x0);
 
 		if constexpr (ProviderT == Provider::Mkl)
 		{
@@ -48,5 +47,6 @@ namespace la::routines::host
 		}
 
 		std::free(buffer::GetPointer(buffer));
+		buffer.pointer = 0x0;
 	}
 }	 // namespace la::routines::host

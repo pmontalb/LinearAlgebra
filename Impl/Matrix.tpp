@@ -7,6 +7,8 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>::Matrix(const std::size_t nRows, const std::size_t nCols) noexcept : Base(true), _buffer(0x0, nRows, nCols)
 	{
+		assert(nRows > 0);
+		assert(nCols > 0);
 		this->Alloc(_buffer);
 		SetUp(nCols);
 	}
@@ -52,19 +54,17 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept : Base(false), _buffer(0x0, nRows, nCols)
 	{
-		assert(startOffset + nRows * nCols <= rhs.size());
-		_buffer.pointer = rhs.GetBuffer().pointer + startOffset * rhs.GetBuffer().ElementarySize();
+		assert(startOffset + nRows * nCols <= rhs.Size());
+		_buffer.pointer = rhs._buffer.pointer + startOffset * rhs._buffer.ElementarySize();
 		SetUp(nCols);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs) noexcept : Matrix(rhs, 0, rhs.Size(), 1)
+	{
 	}
 
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>::Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept : Matrix(nRows, nCols)
-	{
-		CopyFrom(rhs);
-	}
-
-	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs) noexcept : Matrix(rhs.Size(), 1)
 	{
 		CopyFrom(rhs);
 	}
@@ -97,6 +97,11 @@ namespace la
 	std::vector<T> Matrix<T, ProviderT>::Get(std::size_t column) const noexcept
 	{
 		return _columns[column]->Get();
+	}
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) const noexcept
+	{
+		return *_columns[column];
 	}
 
 	// initializers
@@ -297,15 +302,17 @@ namespace la
 	Matrix<T, ProviderT> Matrix<T, ProviderT>::Multiply(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
 														const T alpha, const T beta) const noexcept
 	{
-		std::size_t nRows, nCols;
+		std::size_t nRows = 0;
 		if (lhsOperation == MatrixOperation::None)
 			nRows = Rows();
 		else
 			nRows = Cols();
+
+		std::size_t nCols = 0;
 		if (rhsOperation == MatrixOperation::None)
-			nCols = Cols();
+			nCols = rhs.Cols();
 		else
-			nCols = Rows();
+			nCols = rhs.Rows();
 
 		Matrix<T, ProviderT> ret(nRows, nCols);
 		Multiply(ret, rhs, lhsOperation, rhsOperation, alpha, beta);
@@ -316,7 +323,8 @@ namespace la
 	void Matrix<T, ProviderT>::Multiply(Matrix& out, const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
 										const T alpha, const T beta) const noexcept
 	{
-		std::size_t nRowsEnd, nColsEnd, nColsRhsEnd;
+		std::size_t nRowsEnd;
+		std::size_t nColsEnd;
 		if (lhsOperation == MatrixOperation::None)
 		{
 			nRowsEnd = Rows();
@@ -327,6 +335,8 @@ namespace la
 			nRowsEnd = Cols();
 			nColsEnd = Rows();
 		}
+
+		std::size_t nColsRhsEnd;
 		if (rhsOperation == MatrixOperation::None)
 			nColsRhsEnd = rhs.Cols();
 		else

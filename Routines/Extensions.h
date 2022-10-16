@@ -19,7 +19,7 @@ namespace la::routines::host
 
 		auto* pointer = buffer::GetPointer(buffer);
 		constexpr auto zero = DomainTraits<DomainT>::Type(0);
-		sum = std::accumulate(pointer, pointer + buffer.size, 0);
+		sum = std::accumulate(pointer, pointer + buffer.size, zero);
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
@@ -87,4 +87,4 @@ namespace la::routines::host
 		absMin = *iter.first;
 		absMax = *iter.second;
 	}
-}
+}	 // namespace la::routines::host

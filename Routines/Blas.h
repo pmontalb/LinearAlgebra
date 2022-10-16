@@ -2,18 +2,18 @@
 #pragma once
 
 #include "Buffers/MemoryBuffer.h"
-#include "Buffers/MemoryTile.h"
 #include "Buffers/MemoryCube.h"
+#include "Buffers/MemoryTile.h"
 
-#include "Routines/Vendors/MklWrappers.h"
-#include "Routines/Vendors/OpenBlasWrappers.h"
 #include "Routines/Vendors/AtlasWrappers.h"
 #include "Routines/Vendors/BlasLapackWrappers.h"
+#include "Routines/Vendors/MklWrappers.h"
+#include "Routines/Vendors/OpenBlasWrappers.h"
 
 #include "Routines/Initializers.h"
 #include "Routines/MemoryManager.h"
 
-#include "Assert.h"
+#include "Impl/Assert.h"
 
 #include <algorithm>
 
@@ -21,13 +21,13 @@ namespace la::routines::host
 {
 #define INVOKE_PROVIDER_FUNCTION(FUNCTION, ...)                                                                                                                                                        \
 	if constexpr (ProviderT == Provider::Mkl)                                                                                                                                                          \
-		return la::routines::mkl::FUNCTION(__VA_ARGS__);                                                                                                                                                      \
+		return la::routines::mkl::FUNCTION(__VA_ARGS__);                                                                                                                                               \
 	else if constexpr (ProviderT == Provider::BlasLapack)                                                                                                                                              \
-		return la::routines::blas_lapack::FUNCTION(__VA_ARGS__);                                                                                                                                              \
+		return la::routines::blas_lapack::FUNCTION(__VA_ARGS__);                                                                                                                                       \
 	else if constexpr (ProviderT == Provider::OpenBlas)                                                                                                                                                \
-		return la::routines::open_blas::FUNCTION(__VA_ARGS__);                                                                                                                                                \
-	else if constexpr (ProviderT == Provider::Atlas)                                                                                                                                                \
-		return la::routines::atlas::FUNCTION(__VA_ARGS__);                                                                                                                                                \
+		return la::routines::open_blas::FUNCTION(__VA_ARGS__);                                                                                                                                         \
+	else if constexpr (ProviderT == Provider::Atlas)                                                                                                                                                   \
+		return la::routines::atlas::FUNCTION(__VA_ARGS__);                                                                                                                                             \
 	else                                                                                                                                                                                               \
 		StaticAssertFail<ProviderT>()
 
@@ -36,7 +36,7 @@ namespace la::routines::host
 	// z = alpha * x + y
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void Add(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
-					const typename DomainTraits<DomainT>::Type alpha)
+					const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -63,7 +63,7 @@ namespace la::routines::host
 
 	// z += alpha * x
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void AddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const typename DomainTraits<DomainT>::Type alpha)
+	inline void AddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -88,7 +88,7 @@ namespace la::routines::host
 	// A = alpha * A + beta * B
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void AddEqualMatrix(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& B, const MatrixOperation opA, const MatrixOperation opB,
-							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -110,7 +110,7 @@ namespace la::routines::host
 
 	// z *= alpha
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Scale(buffer::MemoryBuffer<ProviderT, DomainT>& z, const typename DomainTraits<DomainT>::Type alpha)
+	inline void Scale(buffer::MemoryBuffer<ProviderT, DomainT>& z, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -129,7 +129,7 @@ namespace la::routines::host
 
 	// z[i, j] *= alpha[j]
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ScaleColumns(buffer::MemoryTile<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& alpha)
+	inline void ScaleColumns(buffer::MemoryTile<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -143,7 +143,7 @@ namespace la::routines::host
 	// z = alpha * x * y
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void ElementWiseProduct(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
-								   const typename DomainTraits<DomainT>::Type alpha)
+								   const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -173,7 +173,7 @@ namespace la::routines::host
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SubMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C, const std::size_t nRowsB,
 							const std::size_t nColsB, const std::size_t nColsC, const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha,
-							const typename DomainTraits<DomainT>::Type beta)
+							const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -191,7 +191,7 @@ namespace la::routines::host
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void BatchedMultiply(buffer::MemoryCube<ProviderT, DomainT>& A, const buffer::MemoryCube<ProviderT, DomainT>& B, const buffer::MemoryCube<ProviderT, DomainT>& C, const std::size_t strideB,
 								const std::size_t strideC, const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha,
-								const typename DomainTraits<DomainT>::Type beta)
+								const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -205,7 +205,7 @@ namespace la::routines::host
 	// y = alpha * A * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
-					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -223,10 +223,10 @@ namespace la::routines::host
 		INVOKE_PROVIDER_FUNCTION(Dot, y, A, x, opA, alpha, beta);
 	}
 
-	 // A += alpha * x * y^T
+	// A += alpha * x * y^T
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void KroneckerProduct(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
-								 const typename DomainTraits<DomainT>::Type alpha)
+								 const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -240,12 +240,13 @@ namespace la::routines::host
 	}
 
 	/**
-		 *	T[i] += alpha * A[i] * B[i]^T,
-		 *	NB: Instead of writing in A's depth, we're writing in A columns, so that effectively A is a collection of matrices.
-		 *	    This helps when using NN gradient descent
+	 *	T[i] += alpha * A[i] * B[i]^T,
+	 *	NB: Instead of writing in A's depth, we're writing in A columns, so that effectively A is a collection of matrices.
+	 *	    This helps when using NN gradient descent
 	 */
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void BatchedTransposedKroneckerProduct(buffer::MemoryCube<ProviderT, DomainT>& T, const buffer::MemoryTile<ProviderT, DomainT>& x, const buffer::MemoryTile<ProviderT, DomainT>& y, const typename DomainTraits<DomainT>::Type alpha)
+	inline void BatchedTransposedKroneckerProduct(buffer::MemoryCube<ProviderT, DomainT>& T, const buffer::MemoryTile<ProviderT, DomainT>& x, const buffer::MemoryTile<ProviderT, DomainT>& y,
+												  const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -267,9 +268,9 @@ namespace la::routines::host
 		}
 	}
 
-	 // A = cumsum(A)
+	// A = cumsum(A)
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void CumulativeRowSum(buffer::MemoryTile<ProviderT, DomainT>& A)
+	inline void CumulativeRowSum(buffer::MemoryTile<ProviderT, DomainT>& A) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 		assert(A.pointer != 0);
@@ -286,12 +287,12 @@ namespace la::routines::host
 
 		Free(ones);
 		Free(buffer);
-
 	}
 
-	 // x = sum(A[:, ])
+	// x = sum(A[:, ])
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void RowWiseSum(buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& cache, const MatrixOperation aOperation = MatrixOperation::None)
+	inline void RowWiseSum(buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& cache,
+						   const MatrixOperation aOperation = MatrixOperation::None) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -305,7 +306,7 @@ namespace la::routines::host
 
 		if (cache.pointer == 0)
 		{
-			cache = buffer::MemoryBuffer<ProviderT, DomainT>{ cache.pointer, dim };
+			cache = buffer::MemoryBuffer<ProviderT, DomainT> { cache.pointer, dim };
 			Alloc(cache);
 			Fill(cache, 1.0);
 		}
@@ -315,7 +316,8 @@ namespace la::routines::host
 
 	// x = sum(A[:, :, ])
 	template<Provider ProviderT, MathDomain DomainT>
-	extern void CubeWiseSum(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryCube<ProviderT, DomainT>& T, buffer::MemoryCube<ProviderT, DomainT>& cacheReshape, buffer::MemoryBuffer<ProviderT, DomainT>& cacheOnes)
+	extern void CubeWiseSum(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryCube<ProviderT, DomainT>& T, buffer::MemoryCube<ProviderT, DomainT>& cacheReshape,
+							buffer::MemoryBuffer<ProviderT, DomainT>& cacheOnes) noexcept
 	{
 		if (cacheOnes.size != T.nCubes)
 		{
@@ -345,7 +347,8 @@ namespace la::routines::host
 			Alloc(cacheReshape);
 		}
 
-		auto reshapeWorker = [](auto* out, const auto* in, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes) {
+		auto reshapeWorker = [](auto* out, const auto* in, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes)
+		{
 			const auto inMatrixSize = nRows * nCols;
 			const auto outMatrixSize = nRows * nCubes;
 			for (std::size_t i = 0; i < nRows; ++i)
@@ -369,7 +372,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ArgAbsMin(int& argMin, const buffer::MemoryBuffer<ProviderT, DomainT>& x)
+	inline void ArgAbsMin(int& argMin, const buffer::MemoryBuffer<ProviderT, DomainT>& x) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -379,7 +382,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMin, const buffer::MemoryTile<ProviderT, DomainT>& A)
+	inline void ColumnWiseArgAbsMin(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMin, const buffer::MemoryTile<ProviderT, DomainT>& A) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -390,7 +393,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ArgAbsMax(int& argMax, const buffer::MemoryBuffer<ProviderT, DomainT>& x)
+	inline void ArgAbsMax(int& argMax, const buffer::MemoryBuffer<ProviderT, DomainT>& x) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -400,7 +403,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMax, const buffer::MemoryTile<ProviderT, DomainT>& A)
+	inline void ColumnWiseArgAbsMax(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& argMax, const buffer::MemoryTile<ProviderT, DomainT>& A) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -411,7 +414,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void EuclideanNorm(typename DomainTraits<DomainT>::Type& norm, const buffer::MemoryBuffer<ProviderT, DomainT>& z)
+	inline void EuclideanNorm(typename DomainTraits<DomainT>::Type& norm, const buffer::MemoryBuffer<ProviderT, DomainT>& z) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -420,10 +423,59 @@ namespace la::routines::host
 		INVOKE_PROVIDER_FUNCTION(EuclideanNorm, norm, z);
 	}
 
+	// Dense Solvers
+	template<Provider ProviderT, MathDomain DomainT>
+	inline bool LuFactorization(buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, MathDomain::Int>& pivot) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(pivot.pointer != 0);
+		assert(pivot.size == A.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(LuFactorization, A, pivot);
+	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline bool LuSolve(const buffer::MemoryTile<ProviderT, DomainT>& luFactorization, buffer::MemoryTile<ProviderT, DomainT>& rhs, const buffer::MemoryBuffer<ProviderT, MathDomain::Int>& pivot,
+						const MatrixOperation opA) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(luFactorization.pointer != 0);
+		assert(luFactorization.nRows == rhs.nRows);
+		assert(pivot.size == rhs.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(LuSolve, luFactorization, rhs, pivot, opA);
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& tau) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(tau.pointer != 0);
+		assert(tau.size == A.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(QrFactorization, A, tau);
+	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>& qrFactorization, buffer::MemoryTile<ProviderT, DomainT>& rhs, const buffer::MemoryBuffer<ProviderT, DomainT>& tau,
+						const MatrixOperation opA) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(qrFactorization.pointer != 0);
+		assert(qrFactorization.nRows == rhs.nRows);
+		assert(tau.size == rhs.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(QrSolve, qrFactorization, rhs, tau, opA);
+	}
+
 	// Sparse
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseAdd(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
-						  const typename DomainTraits<DomainT>::Type alpha)
+						  const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -440,7 +492,7 @@ namespace la::routines::host
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseDot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::SparseMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x,
-						  const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+						  const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -458,7 +510,7 @@ namespace la::routines::host
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha)
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -474,7 +526,6 @@ namespace la::routines::host
 		else
 			StaticAssertFail<ProviderT>();
 	}
-
 
 #undef INVOKE_PROVIDER_FUNCTION
 }	 // namespace la::routines::host

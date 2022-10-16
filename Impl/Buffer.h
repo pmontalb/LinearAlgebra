@@ -24,6 +24,10 @@ namespace la::detail
 	public:
 		explicit Buffer(const bool isOwner) noexcept : _isOwner(isOwner) {}
 		Buffer(Buffer&& rhs) noexcept : _isOwner(rhs._isOwner) { rhs._isOwner = false; }
+		Buffer& operator=(Buffer&& rhs) noexcept
+		{
+			_isOwner = rhs._isOwner;
+		}
 
 		static std::vector<Type> Get(const MemoryBuffer& buffer) noexcept
 		{
@@ -41,6 +45,8 @@ namespace la::detail
 				// TODO
 			}
 		}
+
+		constexpr bool IsOwner() const noexcept { return _isOwner; }
 
 		// initializers
 		static constexpr void CopyFrom(MemoryBuffer& buffer, const MemoryBuffer& rhs) noexcept

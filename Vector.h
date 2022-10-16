@@ -9,6 +9,8 @@ namespace la
 {
 	template<typename T, Provider ProviderT>
 	class Matrix;
+	template<typename T, Provider ProviderT>
+	class IDenseSolver;
 
 	template<typename T, Provider ProviderT>
 	class Vector: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
@@ -19,12 +21,17 @@ namespace la
 		template<typename U, Provider P>
 		friend class Matrix;
 
+		template<typename U, Provider P>
+		friend class IDenseSolver;
+
 	public:
 		// constructors
 		explicit Vector(const std::size_t size) noexcept;
 		explicit Vector(const std::size_t size, const T value) noexcept;
 		Vector(const Vector& rhs) noexcept;
 		Vector(Vector&& rhs) noexcept;
+		Vector& operator=(const Vector& rhs) noexcept;
+		Vector& operator=(Vector&& rhs) noexcept;
 		~Vector() noexcept;
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
