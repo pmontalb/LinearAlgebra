@@ -19,6 +19,7 @@
 	#include "Impl/Assert.h"
 
 	#include <cblas.h>
+	#include <clapack.h>
 
 	#include <array>
 	#include <vector>
@@ -43,7 +44,7 @@ namespace la::routines::atlas
 	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
 
 	static constexpr CBLAS_LAYOUT columnMajorLayout = CBLAS_LAYOUT::CblasColMajor;
-	static constexpr std::array<CBLAS_TRANSPOSE, 2> mklOperationsEnum = { CBLAS_TRANSPOSE::CblasNoTrans, CBLAS_TRANSPOSE::CblasTrans };
+	static constexpr std::array<CBLAS_TRANSPOSE, 2> operationsEnum = { CBLAS_TRANSPOSE::CblasNoTrans, CBLAS_TRANSPOSE::CblasTrans };
 	static constexpr char columnMajorOrdering = 'C';
 
 	template<MathDomain DomainT>
@@ -123,11 +124,11 @@ namespace la::routines::atlas
 							const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		if constexpr (DomainT == MathDomain::Float)
-			cblas_sgemm(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opB)], mklOperationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
+			cblas_sgemm(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
 						static_cast<int>(nColsB), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), C.GetPointer(), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 						static_cast<int>(A.leadingDimension));
 		else if constexpr (DomainT == MathDomain::Double)
-			cblas_dgemm(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opB)], mklOperationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
+			cblas_dgemm(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
 						static_cast<int>(nColsB), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), C.GetPointer(), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 						static_cast<int>(A.leadingDimension));
 		else
@@ -140,8 +141,8 @@ namespace la::routines::atlas
 	{
 		const auto nGroups = A.nCubes;
 
-		std::vector<CBLAS_TRANSPOSE> bOperations(nGroups, mklOperationsEnum[static_cast<unsigned>(opB)]);
-		std::vector<CBLAS_TRANSPOSE> cOperations(nGroups, mklOperationsEnum[static_cast<unsigned>(opC)]);
+		std::vector<CBLAS_TRANSPOSE> bOperations(nGroups, operationsEnum[static_cast<unsigned>(opB)]);
+		std::vector<CBLAS_TRANSPOSE> cOperations(nGroups, operationsEnum[static_cast<unsigned>(opC)]);
 		std::vector<int> nRowsA(nGroups, static_cast<int>(A.nRows));
 		std::vector<int> nColsA(nGroups, static_cast<int>(A.nCols));
 		std::vector<int> nColsB(nGroups, static_cast<int>(B.nCols));
@@ -176,10 +177,10 @@ namespace la::routines::atlas
 					const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		if constexpr (DomainT == MathDomain::Float)
-			cblas_sgemv(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
+			cblas_sgemv(columnMajorLayout, operationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
 						static_cast<int>(A.leadingDimension), x.GetPointer(), 1, beta, y.GetPointer(), 1);
 		else if constexpr (DomainT == MathDomain::Double)
-			cblas_dgemv(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
+			cblas_dgemv(columnMajorLayout, operationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
 						static_cast<int>(A.leadingDimension), x.GetPointer(), 1, beta, y.GetPointer(), 1);
 		else
 			StaticAssertFail<DomainT>();
@@ -265,34 +266,95 @@ namespace la::routines::atlas
 		int info = 0;
 
 		const auto nra = static_cast<int>(A.nRows);
+		const auto nca = static_cast<int>(A.nCols);
 		const auto lda = static_cast<int>(A.leadingDimension);
 
 		if constexpr (DomainT == MathDomain::Float)
-			sgetrf(&nra, &nra, A.GetPointer(), &lda, pivot.GetPointer(), &info);
+			info = clapack_sgetrf(CBLAS_ORDER::CblasColMajor, nra, nca, A.GetPointer(), lda, pivot.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
-			dgetrf(&nra, &nra, A.GetPointer(), &lda, pivot.GetPointer(), &info);
+			info = clapack_dgetrf(CBLAS_ORDER::CblasColMajor, nra, nca, A.GetPointer(), lda, pivot.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
 
 		return info == 0;
 	}
 	template<MathDomain DomainT>
-	inline bool LuSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<MathDomain::Int>&, MatrixOperation) noexcept
+	inline bool LuSolve(const MemoryTile<DomainT>& luFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<MathDomain::Int>& pivot, MatrixOperation opA) noexcept
 	{
-		assert(false);
-		return false;
+		int info = 0;
+
+		const auto nra = static_cast<int>(luFactorization.nRows);
+		const auto lda = static_cast<int>(luFactorization.leadingDimension);
+		const auto ncb = static_cast<int>(rhs.nCols);
+		const auto ldb = static_cast<int>(rhs.leadingDimension);
+
+		if constexpr (DomainT == MathDomain::Float)
+			info = clapack_sgetrs(CBLAS_ORDER::CblasColMajor, operationsEnum[static_cast<unsigned>(opA)], nra, ncb, luFactorization.GetPointer(), lda, pivot.GetPointer(), rhs.GetPointer(), ldb);
+		else if constexpr (DomainT == MathDomain::Double)
+			info = clapack_dgetrs(CBLAS_ORDER::CblasColMajor, operationsEnum[static_cast<unsigned>(opA)], nra, ncb, luFactorization.GetPointer(), lda, pivot.GetPointer(), rhs.GetPointer(), ldb);
+		else
+			StaticAssertFail<DomainT>();
+
+		return info == 0;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&) noexcept
+	template<MathDomain DomainT>
+	inline bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau) noexcept
 	{
-		assert(false);
-		return false;
+		int info = 0;
+
+		const auto nra = static_cast<int>(A.nRows);
+		const auto nca = static_cast<int>(A.nCols);
+		const auto lda = static_cast<int>(A.leadingDimension);
+
+		// factorize A = Q * R
+		if constexpr (DomainT == MathDomain::Float)
+			info = clapack_sgeqrf(CBLAS_ORDER::CblasColMajor, nra, nca, A.GetPointer(), lda, tau.GetPointer());
+		else if constexpr (DomainT == MathDomain::Double)
+			info = clapack_dgeqrf(CBLAS_ORDER::CblasColMajor, nra, nca, A.GetPointer(), lda, tau.GetPointer());
+		else
+			StaticAssertFail<DomainT>();
+
+		return info == 0;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	template<MathDomain DomainT>
+	inline bool QrSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, MatrixOperation) noexcept
 	{
+		// not implemented as clapack_sormqr is not implemented in ATLAS
 		assert(false);
 		return false;
+//		const auto nra = static_cast<int>(qrFactorization.nRows);
+//		const auto nca = static_cast<int>(qrFactorization.nCols);
+//		const auto lda = static_cast<int>(qrFactorization.leadingDimension);
+//		const auto ncb = static_cast<int>(rhs.nCols);
+//		const auto ldb = static_cast<int>(rhs.leadingDimension);
+//
+//		if constexpr (DomainT == MathDomain::Float)
+//		{
+//			// B = Q^T * B
+//			const auto info = clapack_sormqr(CBLAS_ORDER::CblasColMajor, 'L', 'T', nra, ncb, nca, qrFactorization.GetPointer(), lda, tau.GetPointer(), rhs.GetPointer(), ldb);
+//			if (info != 0)
+//				return false;
+//
+//			// solve A * x = B
+//			// Q * R * x = B,
+//			// Q^{-1} == Q^T:
+//			// R * x = Q^T * B
+//			// x = R^{-1} * Q^T * B
+//			cblas_strsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, operationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0f,
+//						qrFactorization.GetPointer(), lda, rhs.GetPointer(), ldb);
+//		}
+//		else if constexpr (DomainT == MathDomain::Double)
+//		{
+//			const auto info = clapack_dormqr(CBLAS_ORDER::CblasColMajor, 'L', 'T', nra, ncb, nca, qrFactorization.GetPointer(), &lda, tau.GetPointer(), rhs.GetPointer(), ldb);
+//			if (info != 0)
+//				return false;
+//			cblas_dtrsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, operationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0,
+//						qrFactorization.GetPointer(), lda, rhs.GetPointer(), ldb);
+//		}
+//		else
+//			StaticAssertFail<DomainT>();
+//
+//		return true;
 	}
 
 }	 // namespace la::routines::atlas

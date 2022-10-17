@@ -5,13 +5,15 @@
 
 #include "Matrix.h"
 #include "Traits.h"
+#include "Solvers/QrDenseSolver.h"
+#include "Solvers/LuDenseSolver.h"
 
 template<typename ProviderT>
 class MatrixTests: public ::testing::Test
 {
 public:
 	template<typename T, la::Provider U>
-	static constexpr bool AreEqual(const la::Matrix<T, U>& lhs, const la::Matrix<T, U>& rhs) noexcept
+	static constexpr bool AreEqual(const la::Matrix<T, U>& lhs, const la::Matrix<T, U>& rhs, const T tolerance = Traits<T>::tolerance) noexcept
 	{
 		if (lhs.Size() != rhs.Size())
 			return false;
@@ -24,8 +26,11 @@ public:
 			return false;
 		for (std::size_t i = 0; i < lhs.Size(); ++i)
 		{
-			if (std::abs(_lhs[i] - _rhs[i]) > Traits<T>::tolerance)
+			if (std::abs(_lhs[i] - _rhs[i]) > tolerance)
+			{
+				std::cout << "i=" << i << " | lhs=" << _lhs[i] << " | rhs=" << _rhs[i] << " | diff=" << std::abs(_lhs[i] - _rhs[i]) << std::endl;
 				return false;
+			}
 		}
 
 		return true;
@@ -718,6 +723,56 @@ TYPED_TEST_P(MatrixTests, TransposeMultiply)
 	}
 }
 
+TYPED_TEST_P(MatrixTests, LuSolver)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	auto A = la::RandomGaussian<float, Provider>(10, 10, 1234);
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+		A(i, i) += 10.0f;
+	const auto _A = A.Get();
+
+	la::LuDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Matrix<float, Provider> b(10, 3, 1.0);
+	const auto _b = b.Get();
+	solver.Solve(b);
+
+	// verify the matrix hasn't changed
+	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	ASSERT_TRUE(this->AreEqual(A, A2));
+
+	// verify A * x = b
+	auto bCheck = A * b;
+	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
+	ASSERT_TRUE(this->AreEqual(bCheck, b2, 2.5e-7f));
+}
+
+TYPED_TEST_P(MatrixTests, QrSolver)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	auto A = la::RandomGaussian<float, Provider>(10, 10, 1234);
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+		A(i, i) += 10.0f;
+	const auto _A = A.Get();
+
+	la::QrDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Matrix<float, Provider> b(10, 3, 1.0);
+	const auto _b = b.Get();
+	solver.Solve(b);
+
+	// verify the matrix hasn't changed
+	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	ASSERT_TRUE(this->AreEqual(A, A2));
+
+	// verify A * x = b
+	auto bCheck = A * b;
+	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
+	ASSERT_TRUE(this->AreEqual(bCheck, b2, 4e-7f));
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Allocation,
@@ -746,5 +801,8 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							ScaleColumns,
 							Add,
 							SubMultiply,
-							TransposeMultiply);
+							TransposeMultiply,
+							LuSolver,
+							QrSolver
+);
 // clang-format on

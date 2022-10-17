@@ -40,7 +40,7 @@ namespace la::routines::mkl
 	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
 
 	static constexpr CBLAS_LAYOUT columnMajorLayout = CBLAS_LAYOUT::CblasColMajor;
-	static constexpr std::array<CBLAS_TRANSPOSE, 2> mklOperationsEnum = { CBLAS_TRANSPOSE::CblasNoTrans, CBLAS_TRANSPOSE::CblasTrans };
+	static constexpr std::array<CBLAS_TRANSPOSE, 2> operationsEnum = { CBLAS_TRANSPOSE::CblasNoTrans, CBLAS_TRANSPOSE::CblasTrans };
 	static constexpr std::array<char, 2> mklOperation = { { 'N', 'T' } };
 	static constexpr std::array<const char*, 2> mklOperationGemm = { { "N", "T" } };
 	static constexpr char columnMajorOrdering = 'C';
@@ -198,11 +198,11 @@ namespace la::routines::mkl
 							const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		if constexpr (DomainT == MathDomain::Float)
-			cblas_sgemm(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opB)], mklOperationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
+			cblas_sgemm(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
 						static_cast<int>(nColsB), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), C.GetPointer(), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 						static_cast<int>(A.leadingDimension));
 		else if constexpr (DomainT == MathDomain::Double)
-			cblas_dgemm(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opB)], mklOperationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
+			cblas_dgemm(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(nRowsB), static_cast<int>(nColsC),
 						static_cast<int>(nColsB), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), C.GetPointer(), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 						static_cast<int>(A.leadingDimension));
 		else
@@ -215,8 +215,8 @@ namespace la::routines::mkl
 	{
 		const auto nGroups = A.nCubes;
 
-		std::vector<CBLAS_TRANSPOSE> bOperations(nGroups, mklOperationsEnum[static_cast<unsigned>(opB)]);
-		std::vector<CBLAS_TRANSPOSE> cOperations(nGroups, mklOperationsEnum[static_cast<unsigned>(opC)]);
+		std::vector<CBLAS_TRANSPOSE> bOperations(nGroups, operationsEnum[static_cast<unsigned>(opB)]);
+		std::vector<CBLAS_TRANSPOSE> cOperations(nGroups, operationsEnum[static_cast<unsigned>(opC)]);
 		std::vector<int> nRowsA(nGroups, static_cast<int>(A.nRows));
 		std::vector<int> nColsA(nGroups, static_cast<int>(A.nCols));
 		std::vector<int> nColsB(nGroups, static_cast<int>(B.nCols));
@@ -251,10 +251,10 @@ namespace la::routines::mkl
 					const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		if constexpr (DomainT == MathDomain::Float)
-			cblas_sgemv(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
+			cblas_sgemv(columnMajorLayout, operationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
 						static_cast<int>(A.leadingDimension), x.GetPointer(), 1, beta, y.GetPointer(), 1);
 		else if constexpr (DomainT == MathDomain::Double)
-			cblas_dgemv(columnMajorLayout, mklOperationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
+			cblas_dgemv(columnMajorLayout, operationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
 						static_cast<int>(A.leadingDimension), x.GetPointer(), 1, beta, y.GetPointer(), 1);
 		else
 			StaticAssertFail<DomainT>();
@@ -413,7 +413,7 @@ namespace la::routines::mkl
 			// Q^{-1} == Q^T:
 			// R * x = Q^T * B
 			// x = R^{-1} * Q^T * B
-			cblas_strsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, mklOperationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0f,
+			cblas_strsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, operationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0f,
 						qrFactorization.GetPointer(), lda, rhs.GetPointer(), ldb);
 		}
 		else if constexpr (DomainT == MathDomain::Double)
@@ -421,7 +421,7 @@ namespace la::routines::mkl
 			const auto info = LAPACKE_dormqr(LAPACK_COL_MAJOR, 'L', 'T', nra, ncb, nca, qrFactorization.GetPointer(), lda, tau.GetPointer(), rhs.GetPointer(), ldb);
 			if (info != 0)
 				return false;
-			cblas_dtrsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, mklOperationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0,
+			cblas_dtrsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, operationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0,
 						qrFactorization.GetPointer(), lda, rhs.GetPointer(), ldb);
 		}
 		else

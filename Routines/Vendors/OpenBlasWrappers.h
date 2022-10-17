@@ -307,9 +307,6 @@ namespace la::routines::open_blas
 		const auto nca = static_cast<int>(A.nCols);
 		const auto lda = static_cast<int>(A.leadingDimension);
 
-		MemoryBuffer<DomainT> work { 0x0, A.nCols * 64 };
-		host::Alloc(work);
-
 		// factorize A = Q * R
 		if constexpr (DomainT == MathDomain::Float)
 			info = LAPACKE_sgeqrf(LAPACK_COL_MAJOR, nra, nca, A.GetPointer(), lda, tau.GetPointer());
@@ -317,8 +314,6 @@ namespace la::routines::open_blas
 			info = LAPACKE_dgeqrf(LAPACK_COL_MAJOR, nra, nca, A.GetPointer(), lda, tau.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
-
-		host::Free(work);
 
 		return info == 0;
 	}
@@ -348,7 +343,7 @@ namespace la::routines::open_blas
 		}
 		else if constexpr (DomainT == MathDomain::Double)
 		{
-			const auto info = LAPACKE_dormqr(LAPACK_COL_MAJOR, "L", "T", nra, ncb, nca, qrFactorization.GetPointer(), &lda, tau.GetPointer(), rhs.GetPointer(), ldb);
+			const auto info = LAPACKE_dormqr(LAPACK_COL_MAJOR, 'L', 'T', nra, ncb, nca, qrFactorization.GetPointer(), lda, tau.GetPointer(), rhs.GetPointer(), ldb);
 			if (info != 0)
 				return false;
 			cblas_dtrsm(columnMajorLayout, CBLAS_SIDE::CblasLeft, CBLAS_UPLO::CblasUpper, operationsEnum[static_cast<unsigned>(opA)], CBLAS_DIAG::CblasNonUnit, nra, ncb, 1.0,
