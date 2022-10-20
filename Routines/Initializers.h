@@ -84,6 +84,8 @@ namespace la::routines::host
 	template<Provider ProviderT, MathDomain DomainT>
 	constexpr inline void Eye(buffer::MemoryTile<ProviderT, DomainT>& buffer) noexcept
 	{
+		static_assert(OnHost<ProviderT>());
+
 		Zero(buffer);
 
 		assert(buffer.pointer != 0);
@@ -97,6 +99,8 @@ namespace la::routines::host
 	template<Provider ProviderT, MathDomain DomainT>
 	constexpr inline void OneUpperTriangular(buffer::MemoryTile<ProviderT, DomainT>& buffer) noexcept
 	{
+		static_assert(OnHost<ProviderT>());
+
 		Zero(buffer);
 
 		assert(buffer.pointer != 0);

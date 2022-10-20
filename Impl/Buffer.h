@@ -12,6 +12,10 @@
 #include "Routines/MemoryManager.h"
 #include "Routines/Random.h"
 
+#include "Kernels/Routines/MemoryManager.h"
+#include "Kernels/Routines/Initializers.h"
+#include "Kernels/Routines/Random.h"
+
 namespace la::detail
 {
 	template<Provider ProviderT, MathDomain DomainT>
@@ -31,19 +35,21 @@ namespace la::detail
 
 		static std::vector<Type> Get(const MemoryBuffer& buffer) noexcept
 		{
+			assert(buffer.pointer != 0);
+			std::vector<Type> ret(buffer.size);
+
 			if constexpr (OnHost<ProviderT>())
 			{
-				assert(buffer.pointer != 0);
-
 				const auto* pointer = buffer.GetPointer();
-				std::vector<Type> ret(buffer.size);
 				std::copy(pointer, pointer + buffer.size, ret.begin());
-				return ret;
 			}
 			else
 			{
-				// TODO
+				MemoryBuffer hostBuffer { reinterpret_cast<std::uintptr_t>(ret.data()), ret.size() };
+				la::routines::device::Copy(hostBuffer, buffer);
 			}
+
+			return ret;
 		}
 
 		constexpr bool IsOwner() const noexcept { return _isOwner; }
@@ -54,9 +60,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Copy(buffer, rhs);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Copy(buffer, rhs);
 		}
 		static constexpr void CopyFrom(MemoryBuffer& buffer, const std::vector<Type>& rhs) noexcept
 		{
@@ -66,6 +70,7 @@ namespace la::detail
 				la::routines::host::Copy(buffer, rhsBuf);
 			else
 			{
+				// move vector to device first
 				// TODO
 			}
 		}
@@ -74,27 +79,21 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Fill(buffer, value);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Fill(buffer, value);
 		}
 		static constexpr void Reciprocal(MemoryBuffer& buffer) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Reciprocal(buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Reciprocal(buffer);
 		}
 		static constexpr void LinSpace(MemoryBuffer& buffer, const Type x0, const Type x1) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::LinSpace(buffer, x0, x1);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::LinSpace(buffer, x0, x1);
 		}
 
 		// random
@@ -104,7 +103,8 @@ namespace la::detail
 				la::routines::host::RandUniform(buffer, seed);
 			else
 			{
-				// TODO
+				if (!la::routines::device::RandUniform(buffer, seed))
+					std::abort();
 			}
 		}
 		static void RandomGaussian(MemoryBuffer& buffer, const unsigned seed) noexcept
@@ -113,7 +113,8 @@ namespace la::detail
 				la::routines::host::RandNormal(buffer, seed);
 			else
 			{
-				// TODO
+				if (!la::routines::device::RandNormal(buffer, seed))
+					std::abort();
 			}
 		}
 		static void RandomShuffle(MemoryBuffer& buffer, const unsigned seed) noexcept
@@ -122,7 +123,8 @@ namespace la::detail
 				la::routines::host::RandShuffle(buffer, seed);
 			else
 			{
-				// TODO
+				if (!la::routines::device::RandShuffle(buffer, seed))
+					std::abort();
 			}
 		}
 		static void RandomShufflePair(MemoryBuffer& buf1, MemoryBuffer& buf2, const unsigned seed) noexcept
@@ -131,7 +133,8 @@ namespace la::detail
 				la::routines::host::RandShufflePair(buf1, buf2, seed);
 			else
 			{
-				// TODO
+				if (!la::routines::device::RandShufflePair(buf1, buf2, seed))
+					std::abort();
 			}
 		}
 		static void RandomShuffleColumns(MemoryTile& buffer, const unsigned seed) noexcept
@@ -140,7 +143,8 @@ namespace la::detail
 				la::routines::host::RandShuffleColumns(buffer, seed);
 			else
 			{
-				// TODO
+				if (!la::routines::device::RandShuffleColumns(buffer, seed))
+					std::abort();
 			}
 		}
 		static void RandomShuffleColumnsPair(MemoryTile& buffer, MemoryTile& other, const unsigned seed) noexcept
@@ -148,9 +152,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandShuffleColumnsPair(buffer, other, seed);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::RandShuffleColumnsPair(buffer, other, seed);
 		}
 
 		// BLAS
@@ -369,13 +371,19 @@ namespace la::detail
 		void Alloc(MemoryBuffer& buffer) noexcept
 		{
 			assert(_isOwner);
-			la::routines::host::Alloc(buffer);
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Alloc(buffer);
+			else
+				la::routines::device::Alloc(buffer);
 		}
 		void Free(MemoryBuffer& buffer) noexcept
 		{
 			if (!_isOwner)
 				return;
-			la::routines::host::Free(buffer);
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Free(buffer);
+			else
+				la::routines::device::Free(buffer);
 		}
 
 	private:
