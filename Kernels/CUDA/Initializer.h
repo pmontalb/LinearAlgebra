@@ -36,7 +36,6 @@ namespace la::routines::cuda
 	template<MathDomain DomainT>
 	[[nodiscard]] bool OneUpperTriangular(MemoryTile<DomainT>&) noexcept;
 
-	#ifdef __CUDACC__
 	REGISTER_TEMPLATE_2(extern, Copy, MemoryBuffer, const MemoryBuffer,);
 	REGISTER_TEMPLATE(extern, Zero, MemoryBuffer,);
 	REGISTER_TEMPLATE_1_1(extern, Fill, MemoryBuffer,);
@@ -44,7 +43,6 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_1_2(extern, LinSpace, MemoryBuffer,);
 	REGISTER_TEMPLATE(extern, Eye, MemoryTile,);
 	REGISTER_TEMPLATE(extern, OneUpperTriangular, MemoryTile,);
-	#endif
 
 }	 // namespace la::routines::cuda
 
@@ -56,7 +54,7 @@ namespace la::routines::cuda
 	using MemoryBuffer = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
 
 	template<MathDomain DomainT>
-	using MemoryTile = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
+	using MemoryTile = buffer::MemoryTile<Provider::cuBlas, DomainT>;
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool Copy(MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&)

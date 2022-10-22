@@ -449,7 +449,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& tau) noexcept
+	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& tau, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -457,11 +457,11 @@ namespace la::routines::host
 		assert(tau.pointer != 0);
 		assert(tau.size == A.nRows);
 
-		INVOKE_PROVIDER_FUNCTION(QrFactorization, A, tau);
+		INVOKE_PROVIDER_FUNCTION(QrFactorization, A, tau, workBuffer);
 	}
 	template<Provider ProviderT, MathDomain DomainT>
 	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>& qrFactorization, buffer::MemoryTile<ProviderT, DomainT>& rhs, const buffer::MemoryBuffer<ProviderT, DomainT>& tau,
-						const MatrixOperation opA) noexcept
+						buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opA) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -469,7 +469,7 @@ namespace la::routines::host
 		assert(qrFactorization.nRows == rhs.nRows);
 		assert(tau.size == rhs.nRows);
 
-		INVOKE_PROVIDER_FUNCTION(QrSolve, qrFactorization, rhs, tau, opA);
+		INVOKE_PROVIDER_FUNCTION(QrSolve, qrFactorization, rhs, tau, workBuffer, opA);
 	}
 
 	// Sparse

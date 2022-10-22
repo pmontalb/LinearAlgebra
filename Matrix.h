@@ -24,11 +24,14 @@ namespace la
 		friend class IDenseSolver;
 	public:
 		// constructors
+		Matrix() = default;
 		Matrix(const std::size_t nRows, const std::size_t nCols) noexcept;
 		Matrix(const std::size_t nRows, const std::size_t nCols, const T value) noexcept;
 		Matrix(const std::size_t nRows) noexcept;
 		Matrix(const Matrix& rhs) noexcept;
 		Matrix(Matrix&& rhs) noexcept;
+		Matrix& operator=(const Matrix& rhs) noexcept;
+		Matrix& operator=(Matrix&& rhs) noexcept;
 		Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept;
 		explicit Matrix(const Vector<T, ProviderT>& rhs) noexcept;
 		// view only, doesn't own the memory
@@ -195,7 +198,7 @@ namespace la
 		void SetUp(const std::size_t nCols) noexcept;
 
 	private:
-		la::buffer::MemoryTile<ProviderT, Domain> _buffer;
+		la::buffer::MemoryTile<ProviderT, Domain> _buffer { 0x0, 0 };
 		std::vector<std::unique_ptr<Vector<T, ProviderT>>> _columns {};
 	};
 

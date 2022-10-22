@@ -9,6 +9,7 @@ set_property(CACHE LINEAR_ALGEBRA_PROVIDER PROPERTY STRINGS MKL OpenBlas cuBlas 
 if (LINEAR_ALGEBRA_PROVIDER STREQUAL "TEST" OR LINEAR_ALGEBRA_PROVIDER STREQUAL "cuBlas")
 	set(LANGUAGES_USE_CUDA ON)
 endif()
+
 include(${CMAKE_SOURCE_DIR}/cmake/All.cmake)
 
 if (LINEAR_ALGEBRA_PROVIDER STREQUAL "TEST")
@@ -71,7 +72,8 @@ elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "OpenBlas")
 #	add_compile_definitions(LA_USE_ATLAS)
 #	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK)
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "cuBlas")
-	message(FATAL_ERROR "not impl")
+	message("Selected CUDA Linear Algebra Provider")
+	add_compile_definitions(LA_USE_CUDA)
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "clBlas")
 	message(FATAL_ERROR "not impl")
 endif()
@@ -82,12 +84,4 @@ endif()
 
 add_subdirectory(UnitTests)
 
-create_executable(
-	NAME debug
-	SOURCES Debug.cpp
-	DEPENDENCIES
-		cudaInitializerRoutines
-		cudaMemoryManagerRoutines
-		cudaRandomRoutines
-)
 

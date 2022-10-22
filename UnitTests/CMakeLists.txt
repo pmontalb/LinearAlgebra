@@ -44,6 +44,16 @@ target_compile_definitions(OpenBlasVectorTests PRIVATE LA_USE_OPEN_BLAS)
 #)
 #target_compile_definitions(AtlasVectorTests PRIVATE LA_USE_ATLAS)
 
+create_test(
+	NAME CudaVectorTests
+	SOURCES CudaVectorTests.cpp
+	DEPENDENCIES
+		cudaWrappers
+	SYSTEM_DEPENDENCIES
+		GTest::gtest_main
+)
+target_compile_definitions(CudaVectorTests PRIVATE LA_USE_CUDA)
+
 # matrix tests
 create_test(
 	NAME MklMatrixTests
@@ -70,6 +80,16 @@ create_test(
 		BLAS::BLAS LAPACK::LAPACK -llapacke GTest::gtest_main
 )
 target_compile_definitions(OpenBlasMatrixTests PRIVATE LA_USE_OPEN_BLAS)
+
+create_test(
+		NAME CudaMatrixTests
+		SOURCES CudaMatrixTests.cpp
+		DEPENDENCIES
+			cudaWrappers
+		SYSTEM_DEPENDENCIES
+			GTest::gtest_main
+)
+target_compile_definitions(MklMatrixTests PRIVATE LA_USE_MKL)
 
 #create_test(
 #	NAME AtlasMatrixTests

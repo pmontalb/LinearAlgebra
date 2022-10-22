@@ -299,7 +299,7 @@ namespace la::routines::open_blas
 		return info == 0;
 	}
 	template<MathDomain DomainT>
-	inline bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau) noexcept
+	inline bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>&) noexcept
 	{
 		int info = 0;
 
@@ -318,7 +318,7 @@ namespace la::routines::open_blas
 		return info == 0;
 	}
 	template<MathDomain DomainT>
-	inline bool QrSolve(const MemoryTile<DomainT>& qrFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<DomainT>& tau, MatrixOperation opA) noexcept
+	inline bool QrSolve(const MemoryTile<DomainT>& qrFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>&, MatrixOperation opA) noexcept
 	{
 		const auto nra = static_cast<int>(qrFactorization.nRows);
 		const auto nca = static_cast<int>(qrFactorization.nCols);
@@ -518,14 +518,14 @@ namespace la::routines::open_blas
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&) noexcept
+	template<MathDomain DomainT>
+	inline bool QrFactorization(MemoryTile<DomainT>&, MemoryBuffer<DomainT>&, MemoryBuffer<DomainT>&) noexcept
 	{
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	template<MathDomain DomainT>
+	inline bool QrSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, MemoryBuffer<DomainT>&, const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;

@@ -4,6 +4,8 @@
 #include "Matrix.h"
 #include "Vector.h"
 
+#include "Kernels/Routines/Blas.h"
+
 namespace la
 {
 	// solve A * x = b where A is dense
@@ -11,7 +13,17 @@ namespace la
 	class IDenseSolver
 	{
 	public:
-		virtual ~IDenseSolver() noexcept = default;
+		virtual ~IDenseSolver() noexcept
+		{
+			// means the solver impl already took care of that
+			if (_workBuffer.pointer == 0x0)
+				return;
+
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Free(_workBuffer);
+			else
+				la::routines::device::Free(_workBuffer);
+		}
 		virtual bool Precompute(const Matrix<T, ProviderT>& matrix) noexcept = 0;
 		virtual bool Solve(Matrix<T, ProviderT>& rhs) noexcept = 0;
 
@@ -26,37 +38,32 @@ namespace la
 			if constexpr (OnHost<ProviderT>())
 				return la::routines::host::LuFactorization(A._buffer, pivot._buffer);
 			else
-			{
-				// TODO
-			}
+				return la::routines::device::LuFactorization(A._buffer, pivot._buffer);
 		}
 		[[nodiscard]] static bool LuSolve(const Matrix<T, ProviderT>& luFactorization, Matrix<T, ProviderT>& rhs, const Vector<int, ProviderT>& pivot, MatrixOperation opA)
 		{
 			if constexpr (OnHost<ProviderT>())
 				return la::routines::host::LuSolve(luFactorization._buffer, rhs._buffer, pivot._buffer, opA);
 			else
-			{
-				// TODO
-			}
+				return la::routines::device::LuSolve(luFactorization._buffer, rhs._buffer, pivot._buffer, opA);
 		}
 
-		[[nodiscard]] static bool QrFactorization(Matrix<T, ProviderT>& A, Vector<T, ProviderT>& tau)
+		[[nodiscard]] bool QrFactorization(Matrix<T, ProviderT>& A, Vector<T, ProviderT>& tau)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::QrFactorization(A._buffer, tau._buffer);
+				return la::routines::host::QrFactorization(A._buffer, tau._buffer, _workBuffer);
 			else
-			{
-				// TODO
-			}
+				return la::routines::device::QrFactorization(A._buffer, tau._buffer, _workBuffer);
 		}
-		[[nodiscard]] static bool QrSolve(const Matrix<T, ProviderT>& qrFactorization, Matrix<T, ProviderT>& rhs, const Vector<T, ProviderT>& tau, MatrixOperation opA)
+		[[nodiscard]] bool QrSolve(const Matrix<T, ProviderT>& qrFactorization, Matrix<T, ProviderT>& rhs, const Vector<T, ProviderT>& tau, MatrixOperation opA)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::QrSolve(qrFactorization._buffer, rhs._buffer, tau._buffer, opA);
+				return la::routines::host::QrSolve(qrFactorization._buffer, rhs._buffer, tau._buffer, _workBuffer, opA);
 			else
-			{
-				// TODO
-			}
+				return la::routines::device::QrSolve(qrFactorization._buffer, rhs._buffer, tau._buffer, _workBuffer, opA);
 		}
+
+	private:
+		buffer::MemoryBuffer<ProviderT, DomainT> _workBuffer { 0x0, 0 };
 	};
 }

@@ -33,14 +33,12 @@ namespace la::routines::cuda
 	template<Provider ProviderT, MathDomain DomainT>
 	[[nodiscard]] bool RandShuffleColumnsPair(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const unsigned);
 
-	#ifdef __CUDACC__
 	REGISTER_TEMPLATE(extern, RandUniform, MemoryBuffer, COMMA const unsigned);
 	REGISTER_TEMPLATE(extern, RandNormal, MemoryBuffer, COMMA const unsigned);
 	REGISTER_TEMPLATE(extern, RandShuffle, MemoryBuffer, COMMA const unsigned);
 	REGISTER_TEMPLATE_2(extern, RandShufflePair, MemoryBuffer, MemoryBuffer, COMMA const unsigned);
 	REGISTER_TEMPLATE(extern, RandShuffleColumns, MemoryTile, COMMA const unsigned);
 	REGISTER_TEMPLATE_2(extern, RandShuffleColumnsPair, MemoryTile, MemoryTile, COMMA const unsigned);
-	#endif
 
 }	 // namespace la::routines::cuda
 
@@ -52,7 +50,7 @@ namespace la::routines::cuda
 	using MemoryBuffer = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
 
 	template<MathDomain DomainT>
-	using MemoryTile = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
+	using MemoryTile = buffer::MemoryTile<Provider::cuBlas, DomainT>;
 
 	template<Provider ProviderT, MathDomain DomainT>
 	[[nodiscard]] inline bool RandUniform(buffer::MemoryBuffer<ProviderT, DomainT>&, const unsigned) noexcept

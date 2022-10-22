@@ -23,12 +23,10 @@ namespace la::routines::cuda
 	template<MathDomain DomainT>
 	[[nodiscard]] bool FreeHost(MemoryBuffer<DomainT>&) noexcept;
 
-	#ifdef __CUDACC__
 	REGISTER_TEMPLATE(extern, Alloc, MemoryBuffer,);
 	REGISTER_TEMPLATE(extern, Free, MemoryBuffer,);
 	REGISTER_TEMPLATE(extern, AllocHost, MemoryBuffer,);
 	REGISTER_TEMPLATE(extern, FreeHost, MemoryBuffer,);
-	#endif
 
 }	 // namespace la::routines::cuda
 

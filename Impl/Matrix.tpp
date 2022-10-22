@@ -36,6 +36,33 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::operator=(Matrix&& rhs) noexcept
+	{
+		// need to deallocate as we're taking over the rhs memory
+		if (_buffer.pointer != 0x0)
+			Base::Free(_buffer);
+
+		Base::operator=(std::move(rhs));
+		_buffer = rhs._buffer;
+		rhs._buffer = {};
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>& Matrix<T, ProviderT>::operator=(const Matrix& rhs) noexcept
+	{
+		// deallocate only if it's been previously allocated with different size
+		if (_buffer.pointer != 0x0 && _buffer.size != rhs.Size())
+			Base::Free(_buffer);
+
+		_buffer.size = rhs.Size();
+		_buffer.nRows = rhs.Rows();
+		_buffer.nCols = rhs.Cols();
+		this->Alloc(_buffer);
+		Base::CopyFrom(_buffer, rhs._buffer);
+	}
+
+	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>::Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept : Base(false), _buffer(rhs._buffer)
 	{
 		assert(colStart < colEnd);

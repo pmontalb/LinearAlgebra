@@ -1,0 +1,594 @@
+
+#include "BlasWrappers.h"
+#include "DeviceManager.cuh"
+#include "DeviceTraits.cuh"
+
+#include "Impl/Assert.h"
+#include "Initializer.h"
+#include "MemoryManager.h"
+
+#include <array>
+#include <cublas_v2.h>
+#include <cusolverDn.h>
+
+namespace la::routines::cuda
+{
+	template<MathDomain DomainT>
+	using MemoryBuffer = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
+
+	template<MathDomain DomainT>
+	using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
+
+	template<MathDomain DomainT>
+	using MemoryCube = buffer::MemoryCube<ProviderT, DomainT>;
+
+	template<MathDomain DomainT>
+	using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
+
+	template<MathDomain DomainT>
+	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
+
+	static constexpr std::array<cublasOperation_t, 2> cublasOperation = { { CUBLAS_OP_N, CUBLAS_OP_T } };
+
+	namespace kernels
+	{
+		// z = alpha * x + beta * y + gamma * z
+		template<typename T>
+		__global__ void NaiveAffineOperator(T* z, const T* x, const T* y, const std::size_t size, const T alpha, const T beta, const T gamma)
+		{
+			const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
+			const auto step = gridDim.x * blockDim.x;
+
+			for (auto i = tid; i < size; i += step)
+				z[i] = x[i] * alpha + y[i] * beta + z[i] * gamma;
+		}
+
+		// z = alpha * x + beta * y + gamma * z
+		template<typename T>
+		__global__ void NaiveElementWiseProduct(T* __restrict__ z, const T* __restrict__ x, const T* __restrict__ y, const std::size_t size, const T alpha)
+		{
+			const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
+			const auto step = gridDim.x * blockDim.x;
+
+			for (auto i = tid; i < size; i += step)
+				z[i] = x[i] * y[i] * alpha;
+		}
+	}	 // namespace kernels
+
+	namespace detail
+	{
+		const cublasHandle_t& CublasHandle()
+		{
+			static bool hasBeenInitialised = false;
+			static cublasHandle_t cublasHandle;
+			if (!hasBeenInitialised)
+			{
+				cublasCreate_v2(&cublasHandle);
+				hasBeenInitialised = true;
+			}
+			return cublasHandle;
+		}
+		const cusolverDnHandle_t& CusolverDenseHandle()
+		{
+			static bool hasBeenInitialised = false;
+			static cusolverDnHandle_t cusolverDenseHandle;
+			if (!hasBeenInitialised)
+			{
+				cusolverDnCreate(&cusolverDenseHandle);
+				hasBeenInitialised = true;
+			}
+			return cusolverDenseHandle;
+		}
+	}	 // namespace detail
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Add(MemoryBuffer<DomainT>& z, const MemoryBuffer<DomainT>& x, const MemoryBuffer<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	{
+		if (!Copy(z, y))
+			return false;
+
+		const auto& handle = detail::CublasHandle();
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSaxpy(handle, static_cast<int>(z.size), &alpha, buffer::GetPointer(x), 1, buffer::GetPointer(z), 1);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDaxpy(handle, static_cast<int>(z.size), &alpha, buffer::GetPointer(x), 1, buffer::GetPointer(z), 1);
+		else if constexpr (DomainT == MathDomain::Int)
+		{
+			static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+			kernels::NaiveAffineOperator<<<traits.nBlocks, traits.nThreadsPerBlock>>>(z.GetPointer(), x.GetPointer(), x.GetPointer(), z.size, alpha, 0, 0);
+		}
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool AddEqual(MemoryBuffer<DomainT>& z, const MemoryBuffer<DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSaxpy(handle, static_cast<int>(z.size), &alpha, buffer::GetPointer(x), 1, buffer::GetPointer(z), 1);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDaxpy(handle, static_cast<int>(z.size), &alpha, buffer::GetPointer(x), 1, buffer::GetPointer(z), 1);
+		else if constexpr (DomainT == MathDomain::Int)
+		{
+			static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+			kernels::NaiveAffineOperator<<<traits.nBlocks, traits.nThreadsPerBlock>>>(z.GetPointer(), x.GetPointer(), x.GetPointer(), z.size, alpha, 0, 1);
+		}
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool AddEqualMatrix(MemoryTile<DomainT>& A, const MemoryTile<DomainT>& B, const MatrixOperation opA, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									  const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSgeam(handle, cublasOperation[static_cast<unsigned>(opA)], cublasOperation[static_cast<unsigned>(opB)], A.nRows, A.nCols, &alpha, A.GetPointer(), A.leadingDimension, &beta,
+						B.GetPointer(), B.leadingDimension, A.GetPointer(), A.leadingDimension);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDgeam(handle, cublasOperation[static_cast<unsigned>(opA)], cublasOperation[static_cast<unsigned>(opB)], A.nRows, A.nCols, &alpha, A.GetPointer(), A.leadingDimension, &beta,
+						B.GetPointer(), B.leadingDimension, A.GetPointer(), A.leadingDimension);
+		else
+			return AddEqual(A, B, alpha);
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Scale(MemoryBuffer<DomainT>& z, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSscal(handle, static_cast<int>(z.size), &alpha, z.GetPointer(), 1);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDscal(handle, static_cast<int>(z.size), &alpha, z.GetPointer(), 1);
+		else
+		{
+			static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+			static constexpr auto zero = typename DomainTraits<DomainT>::Type(0);
+			kernels::NaiveAffineOperator<<<traits.nBlocks, traits.nThreadsPerBlock>>>(z.GetPointer(), z.GetPointer(), z.GetPointer(), z.size, zero, zero, alpha);
+		}
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ScaleColumns(MemoryTile<DomainT>& z, const MemoryBuffer<DomainT>& alpha) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+		cublasPointerMode_t originalPointerMode;
+		cublasGetPointerMode(handle, &originalPointerMode);
+		cublasSetPointerMode(handle, cublasPointerMode_t::CUBLAS_POINTER_MODE_DEVICE);
+
+		for (size_t i = 0; i < z.nCols; ++i)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+				cublasSscal(handle, static_cast<int>(z.nRows), alpha.GetPointer() + i, z.GetPointer() + i * z.nRows, 1);
+			else if constexpr (DomainT == MathDomain::Double)
+				cublasDscal(handle, static_cast<int>(z.nRows), alpha.GetPointer() + i, z.GetPointer() + i * z.nRows, 1);
+			else
+			{
+				static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+				static constexpr auto zero = typename DomainTraits<DomainT>::Type(0);
+				kernels::NaiveAffineOperator<<<traits.nBlocks, traits.nThreadsPerBlock>>>(z.GetPointer() + i * z.nRows, z.GetPointer(), z.GetPointer(), z.size, zero, zero, alpha.GetPointer()[i]);
+			}
+		}
+
+		cublasSetPointerMode(handle, originalPointerMode);
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ElementWiseProduct(MemoryBuffer<DomainT>& z, const MemoryBuffer<DomainT>& x, const MemoryBuffer<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		static constexpr auto beta = typename DomainTraits<DomainT>::Type(0);
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSsbmv(handle, CUBLAS_FILL_MODE_UPPER, z.size, 0,	  // Just the diagonal; 0 super-diagonal bands
+						&alpha, x.GetPointer(), 1, y.GetPointer(), 1, &beta, z.GetPointer(), 1);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDsbmv(handle, CUBLAS_FILL_MODE_UPPER, z.size, 0,	  // Just the diagonal; 0 super-diagonal bands
+						&alpha, x.GetPointer(), 1, y.GetPointer(), 1, &beta, z.GetPointer(), 1);
+		else
+		{
+			static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+			kernels::NaiveElementWiseProduct<<<traits.nBlocks, traits.nThreadsPerBlock>>>(z.GetPointer(), x.GetPointer(), y.GetPointer(), z.size, alpha);
+		}
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool SubMultiply(MemoryTile<DomainT>& A, const MemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nColsC,
+								   const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSgemm(handle, cublasOperation[static_cast<unsigned>(opB)], cublasOperation[static_cast<unsigned>(opC)], nRowsB, nColsC, nColsB, &alpha, B.GetPointer(), B.leadingDimension,
+						C.GetPointer(), C.leadingDimension, &beta, A.GetPointer(), A.leadingDimension);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDgemm(handle, cublasOperation[static_cast<unsigned>(opB)], cublasOperation[static_cast<unsigned>(opC)], nRowsB, nColsC, nColsB, &alpha, B.GetPointer(), B.leadingDimension,
+						C.GetPointer(), C.leadingDimension, &beta, A.GetPointer(), A.leadingDimension);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedMultiply(MemoryCube<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryCube<DomainT>& C, const std::size_t strideB, const std::size_t strideC,
+									   const MatrixOperation opB, const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSgemmStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], cublasOperation[static_cast<unsigned>(opC)], A.nRows, A.nCols, B.nCols, &alpha, B.GetPointer(),
+									  B.leadingDimension, strideB, C.GetPointer(), C.leadingDimension, strideC, &beta, A.GetPointer(), A.leadingDimension, A.nRows * A.nCols, A.nCubes);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDgemmStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], cublasOperation[static_cast<unsigned>(opC)], A.nRows, A.nCols, B.nCols, &alpha, B.GetPointer(),
+									  B.leadingDimension, strideB, C.GetPointer(), C.leadingDimension, strideC, &beta, A.GetPointer(), A.leadingDimension, A.nRows * A.nCols, A.nCubes);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& x, const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha,
+						   const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSgemv(handle, cublasOperation[static_cast<unsigned>(opA)], A.nRows, A.nCols, &alpha, A.GetPointer(), A.leadingDimension, x.GetPointer(), 1, &beta, y.GetPointer(), 1);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDgemv(handle, cublasOperation[static_cast<unsigned>(opA)], A.nRows, A.nCols, &alpha, A.GetPointer(), A.leadingDimension, x.GetPointer(), 1, &beta, y.GetPointer(), 1);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool KroneckerProduct(MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& x, const MemoryBuffer<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSger(handle, x.size, y.size, &alpha, x.GetPointer(), 1, y.GetPointer(), 1, A.GetPointer(), A.nRows);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDger(handle, x.size, y.size, &alpha, x.GetPointer(), 1, y.GetPointer(), 1, A.GetPointer(), A.nRows);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ArgAbsMin(int& argMin, const MemoryBuffer<DomainT>& x) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasIsamin(handle, x.size, x.GetPointer(), 1, &argMin);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasIdamin(handle, x.size, x.GetPointer(), 1, &argMin);
+		else
+			StaticAssertFail<DomainT>();
+
+		// cublasI<t>amin uses 1-indexed array
+		--argMin;
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ColumnWiseArgAbsMin(buffer::MemoryBuffer<Provider::cuBlas, MathDomain::Int>& argMin, const MemoryTile<DomainT>& A) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		cublasPointerMode_t originalPointerMode;
+		cublasGetPointerMode(handle, &originalPointerMode);
+		cublasSetPointerMode(handle, cublasPointerMode_t::CUBLAS_POINTER_MODE_DEVICE);
+
+		for (size_t j = 0; j < A.nCols; ++j)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+				cublasIsamin(handle, static_cast<int>(A.nRows), A.GetPointer() + j * A.nRows, 1, argMin.GetPointer() + j);
+			else if constexpr (DomainT == MathDomain::Double)
+				cublasIdamin(handle, static_cast<int>(A.nRows), A.GetPointer() + j * A.nRows, 1, argMin.GetPointer() + j);
+			else
+				StaticAssertFail<DomainT>();
+		}
+
+		cublasSetPointerMode(handle, originalPointerMode);
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ArgAbsMax(int& argMax, const MemoryBuffer<DomainT>& x) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasIsamax(handle, x.size, x.GetPointer(), 1, &argMax);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasIdamax(handle, x.size, x.GetPointer(), 1, &argMax);
+		else
+			StaticAssertFail<DomainT>();
+
+		// cublasI<t>amax uses 1-indexed array
+		--argMax;
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ColumnWiseArgAbsMax(buffer::MemoryBuffer<Provider::cuBlas, MathDomain::Int>& argMax, const MemoryTile<DomainT>& A) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		cublasPointerMode_t originalPointerMode;
+		cublasGetPointerMode(handle, &originalPointerMode);
+		cublasSetPointerMode(handle, cublasPointerMode_t::CUBLAS_POINTER_MODE_DEVICE);
+
+		for (size_t j = 0; j < A.nCols; ++j)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+				cublasIsamax(handle, static_cast<int>(A.nRows), A.GetPointer() + j * A.nRows, 1, argMax.GetPointer() + j);
+			else if constexpr (DomainT == MathDomain::Double)
+				cublasIdamax(handle, static_cast<int>(A.nRows), A.GetPointer() + j * A.nRows, 1, argMax.GetPointer() + j);
+			else
+				StaticAssertFail<DomainT>();
+		}
+
+		cublasSetPointerMode(handle, originalPointerMode);
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool EuclideanNorm(typename DomainTraits<DomainT>::Type& norm, const MemoryBuffer<DomainT>& x) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSnrm2(handle, x.size, x.GetPointer(), 1, &norm);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDnrm2(handle, x.size, x.GetPointer(), 1, &norm);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+	// Dense Solvers
+	template<MathDomain DomainT>
+	[[nodiscard]] bool LuFactorization(MemoryTile<DomainT>& A, MemoryBuffer<MathDomain::Int>& pivot) noexcept
+	{
+		const auto& handle = detail::CusolverDenseHandle();
+
+		int* info = nullptr;
+		if (cudaMalloc(&info, sizeof(int)) != cudaSuccess)
+			return false;
+		if (cudaMemset(info, 0, sizeof(int)) != cudaSuccess)
+			return false;
+
+		int bufferSize = 0;
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusolverDnSgetrf_bufferSize(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, &bufferSize) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			MemoryBuffer<DomainT> workBuffer { 0x0, static_cast<std::size_t>(bufferSize) };
+			if (!Alloc(workBuffer))
+				return false;
+
+			if (cusolverDnSgetrf(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, workBuffer.GetPointer(), pivot.GetPointer(), info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (!Free(workBuffer))
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusolverDnDgetrf_bufferSize(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, &bufferSize) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			MemoryBuffer<DomainT> workBuffer { 0x0, static_cast<std::size_t>(bufferSize) };
+			if (!Alloc(workBuffer))
+				return false;
+
+			if (cusolverDnDgetrf(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, workBuffer.GetPointer(), pivot.GetPointer(), info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (!Free(workBuffer))
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		cudaFree(info);
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool LuSolve(const MemoryTile<DomainT>& luFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<MathDomain::Int>& pivot, const MatrixOperation opA) noexcept
+	{
+		const auto& handle = detail::CusolverDenseHandle();
+
+		int* info = nullptr;
+		if (cudaMalloc(&info, sizeof(int)) != cudaSuccess)
+			return false;
+		if (cudaMemset(info, 0, sizeof(int)) != cudaSuccess)
+			return false;
+
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusolverDnSgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension, pivot.GetPointer(),
+							 rhs.GetPointer(), rhs.leadingDimension, info)  != CUSOLVER_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusolverDnDgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension, pivot.GetPointer(),
+							 rhs.GetPointer(), rhs.leadingDimension, info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		cudaFree(info);
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>& workBuffer) noexcept
+	{
+		const auto& handle = detail::CusolverDenseHandle();
+
+		int* info = nullptr;
+		if (cudaMalloc(&info, sizeof(int)) != cudaSuccess)
+			return false;
+		if (cudaMemset(info, 0, sizeof(int)) != cudaSuccess)
+			return false;
+
+		int bufferSize = 0;
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusolverDnSgeqrf_bufferSize(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, &bufferSize) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (workBuffer.size != static_cast<std::size_t>(bufferSize))
+			{
+				workBuffer = { 0x0, static_cast<std::size_t>(bufferSize) };
+				if (!Alloc(workBuffer))
+					return false;
+			}
+
+			if (cusolverDnSgeqrf(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, tau.GetPointer(), workBuffer.GetPointer(), bufferSize, info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusolverDnDgeqrf_bufferSize(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, &bufferSize) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (workBuffer.size != static_cast<std::size_t>(bufferSize))
+			{
+				workBuffer = { 0x0, static_cast<std::size_t>(bufferSize) };
+				if (!Alloc(workBuffer))
+					return false;
+			}
+
+			if (cusolverDnDgeqrf(handle, A.nRows, A.nRows, A.GetPointer(), A.leadingDimension, tau.GetPointer(), workBuffer.GetPointer(), bufferSize, info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		cudaFree(info);
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool QrSolve(const MemoryTile<DomainT>& qrFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>& workBuffer,
+							   const MatrixOperation opA) noexcept
+	{
+		const auto& cublasHandle = detail::CublasHandle();
+		const auto& solverHandle = detail::CusolverDenseHandle();
+
+		int* info = nullptr;
+		if (cudaMalloc(&info, sizeof(int)) != cudaSuccess)
+			return false;
+		if (cudaMemset(info, 0, sizeof(int)) != cudaSuccess)
+			return false;
+
+		static constexpr auto one = typename DomainTraits<DomainT>::Type(1);
+
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusolverDnSormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension, tau.GetPointer(),
+							 rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (cublasStrsm(cublasHandle, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, cublasOperation[static_cast<unsigned>(opA)], CUBLAS_DIAG_NON_UNIT, qrFactorization.nRows, rhs.nCols, &one,
+						qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusolverDnDormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension, tau.GetPointer(),
+							 rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
+				return false;
+
+			if (cublasDtrsm(cublasHandle, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, cublasOperation[static_cast<unsigned>(opA)], CUBLAS_DIAG_NON_UNIT, qrFactorization.nRows, rhs.nCols, &one,
+						qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		cudaFree(info);
+
+		return device::cuda::CheckForErrors();
+	}
+
+	// Sparse Blas
+	template<MathDomain DomainT>
+	[[nodiscard]] bool SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
+								 const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		return device::cuda::CheckForErrors();
+	}
+
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		return device::cuda::CheckForErrors();
+	}
+
+#ifdef __CUDACC__
+	REGISTER_TEMPLATE_3_1(, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_2_1(, AddEqual, MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_2_X_2_FP_ONLY(, AddEqualMatrix, MemoryTile, const MemoryTile, const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_1_1(, Scale, MemoryBuffer, );
+	REGISTER_TEMPLATE_2(, ScaleColumns, MemoryTile, const MemoryBuffer, );
+	REGISTER_TEMPLATE_3_1(, ElementWiseProduct, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SubMultiply, MemoryTile, const MemoryTile, const MemoryTile,
+							const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube, const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const MemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ArgAbsMin, int&, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ColumnWiseArgAbsMin, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ArgAbsMax, int&, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ColumnWiseArgAbsMax, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );
+	REGISTER_TEMPLATE_RETX_1_FP_ONLY(, EuclideanNorm, const MemoryBuffer, );
+	REGISTER_TEMPLATE_FP_ONLY(, LuFactorization, MemoryTile, COMMA MemoryBuffer<MathDomain::Int>&);
+	REGISTER_TEMPLATE_2_FP_ONLY(, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer,);
+	REGISTER_TEMPLATE_4_FP_ONLY(, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(, SparseAdd, MemoryBuffer, const SparseMemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_1_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
+#endif
+}	 // namespace la::routines::cuda

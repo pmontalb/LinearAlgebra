@@ -8,7 +8,6 @@
 #include "Buffers/SparseMemoryBuffer.h"
 #include "Buffers/SparseMemoryTile.h"
 
-#include "Enums/LinearSystemSolverType.h"
 #include "Enums/MatrixOperation.h"
 
 #ifdef LA_USE_MKL
@@ -374,7 +373,7 @@ namespace la::routines::mkl
 	}
 
 	template<MathDomain DomainT>
-	inline bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau) noexcept
+	inline bool QrFactorization(MemoryTile<DomainT>& A, MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>&) noexcept
 	{
 		int info = 0;
 
@@ -393,7 +392,7 @@ namespace la::routines::mkl
 		return info == 0;
 	}
 	template<MathDomain DomainT>
-	inline bool QrSolve(const MemoryTile<DomainT>& qrFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<DomainT>& tau, MatrixOperation opA) noexcept
+	inline bool QrSolve(const MemoryTile<DomainT>& qrFactorization, MemoryTile<DomainT>& rhs, const MemoryBuffer<DomainT>& tau, MemoryBuffer<DomainT>&, MatrixOperation opA) noexcept
 	{
 		const auto nra = static_cast<int>(qrFactorization.nRows);
 		const auto nca = static_cast<int>(qrFactorization.nCols);
@@ -664,11 +663,13 @@ namespace la::routines::mkl
 	inline bool LuFactorization(MemoryTile<DomainT>&, MemoryBuffer<MathDomain::Int>&) noexcept
 	{
 		assert(false);
+		return false;
 	}
 	template<MathDomain DomainT>
 	inline bool LuSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<MathDomain::Int>&, MatrixOperation) noexcept
 	{
 		assert(false);
+		return false;
 	}
 	template<Provider ProviderT, MathDomain DomainT>
 	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&) noexcept

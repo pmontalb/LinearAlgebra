@@ -44,6 +44,7 @@ namespace la
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
 		rhs._buffer = {};
+		return *this;
 	}
 
 	template<typename T, Provider ProviderT>

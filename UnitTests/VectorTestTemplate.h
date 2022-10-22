@@ -62,6 +62,8 @@ TYPED_TEST_P(VectorTests, Copy)
 TYPED_TEST_P(VectorTests, BracketOperator)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	if (la::OnDevice<Provider>())
+		return;
 
 	la::Vector<float, Provider> v1(10, 1.2345f);
 	v1[4] = 2.0;
@@ -114,8 +116,10 @@ TYPED_TEST_P(VectorTests, RandomShuffle)
 	std::cout << v << std::endl;
 	if constexpr (Provider == la::Provider::Mkl)
 		v.RandomShuffle(1456);
-	else
+	else if constexpr (Provider != la::Provider::cuBlas)
 		v.RandomShuffle(20200);
+	else
+		v.RandomShuffle(2020);
 	std::cout << v << std::endl;
 	auto _v2 = v.Get();
 	auto _v3 = v.Get();
@@ -142,8 +146,10 @@ TYPED_TEST_P(VectorTests, RandomShufflePair)
 
 	if constexpr (Provider == la::Provider::Mkl)
 		la::RandomShufflePair(u, v, 1456);
-	else
+	else if constexpr (Provider != la::Provider::cuBlas)
 		la::RandomShufflePair(u, v, 20200);
+	else
+		la::RandomShufflePair(u, v, 2020);
 	auto _u2 = u.Get();
 	auto _u3 = u.Get();
 	auto _v2 = v.Get();

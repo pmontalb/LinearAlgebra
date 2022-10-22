@@ -12,8 +12,9 @@
 #include "Routines/MemoryManager.h"
 #include "Routines/Random.h"
 
-#include "Kernels/Routines/MemoryManager.h"
+#include "Kernels/Routines/Blas.h"
 #include "Kernels/Routines/Initializers.h"
+#include "Kernels/Routines/MemoryManager.h"
 #include "Kernels/Routines/Random.h"
 
 namespace la::detail
@@ -28,11 +29,16 @@ namespace la::detail
 	public:
 		explicit Buffer(const bool isOwner) noexcept : _isOwner(isOwner) {}
 		Buffer(Buffer&& rhs) noexcept : _isOwner(rhs._isOwner) { rhs._isOwner = false; }
+
+	protected:
 		Buffer& operator=(Buffer&& rhs) noexcept
 		{
 			_isOwner = rhs._isOwner;
+			rhs._isOwner = false;
+			return *this;
 		}
 
+	public:
 		static std::vector<Type> Get(const MemoryBuffer& buffer) noexcept
 		{
 			assert(buffer.pointer != 0);
@@ -69,10 +75,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Copy(buffer, rhsBuf);
 			else
-			{
-				// move vector to device first
-				// TODO
-			}
+				la::routines::device::Copy(buffer, rhsBuf);
 		}
 		static constexpr void Fill(MemoryBuffer& buffer, const Type value) noexcept
 		{
@@ -86,7 +89,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Reciprocal(buffer);
 			else
-				la::routines::device::Reciprocal(buffer);
+			la::routines::device::Reciprocal(buffer);
 		}
 		static constexpr void LinSpace(MemoryBuffer& buffer, const Type x0, const Type x1) noexcept
 		{
@@ -102,50 +105,35 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandUniform(buffer, seed);
 			else
-			{
-				if (!la::routines::device::RandUniform(buffer, seed))
-					std::abort();
-			}
+				la::routines::device::RandUniform(buffer, seed);
 		}
 		static void RandomGaussian(MemoryBuffer& buffer, const unsigned seed) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandNormal(buffer, seed);
 			else
-			{
-				if (!la::routines::device::RandNormal(buffer, seed))
-					std::abort();
-			}
+				la::routines::device::RandNormal(buffer, seed);
 		}
 		static void RandomShuffle(MemoryBuffer& buffer, const unsigned seed) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandShuffle(buffer, seed);
 			else
-			{
-				if (!la::routines::device::RandShuffle(buffer, seed))
-					std::abort();
-			}
+				la::routines::device::RandShuffle(buffer, seed);
 		}
 		static void RandomShufflePair(MemoryBuffer& buf1, MemoryBuffer& buf2, const unsigned seed) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandShufflePair(buf1, buf2, seed);
 			else
-			{
-				if (!la::routines::device::RandShufflePair(buf1, buf2, seed))
-					std::abort();
-			}
+				la::routines::device::RandShufflePair(buf1, buf2, seed);
 		}
 		static void RandomShuffleColumns(MemoryTile& buffer, const unsigned seed) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RandShuffleColumns(buffer, seed);
 			else
-			{
-				if (!la::routines::device::RandShuffleColumns(buffer, seed))
-					std::abort();
-			}
+				la::routines::device::RandShuffleColumns(buffer, seed);
 		}
 		static void RandomShuffleColumnsPair(MemoryTile& buffer, MemoryTile& other, const unsigned seed) noexcept
 		{
@@ -161,27 +149,21 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AddEqual(lhs, rhs, alpha);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::AddEqual(lhs, rhs, alpha);
 		}
 		static void Scale(MemoryBuffer& buffer, const Type alpha) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Scale(buffer, alpha);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Scale(buffer, alpha);
 		}
 		static void ElementWiseProduct(MemoryBuffer& res, const MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ElementWiseProduct(res, lhs, rhs, alpha);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ElementWiseProduct(res, lhs, rhs, alpha);
 		}
 		[[nodiscard]] static Type EuclideanNorm(const MemoryBuffer& buffer) noexcept
 		{
@@ -189,9 +171,8 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::EuclideanNorm(norm, buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::EuclideanNorm(norm, buffer);
+
 			return norm;
 		}
 
@@ -200,28 +181,24 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Eye(res);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Eye(res);
 		}
-		static void AddEqual(MemoryTile& lhs, const MemoryTile& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		static void AddEqual(MemoryTile& lhs, const MemoryTile& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
+							 const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
 		}
 
-		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(1)) noexcept
+		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1),
+						const Type beta = Type(1)) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
 		}
 
 		static void KroneckerProduct(MemoryTile& A, const MemoryBuffer& x, const MemoryBuffer& y, const Type alpha = Type(1)) noexcept
@@ -229,9 +206,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::KroneckerProduct(A, x, y, alpha);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::KroneckerProduct(A, x, y, alpha);
 		}
 
 		static void RowWiseSum(MemoryBuffer& x, const MemoryTile& A, MemoryBuffer& cache, const MatrixOperation aOperation = MatrixOperation::None) noexcept
@@ -239,9 +214,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RowWiseSum(x, A, cache, aOperation);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::RowWiseSum(x, A, cache, aOperation);
 		}
 
 		static void ScaleColumns(MemoryTile& z, const MemoryBuffer& alpha) noexcept
@@ -249,23 +222,16 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ScaleColumns(z, alpha);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ScaleColumns(z, alpha);
 		}
 
-		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB,
-								const std::size_t nColsB, const std::size_t nColsC, const MatrixOperation opB = MatrixOperation::None, const MatrixOperation opC = MatrixOperation::None, const Type alpha = Type(1),
-								const Type beta = Type(0))
+		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nColsC,
+								const MatrixOperation opB = MatrixOperation::None, const MatrixOperation opC = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(0))
 		{
-			static_assert(OnHost<ProviderT>());
-
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
 		}
 
 		// Extra
@@ -275,9 +241,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ArgAbsMin(ret, buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ArgAbsMin(ret, buffer);
 			return ret;
 		}
 		static int AbsoluteMaximumIndex(const MemoryBuffer& buffer) noexcept
@@ -286,9 +250,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ArgAbsMax(ret, buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ArgAbsMax(ret, buffer);
 			return ret;
 		}
 		[[nodiscard]] static Type AbsoluteMinimum(const MemoryBuffer& buffer) noexcept
@@ -299,6 +261,7 @@ namespace la::detail
 			else
 			{
 				// TODO
+				std::abort();
 			}
 
 			return min;
@@ -311,6 +274,7 @@ namespace la::detail
 			else
 			{
 				// TODO
+				std::abort();
 			}
 
 			return max;
@@ -323,6 +287,7 @@ namespace la::detail
 			else
 			{
 				// TODO
+				std::abort();
 			}
 			return min;
 		}
@@ -334,6 +299,7 @@ namespace la::detail
 			else
 			{
 				// TODO
+				std::abort();
 			}
 			return max;
 		}
@@ -345,6 +311,7 @@ namespace la::detail
 			else
 			{
 				// TODO
+				std::abort();
 			}
 			return sum;
 		}
@@ -353,18 +320,14 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ColumnWiseArgAbsMin(out, buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ColumnWiseArgAbsMin(out, buffer);
 		}
 		static void ColumnWiseArgAbsMaximum(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& out, const MemoryTile& buffer) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ColumnWiseArgAbsMax(out, buffer);
 			else
-			{
-				// TODO
-			}
+				la::routines::device::ColumnWiseArgAbsMax(out, buffer);
 		}
 
 	protected:
