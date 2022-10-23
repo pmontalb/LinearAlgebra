@@ -313,6 +313,53 @@ TYPED_TEST_P(VectorTests, ElementWiseProduct)
 		ASSERT_TRUE(std::fabs(_v3[i] - _v1[i] * _v2[i]) <= 1e-7f);
 }
 
+TYPED_TEST_P(VectorTests, Sum)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Vector<float, Provider> v1 = la::RandomGaussian<float, Provider>(100);
+	v1.ElementWiseProduct(v1);
+	auto _v1 = v1.Get();
+
+	auto sum = v1.Sum();
+	auto sumCpu = std::accumulate(_v1.begin(), _v1.end(), 0.0f);
+	ASSERT_FLOAT_EQ(sum, sumCpu);
+	ASSERT_GT(sum, 0.0f);
+}
+
+TYPED_TEST_P(VectorTests, MinMax)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Vector<float, Provider> v1 = la::RandomGaussian<float, Provider>(10);
+	std::cout << v1 << std::endl;
+	auto _v1 = v1.Get();
+
+	auto min = v1.Minimum();
+	auto minCpu = *std::min_element(_v1.begin(), _v1.end());
+	ASSERT_FLOAT_EQ(min, minCpu);
+
+	auto max = v1.Maximum();
+	auto maxCpu = *std::max_element(_v1.begin(), _v1.end());
+	ASSERT_FLOAT_EQ(max, maxCpu);
+
+	auto absMin = v1.AbsoluteMinimum();
+	auto absMinCpu = std::abs(*std::min_element(_v1.begin(), _v1.end(), [](const auto x, const auto y) { return std::abs(x) < std::abs(y); }));
+	ASSERT_FLOAT_EQ(absMin, absMinCpu);
+
+	auto absMax = v1.AbsoluteMaximum();
+	auto absMaxCpu = std::abs(*std::max_element(_v1.begin(), _v1.end(), [](const auto x, const auto y) { return std::abs(x) < std::abs(y); }));
+	ASSERT_FLOAT_EQ(absMax, absMaxCpu);
+
+	auto absMinIdx = v1.AbsoluteMinimumIndex();
+	auto absMinIdxCpu = std::min_element(_v1.begin(), _v1.end(), [](const auto x, const auto y) { return std::abs(x) < std::abs(y); });
+	ASSERT_EQ(absMinIdx, std::distance(_v1.begin(), absMinIdxCpu));
+
+	auto absMaxIdx = v1.AbsoluteMaximumIndex();
+	auto absMaxIdxCpu = std::max_element(_v1.begin(), _v1.end(), [](const auto x, const auto y) { return std::abs(x) < std::abs(y); });
+	ASSERT_EQ(absMaxIdx, std::distance(_v1.begin(), absMaxIdxCpu));
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(VectorTests,
 							Allocation,
@@ -327,6 +374,8 @@ REGISTER_TYPED_TEST_SUITE_P(VectorTests,
 							Add,
 							Reciprocal,
 							Scale,
-							ElementWiseProduct
+							ElementWiseProduct,
+							Sum,
+							MinMax
 							);
 // clang-format on

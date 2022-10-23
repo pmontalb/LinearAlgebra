@@ -99,26 +99,28 @@ namespace la::routines::cuda
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept;
 
-	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer,);
-	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer,);
+	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_X_2(extern, AddEqualMatrix, MemoryTile, const MemoryTile, const MatrixOperation COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_1_1(extern, Scale, MemoryBuffer, );
-	REGISTER_TEMPLATE_2(extern, ScaleColumns, MemoryTile, const MemoryBuffer,);
-	REGISTER_TEMPLATE_3_1(extern, ElementWiseProduct, MemoryBuffer, const MemoryBuffer,const MemoryBuffer,);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SubMultiply, MemoryTile, const MemoryTile, const MemoryTile, const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube, const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_2(extern, ScaleColumns, MemoryTile, const MemoryBuffer, );
+	REGISTER_TEMPLATE_3_1(extern, ElementWiseProduct, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SubMultiply, MemoryTile, const MemoryTile, const MemoryTile,
+									const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube,
+									const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const MemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer,);
-	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ArgAbsMin, int&, const MemoryBuffer,);
-	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ColumnWiseArgAbsMin, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile,);
-	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ArgAbsMax, int&, const MemoryBuffer,);
-	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ColumnWiseArgAbsMax, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile,);
-	REGISTER_TEMPLATE_RETX_1_FP_ONLY(extern, EuclideanNorm, const MemoryBuffer,);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ArgAbsMin, int&, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ColumnWiseArgAbsMin, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ArgAbsMax, int&, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ColumnWiseArgAbsMax, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );
+	REGISTER_TEMPLATE_RETX_1_FP_ONLY(extern, EuclideanNorm, const MemoryBuffer, );
 	REGISTER_TEMPLATE_FP_ONLY(extern, LuFactorization, MemoryTile, COMMA MemoryBuffer<MathDomain::Int>&);
 	REGISTER_TEMPLATE_2_FP_ONLY(extern, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
-	REGISTER_TEMPLATE_3_FP_ONLY(extern, QrFactorization, MemoryTile, MemoryBuffer,MemoryBuffer,);
+	REGISTER_TEMPLATE_3_FP_ONLY(extern, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer, );
 	REGISTER_TEMPLATE_4_FP_ONLY(extern, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
-	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, SparseAdd, MemoryBuffer, const SparseMemoryBuffer, const MemoryBuffer,);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, SparseAdd, MemoryBuffer, const SparseMemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_1_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 }	 // namespace la::routines::cuda
@@ -271,7 +273,8 @@ namespace la::routines::cuda
 		return false;
 	}
 	template<Provider ProviderT, MathDomain DomainT>
-	[[nodiscard]] inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	[[nodiscard]] inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&,
+									  const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;

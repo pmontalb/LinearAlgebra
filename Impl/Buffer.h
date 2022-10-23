@@ -13,6 +13,7 @@
 #include "Routines/Random.h"
 
 #include "Kernels/Routines/Blas.h"
+#include "Kernels/Routines/Extensions.h"
 #include "Kernels/Routines/Initializers.h"
 #include "Kernels/Routines/MemoryManager.h"
 #include "Kernels/Routines/Random.h"
@@ -260,10 +261,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AbsMin(min, buffer);
 			else
-			{
-				// TODO
-				std::abort();
-			}
+				la::routines::device::AbsMin(min, buffer);
 
 			return min;
 		}
@@ -273,10 +271,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AbsMax(max, buffer);
 			else
-			{
-				// TODO
-				std::abort();
-			}
+				la::routines::device::AbsMax(max, buffer);
 
 			return max;
 		}
@@ -286,10 +281,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Min(min, buffer);
 			else
-			{
-				// TODO
-				std::abort();
-			}
+				la::routines::device::Min(min, buffer);
 			return min;
 		}
 		[[nodiscard]] static Type Maximum(const MemoryBuffer& buffer) noexcept
@@ -298,10 +290,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Max(max, buffer);
 			else
-			{
-				// TODO
-				std::abort();
-			}
+				la::routines::device::Max(max, buffer);
 			return max;
 		}
 		[[nodiscard]] static Type Sum(const MemoryBuffer& buffer) noexcept
@@ -310,10 +299,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Sum(sum, buffer);
 			else
-			{
-				// TODO
-				std::abort();
-			}
+				la::routines::device::Sum(sum, buffer);
 			return sum;
 		}
 		static void ColumnWiseArgAbsMinimum(buffer::MemoryBuffer<ProviderT, MathDomain::Int>& out, const MemoryTile& buffer) noexcept
