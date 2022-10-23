@@ -52,14 +52,22 @@ namespace la
 	Matrix<T, ProviderT>& Matrix<T, ProviderT>::operator=(const Matrix& rhs) noexcept
 	{
 		// deallocate only if it's been previously allocated with different size
-		if (_buffer.pointer != 0x0 && _buffer.size != rhs.Size())
+		bool needAlloc = _buffer.pointer == 0x0;
+		if (!needAlloc && _buffer.size != rhs.Size())
+		{
+			needAlloc = true;
 			Base::Free(_buffer);
+		}
 
 		_buffer.size = rhs.Size();
 		_buffer.nRows = rhs.Rows();
 		_buffer.nCols = rhs.Cols();
-		this->Alloc(_buffer);
+
+		if (needAlloc)
+			this->Alloc(_buffer);
 		Base::CopyFrom(_buffer, rhs._buffer);
+
+		return *this;
 	}
 
 	template<typename T, Provider ProviderT>

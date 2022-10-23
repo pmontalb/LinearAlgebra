@@ -56,7 +56,6 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT>::~Vector() noexcept
 	{
-		assert(_buffer.pointer != 0x0);
 		this->Free(_buffer);
 	}
 

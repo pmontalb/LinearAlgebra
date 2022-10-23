@@ -198,7 +198,7 @@ namespace la
 		void SetUp(const std::size_t nCols) noexcept;
 
 	private:
-		la::buffer::MemoryTile<ProviderT, Domain> _buffer { 0x0, 0 };
+		la::buffer::MemoryTile<ProviderT, Domain> _buffer{};
 		std::vector<std::unique_ptr<Vector<T, ProviderT>>> _columns {};
 	};
 

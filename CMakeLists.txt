@@ -84,4 +84,9 @@ endif()
 
 add_subdirectory(UnitTests)
 
+# only compile performance test if this is the current project
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+	add_subdirectory(Profiler ${CMAKE_BINARY_DIR}/LinearAlgebra/Profiler EXCLUDE_FROM_ALL)
+	add_subdirectory(Performance)
+endif()
 

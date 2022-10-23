@@ -26,6 +26,7 @@ namespace la
 
 	public:
 		// constructors
+		Vector() = default;
 		explicit Vector(const std::size_t size) noexcept;
 		explicit Vector(const std::size_t size, const T value) noexcept;
 		Vector(const Vector& rhs) noexcept;
@@ -115,7 +116,7 @@ namespace la
 		Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept;
 
 	private:
-		la::buffer::MemoryBuffer<ProviderT, Domain> _buffer;
+		la::buffer::MemoryBuffer<ProviderT, Domain> _buffer = { 0x0, 0 };
 	};
 
 	// static API

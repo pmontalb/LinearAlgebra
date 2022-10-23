@@ -4,9 +4,7 @@
 #include "Enums/Provider.h"
 #include "Impl/Assert.h"
 
-#ifdef LA_USE_CUBLAS
-	#include "CUDA/DeviceManager.cuh"
-#endif
+#include "CUDA/DeviceManager.cuh"
 
 namespace la::device
 {

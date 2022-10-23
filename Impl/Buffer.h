@@ -27,6 +27,7 @@ namespace la::detail
 		using Type = typename DomainTraits<DomainT>::Type;
 
 	public:
+		Buffer() = default;
 		explicit Buffer(const bool isOwner) noexcept : _isOwner(isOwner) {}
 		Buffer(Buffer&& rhs) noexcept : _isOwner(rhs._isOwner) { rhs._isOwner = false; }
 
@@ -350,6 +351,6 @@ namespace la::detail
 		}
 
 	private:
-		bool _isOwner = false;
+		bool _isOwner = true;
 	};
 }	 // namespace la::detail
