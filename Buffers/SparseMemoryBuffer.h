@@ -16,5 +16,22 @@ namespace la::buffer
 			: MemoryBuffer<ProviderT, DomainT> { nonZeroesPointer, nNonZeros_ }, indices(indices_)
 		{
 		}
+
+		[[nodiscard]] constexpr inline const int* GetIndexPointer() const noexcept
+		{
+			// NOLINTNEXTLINE
+			return reinterpret_cast<const int*>(indices);
+		}
+		[[nodiscard]] constexpr inline int* GetIndexPointer() noexcept
+		{
+			// NOLINTNEXTLINE
+			return reinterpret_cast<int*>(indices);
+		}
+
+		[[nodiscard]] constexpr inline int** GetRefIndexPointer() noexcept
+		{
+			// NOLINTNEXTLINE
+			return reinterpret_cast<int**>(&indices);
+		}
 	};
 }	 // namespace la::buffer

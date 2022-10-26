@@ -418,17 +418,15 @@ namespace la::routines::device
 
 	// Sparse
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void SparseAdd(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
+	inline void SparseAddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x,
 						  const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 		
 		assert(z.pointer != 0);
 		assert(x.pointer != 0);
-		assert(y.pointer != 0);
-		assert(z.size == y.size);
 
-		INVOKE_PROVIDER_FUNCTION(SparseAdd, z, x, y, alpha);
+		INVOKE_PROVIDER_FUNCTION(SparseAddEqual, z, x, alpha);
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>

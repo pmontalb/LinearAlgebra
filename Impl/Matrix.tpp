@@ -40,7 +40,7 @@ namespace la
 	{
 		// need to deallocate as we're taking over the rhs memory
 		if (_buffer.pointer != 0x0)
-			Base::Free(_buffer);
+			this->Free(_buffer);
 
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
@@ -56,7 +56,7 @@ namespace la
 		if (!needAlloc && _buffer.size != rhs.Size())
 		{
 			needAlloc = true;
-			Base::Free(_buffer);
+			this->Free(_buffer);
 		}
 
 		_buffer.size = rhs.Size();

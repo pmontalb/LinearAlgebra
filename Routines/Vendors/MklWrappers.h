@@ -455,11 +455,10 @@ namespace la::routines::mkl
 		mkl_sparse_destroy(reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle));
 	}
 
+	// z += x
 	template<MathDomain DomainT>
-	inline void SparseAdd(MemoryBuffer<DomainT>& z, const SparseMemoryBuffer<DomainT>& x, const MemoryBuffer<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	inline void SparseAddEqual(MemoryBuffer<DomainT>& z, const SparseMemoryBuffer<DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
-		Copy(z, y);
-
 		if constexpr (DomainT == MathDomain::Float)
 			// NOLINTNEXTLINE
 			cblas_saxpyi(static_cast<int>(x.size), alpha, x.GetPointer(), reinterpret_cast<int*>(x.indices), z.GetPointer());
@@ -686,7 +685,7 @@ namespace la::routines::mkl
 
 	// Sparse Blas
 	template<MathDomain DomainT>
-	inline void SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	inline void SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}

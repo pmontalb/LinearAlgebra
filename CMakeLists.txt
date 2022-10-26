@@ -90,3 +90,10 @@ if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
 	add_subdirectory(Performance)
 endif()
 
+create_executable(
+	NAME debug
+	SOURCES Debug.cpp
+	SYSTEM_DEPENDENCIES MKL::MKL
+	PUBLIC_COMPILE_DEFINITIONS LA_USE_MKL
+)
+

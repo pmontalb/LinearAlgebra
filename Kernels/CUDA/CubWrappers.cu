@@ -170,6 +170,7 @@ namespace la::routines::cuda
 
 	REGISTER_TEMPLATE_RETX_1(, Sum, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RETX_1(, Min, const MemoryBuffer, );
+	REGISTER_TEMPLATE_RETX_1(, Max, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RETXX_1(, MinMax, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RETX_1(, AbsMin, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RETX_1(, AbsMax, const MemoryBuffer, );

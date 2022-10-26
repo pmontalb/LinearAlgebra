@@ -10,6 +10,7 @@
 #include <array>
 #include <cublas_v2.h>
 #include <cusolverDn.h>
+#include <cusparse_v2.h>
 
 namespace la::routines::cuda
 {
@@ -78,6 +79,18 @@ namespace la::routines::cuda
 				hasBeenInitialised = true;
 			}
 			return cusolverDenseHandle;
+		}
+
+		const cusparseHandle_t& CusparseHandle()
+		{
+			static bool hasBeenInitialised = false;
+			static cusparseHandle_t cusparseHandle;
+			if (!hasBeenInitialised)
+			{
+				cusparseCreate(&cusparseHandle);
+				hasBeenInitialised = true;
+			}
+			return cusparseHandle;
 		}
 	}	 // namespace detail
 
@@ -544,10 +557,50 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
+	namespace detail
+	{
+		template<MathDomain DomainT>
+		struct CuSparseTraits;
+
+		template<>
+		struct CuSparseTraits<MathDomain::Int>
+		{
+			static constexpr auto Type = cudaDataType_t::CUDA_R_32I;
+		};
+
+		template<>
+		struct CuSparseTraits<MathDomain::Float>
+		{
+			static constexpr auto Type = cudaDataType_t::CUDA_R_32F;
+		};
+
+		template<>
+		struct CuSparseTraits<MathDomain::Double>
+		{
+			static constexpr auto Type = cudaDataType_t::CUDA_R_64F;
+		};
+	}
 	// Sparse Blas
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] bool SparseAddEqual(MemoryBuffer<DomainT>& z, const SparseMemoryBuffer<DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+		const auto& cuBlasHandle = detail::CublasHandle();
+
+		// NOLINTNEXTLINE
+		auto _x = const_cast<SparseMemoryBuffer<DomainT>&>(x);
+		cusparseSpVecDescr_t xDescr;
+		cusparseCreateSpVec(&xDescr, z.size, x.size, _x.GetIndexPointer(), _x.GetPointer(), cusparseIndexType_t ::CUSPARSE_INDEX_32I, cusparseIndexBase_t::CUSPARSE_INDEX_BASE_ZERO, detail::CuSparseTraits<DomainT>::Type);
+
+		cusparseDnVecDescr_t zDescr;
+		cusparseCreateDnVec(&zDescr, z.size, z.GetPointer(), detail::CuSparseTraits<DomainT>::Type);
+
+		static constexpr auto beta = typename DomainTraits<DomainT>::Type(1);
+		if (cusparseAxpby(cuSparseHandle, &alpha, xDescr, &beta, zDescr) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+
+		// axpy is asynch!
+		device::cuda::Synchronize();
 		return device::cuda::CheckForErrors();
 	}
 
@@ -587,7 +640,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_FP_ONLY(, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer,);
 	REGISTER_TEMPLATE_4_FP_ONLY(, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
-	REGISTER_TEMPLATE_3_1_FP_ONLY(, SparseAdd, MemoryBuffer, const SparseMemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_2_1_FP_ONLY(, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_1_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 #endif

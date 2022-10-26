@@ -13,6 +13,9 @@ namespace la
 	class IDenseSolver;
 
 	template<typename T, Provider ProviderT>
+	class SparseVector;
+
+	template<typename T, Provider ProviderT>
 	class Vector: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
@@ -23,6 +26,9 @@ namespace la
 
 		template<typename U, Provider P>
 		friend class IDenseSolver;
+
+		template<typename U, Provider P>
+		friend class SparseVector;
 
 	public:
 		// constructors

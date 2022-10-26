@@ -90,7 +90,7 @@ namespace la::routines::cuda
 
 	// Sparse Blas
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept;
+	[[nodiscard]] bool SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
@@ -120,7 +120,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_FP_ONLY(extern, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer, );
 	REGISTER_TEMPLATE_4_FP_ONLY(extern, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
-	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, SparseAdd, MemoryBuffer, const SparseMemoryBuffer, const MemoryBuffer, );
+	REGISTER_TEMPLATE_2_1_FP_ONLY(extern, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_1_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 }	 // namespace la::routines::cuda
@@ -282,7 +282,7 @@ namespace la::routines::cuda
 
 	// Sparse Blas
 	template<MathDomain DomainT>
-	[[nodiscard]] inline bool SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] inline bool SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 		return false;

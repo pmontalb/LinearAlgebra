@@ -5,6 +5,8 @@
 #include "Enums/Provider.h"
 
 #include "Buffers/MemoryBuffer.h"
+#include "Buffers/MemoryTile.h"
+#include "Buffers/SparseMemoryBuffer.h"
 
 #include "Routines/Blas.h"
 #include "Routines/Extensions.h"
@@ -25,6 +27,9 @@ namespace la::detail
 	{
 		using MemoryBuffer = buffer::MemoryBuffer<ProviderT, DomainT>;
 		using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
+
+		using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
+
 		using Type = typename DomainTraits<DomainT>::Type;
 
 	public:
@@ -63,7 +68,8 @@ namespace la::detail
 		constexpr bool IsOwner() const noexcept { return _isOwner; }
 
 		// initializers
-		static constexpr void CopyFrom(MemoryBuffer& buffer, const MemoryBuffer& rhs) noexcept
+		template<MathDomain T>
+		static constexpr void CopyFrom(buffer::MemoryBuffer<ProviderT, T>& buffer, const buffer::MemoryBuffer<ProviderT, T>& rhs) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Copy(buffer, rhs);
@@ -317,8 +323,18 @@ namespace la::detail
 				la::routines::device::ColumnWiseArgAbsMax(out, buffer);
 		}
 
+		// Sparse BLAS
+		static void AddEqual(MemoryBuffer& lhs, const SparseMemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::SparseAddEqual(lhs, rhs, alpha);
+			else
+				la::routines::device::SparseAddEqual(lhs, rhs, alpha);
+		}
+
 	protected:
-		void Alloc(MemoryBuffer& buffer) noexcept
+		template<MathDomain T>
+		void Alloc(buffer::MemoryBuffer<ProviderT, T>& buffer) noexcept
 		{
 			assert(_isOwner);
 			if constexpr (OnHost<ProviderT>())
@@ -326,7 +342,8 @@ namespace la::detail
 			else
 				la::routines::device::Alloc(buffer);
 		}
-		void Free(MemoryBuffer& buffer) noexcept
+		template<MathDomain T>
+		void Free(buffer::MemoryBuffer<ProviderT, T>& buffer) noexcept
 		{
 			if (!_isOwner)
 				return;

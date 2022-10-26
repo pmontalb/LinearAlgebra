@@ -118,7 +118,7 @@ namespace la::routines::host
 		{
 			auto* zPointer = z.GetPointer();
 
-			std::transform(zPointer, zPointer + z.size, [alpha](const auto x) { return x * alpha; });
+			std::transform(zPointer, zPointer + z.size, zPointer, [alpha](const auto x) { return x * alpha; });
 			return;
 		}
 		else
@@ -473,21 +473,33 @@ namespace la::routines::host
 	}
 
 	// Sparse
+
+	// z += alpha * x
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void SparseAdd(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
-						  const typename DomainTraits<DomainT>::Type alpha) noexcept
+	inline void SparseAddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
 		assert(z.pointer != 0);
 		assert(x.pointer != 0);
-		assert(y.pointer != 0);
-		assert(z.size == y.size);
 
-		if constexpr (ProviderT == Provider::Mkl)
-			la::routines::mkl::SparseAdd(z, x, y, alpha);
+		if constexpr (DomainT == MathDomain::Int)
+		{
+			auto* zPointer = z.GetPointer();
+			const auto* xPointer = x.GetPointer();
+			const auto* indices = x.GetIndexPointer();
+
+			for (std::size_t i = 0; i < x.size; ++i)
+				zPointer[indices[i]] += xPointer[i] * alpha;
+			return;
+		}
 		else
-			StaticAssertFail<ProviderT>();
+		{
+			if constexpr (ProviderT == Provider::Mkl)
+				la::routines::mkl::SparseAddEqual(z, x, alpha);
+			else
+				StaticAssertFail<ProviderT>();
+		}
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>

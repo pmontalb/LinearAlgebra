@@ -1,26 +1,19 @@
 
-#include "Vector.h"
+#include "SparseVector.h"
 
-#include "Kernels/CUDA/DeviceManager.cuh"
 int main()
 {
-	static constexpr auto Provider = la::Provider::cuBlas;
-	la::Vector<float, Provider> v(10, 1.023f);
-	if (!la::device::cuda::Synchronize())
-		std::abort();
-	if (!la::device::cuda::CheckForErrors())
-		std::abort();
+	using SV = la::SparseVector<float, la::Provider::Mkl>;
+	SV v;
+
+	std::vector<SV::SparseKeyValuePair> pairs;
+	pairs.emplace_back(1, 2.0);
+	pairs.emplace_back(10, 4.0);
+	pairs.emplace_back(12, 1.0);
+	v = SV(pairs, 20);
 	std::cout << v << std::endl;
 
-	std::cout << "Random Gaussian" << std::endl;
-	v.RandomGaussian();
-	std::cout << v << std::endl;
-
-	std::cout << "Random Uniform" << std::endl;
-	v.RandomUniform();
-	std::cout << v << std::endl;
-
-	std::cout << "Random Shuffle" << std::endl;
-	v.RandomShuffle();
-	std::cout << v << std::endl;
+	la::Vector<float, la::Provider::Mkl> u(v.Size(), 10);
+	auto w = u + v;
+	std::cout << w << std::endl;
 }
