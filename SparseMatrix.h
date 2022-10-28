@@ -1,0 +1,71 @@
+
+#pragma once
+
+#include "Impl/Buffer.h"
+#include "Vector.h"
+
+#include "Buffers/SparseMemoryTile.h"
+
+namespace la
+{
+	template<typename T, Provider ProviderT>
+	class SparseMatrix: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
+	{
+		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
+		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
+
+	public:
+		struct SparseKeyValueTriple
+		{
+			std::size_t rowIndex;
+			std::size_t colIndex;
+			T value;
+			SparseKeyValueTriple(const std::size_t rowIndex_, const std::size_t colIndex_, const T value_) noexcept : rowIndex(rowIndex_), colIndex(colIndex_), value(value_) {}
+		};
+
+		// constructors
+		SparseMatrix() = default;
+
+		// NB: assumes the vector is sorted (entries are sorted by row) and contains no duplicates
+		explicit SparseMatrix(std::vector<SparseKeyValueTriple>& keyValuePairs, const std::size_t nRows, const std::size_t nCols) noexcept;
+		SparseMatrix(const SparseMatrix& rhs) noexcept;
+		SparseMatrix(SparseMatrix&& rhs) noexcept;
+		SparseMatrix& operator=(const SparseMatrix& rhs) noexcept;
+		SparseMatrix& operator=(SparseMatrix&& rhs) noexcept;
+		~SparseMatrix() noexcept;
+
+		// returns the dense equivalent
+		[[nodiscard]] std::vector<T> Get() const noexcept;
+
+		// Utilities
+		constexpr auto Rows() const noexcept { return _buffer.nRows; }
+		constexpr auto Cols() const noexcept { return _buffer.nCols; }
+		constexpr auto Size() const noexcept { return _buffer.nRows * _buffer.nCols; }
+		constexpr auto NonZeroes() const noexcept { return _buffer.size; }
+
+		template<typename OStream>
+		[[nodiscard]] friend OStream& operator<<(OStream& os, const SparseMatrix& m)
+		{
+			const auto mat = m.Get();
+
+			for (std::size_t i = 0; i < m.Rows(); ++i)
+			{
+				for (std::size_t j = 0; j < m.Cols(); ++j)
+					os << mat[i + j * m.Rows()] << ",";
+				os << "\n";
+			}
+
+			return os;
+		}
+
+	private:
+		void AllocateThirdPartyHandle();
+		void FreeThirdPartyHandle();
+
+	private:
+		la::buffer::SparseMemoryTile<ProviderT, Domain> _buffer { 0x0, 0, 0x0, 0x0, 0, 0, 0 };
+	};
+
+}	 // namespace la
+
+#include "Impl/SparseMatrix.tpp"

@@ -1,19 +1,26 @@
 
-#include "SparseVector.h"
+#include "SparseMatrix.h"
 
 int main()
 {
-	using SV = la::SparseVector<float, la::Provider::Mkl>;
-	SV v;
+	static constexpr auto Provider = la::Provider::Mkl;
+	using SM = la::SparseMatrix<float, Provider>;
+	SM m;
 
-	std::vector<SV::SparseKeyValuePair> pairs;
-	pairs.emplace_back(1, 2.0);
-	pairs.emplace_back(10, 4.0);
-	pairs.emplace_back(12, 1.0);
-	v = SV(pairs, 20);
-	std::cout << v << std::endl;
+	std::vector<typename SM::SparseKeyValueTriple> triples;
+	std::size_t N = 10;
 
-	la::Vector<float, la::Provider::Mkl> u(v.Size(), 10);
-	auto w = u + v;
-	std::cout << w << std::endl;
+	triples.emplace_back(0, 0, -1.0);
+	triples.emplace_back(0, 1, -2.0);
+	for (std::size_t i = 1; i < N - 1; ++i)
+	{
+		triples.emplace_back(i, i - 1, 1.1 * static_cast<double>(i));
+		triples.emplace_back(i, i, 1.0 * static_cast<double>(i));
+		triples.emplace_back(i, i + 1, 1.2 * static_cast<double>(i));
+	}
+	triples.emplace_back(N - 1, N - 2, -3.0);
+	triples.emplace_back(N - 1, N - 1, -4.0);
+
+	m = SM(triples, N, N);
+	std::cout << m << std::endl;
 }

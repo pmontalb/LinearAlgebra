@@ -15,7 +15,7 @@ namespace la
 		}
 
 		_buffer.size = keyValuePairs.size();
-		buffer::MemoryBuffer<ProviderT, MathDomain::Int> idxBuffer{ _buffer.indices, _buffer.size };
+		buffer::MemoryBuffer<ProviderT, MathDomain::Int> idxBuffer { 0x0, _buffer.size };
 		this->Alloc(idxBuffer);
 		_buffer.indices = idxBuffer.pointer;
 
@@ -31,20 +31,18 @@ namespace la
 	SparseVector<T, ProviderT>::SparseVector(const SparseVector& rhs) noexcept : Base(true), _denseSize(rhs._denseSize)
 	{
 		_buffer.size = rhs._buffer.size;
-		buffer::MemoryBuffer<ProviderT, MathDomain::Int> idxBuffer{ _buffer.indices, _buffer.size };
+		buffer::MemoryBuffer<ProviderT, MathDomain::Int> idxBuffer { 0x0, _buffer.size };
 		this->Alloc(idxBuffer);
 		_buffer.indices = idxBuffer.pointer;
 		this->Alloc(_buffer);
 
 		// copy values
-		buffer::MemoryBuffer<ProviderT, Domain> tmpValues{ _buffer.pointer, _buffer.size };
-		Base::CopyFrom(tmpValues,
-					   buffer::MemoryBuffer<ProviderT, Domain>{ rhs._buffer.pointer, rhs._buffer.size });
+		buffer::MemoryBuffer<ProviderT, Domain> tmpValues { _buffer.pointer, _buffer.size };
+		Base::CopyFrom(tmpValues, buffer::MemoryBuffer<ProviderT, Domain> { rhs._buffer.pointer, rhs._buffer.size });
 
 		// copy indices
-		buffer::MemoryBuffer<ProviderT, MathDomain::Int> tmpIndices{ _buffer.indices, _buffer.size };
-		Base::CopyFrom(tmpIndices,
-					   buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ rhs._buffer.indices, rhs._buffer.size });
+		buffer::MemoryBuffer<ProviderT, MathDomain::Int> tmpIndices { _buffer.indices, _buffer.size };
+		Base::CopyFrom(tmpIndices, buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.indices, rhs._buffer.size });
 	}
 	template<typename T, Provider ProviderT>
 	SparseVector<T, ProviderT>::SparseVector(SparseVector&& rhs) noexcept : Base(std::move(rhs)), _buffer(rhs._buffer)
@@ -59,8 +57,7 @@ namespace la
 		if (!needAlloc && _buffer.size != rhs.Size())
 		{
 			needAlloc = true;
-			this->Free(_buffer);
-			this->Free(buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ _buffer.indices, _buffer.size });
+			~SparseVector();
 		}
 
 		_buffer.size = rhs.Size();
@@ -68,23 +65,21 @@ namespace la
 		if (needAlloc)
 		{
 			this->Alloc(_buffer);
-			this->Alloc(buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ _buffer.indices, _buffer.size });
+			this->Alloc(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.indices, _buffer.size });
 		}
 
 		// copy values
-		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, Domain>{ _buffer.pointer, _buffer.size },
-					   buffer::MemoryBuffer<ProviderT, Domain>{ rhs._buffer.pointer, rhs._buffer.size });
+		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, Domain> { _buffer.pointer, _buffer.size }, buffer::MemoryBuffer<ProviderT, Domain> { rhs._buffer.pointer, rhs._buffer.size });
 
 		// copy indices
-		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ _buffer.indices, _buffer.size },
-					   buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ rhs._buffer.indices, rhs._buffer.size });
+		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.indices, _buffer.size }, buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.indices, rhs._buffer.size });
 	}
 	template<typename T, Provider ProviderT>
 	SparseVector<T, ProviderT>& SparseVector<T, ProviderT>::operator=(SparseVector&& rhs) noexcept
 	{
 		// need to deallocate as we're taking over the rhs memory
 		if (_buffer.pointer != 0x0)
-			Base::Free(_buffer);
+			~SparseVector();
 
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
@@ -97,6 +92,9 @@ namespace la
 	SparseVector<T, ProviderT>::~SparseVector() noexcept
 	{
 		this->Free(_buffer);
+
+		buffer::MemoryBuffer<ProviderT, MathDomain::Int> idxBuf{ _buffer.indices, _buffer.size };
+		this->Free(idxBuf);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -104,7 +102,7 @@ namespace la
 	{
 		std::vector<T> ret(_denseSize, T(0));
 
-		Vector<int, ProviderT> indexVector(buffer::MemoryBuffer<ProviderT, MathDomain::Int>{ _buffer.indices, _buffer.size });
+		Vector<int, ProviderT> indexVector(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.indices, _buffer.size });
 		auto indices = indexVector.Get();
 
 		auto values = Base::Get(_buffer);

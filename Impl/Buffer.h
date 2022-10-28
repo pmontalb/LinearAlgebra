@@ -7,6 +7,7 @@
 #include "Buffers/MemoryBuffer.h"
 #include "Buffers/MemoryTile.h"
 #include "Buffers/SparseMemoryBuffer.h"
+#include "Buffers/SparseMemoryTile.h"
 
 #include "Routines/Blas.h"
 #include "Routines/Extensions.h"
@@ -29,6 +30,7 @@ namespace la::detail
 		using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
 
 		using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
+		using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
 
 		using Type = typename DomainTraits<DomainT>::Type;
 
@@ -331,6 +333,20 @@ namespace la::detail
 			else
 				la::routines::device::SparseAddEqual(lhs, rhs, alpha);
 		}
+		static void AllocateCsrHandle(SparseMemoryTile& A) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::AllocateCsrHandle(A);
+			else
+				la::routines::device::AllocateCsrHandle(A);
+		}
+		static void FreeCsrHandle(SparseMemoryTile& A) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::FreeCsrHandle(A);
+			else
+				la::routines::device::FreeCsrHandle(A);
+		}
 
 	protected:
 		template<MathDomain T>
@@ -347,6 +363,9 @@ namespace la::detail
 		{
 			if (!_isOwner)
 				return;
+			if (buffer.pointer == 0x0)
+				return;
+
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Free(buffer);
 			else

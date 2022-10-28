@@ -22,6 +22,7 @@ namespace la
 
 		template<typename U, Provider P>
 		friend class IDenseSolver;
+
 	public:
 		// constructors
 		Matrix() = default;
@@ -113,9 +114,10 @@ namespace la
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const Matrix& m)
 		{
 			const auto mat = m.Get();
-			for (std::size_t j = 0; j < m.Cols(); ++j)
+
+			for (std::size_t i = 0; i < m.Rows(); ++i)
 			{
-				for (std::size_t i = 0; i < m.Rows(); ++i)
+				for (std::size_t j = 0; j < m.Cols(); ++j)
 					os << mat[i + j * m.Rows()] << ",";
 				os << "\n";
 			}
@@ -124,7 +126,8 @@ namespace la
 		}
 
 		// Level-1 BLAS
-		[[nodiscard]] Matrix Add(const Matrix& rhs,  const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(1)) noexcept;
+		[[nodiscard]] Matrix Add(const Matrix& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1),
+								 const T beta = T(1)) noexcept;
 		Matrix& AddEqual(const Matrix& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1),
 						 const T beta = T(1)) noexcept;
 		Matrix& Scale(const T alpha) noexcept;
@@ -198,7 +201,7 @@ namespace la
 		void SetUp(const std::size_t nCols) noexcept;
 
 	private:
-		la::buffer::MemoryTile<ProviderT, Domain> _buffer{};
+		la::buffer::MemoryTile<ProviderT, Domain> _buffer {};
 		std::vector<std::unique_ptr<Vector<T, ProviderT>>> _columns {};
 	};
 
@@ -234,7 +237,6 @@ namespace la
 
 
 }	 // namespace la
-
 
 
 #include "Impl/Matrix.tpp"

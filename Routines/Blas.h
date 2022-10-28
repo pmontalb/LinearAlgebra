@@ -495,11 +495,40 @@ namespace la::routines::host
 		}
 		else
 		{
-			if constexpr (ProviderT == Provider::Mkl)
-				la::routines::mkl::SparseAddEqual(z, x, alpha);
-			else
-				StaticAssertFail<ProviderT>();
+			INVOKE_PROVIDER_FUNCTION(SparseAddEqual, z, x, alpha);
 		}
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void AllocateCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0x0);
+		assert(A.thirdPartyHandle == 0x0);
+
+		if constexpr (ProviderT == Provider::Mkl)
+		{
+			la::routines::mkl::AllocateCsrHandle(A);
+		}
+		else
+			StaticAssertFail<ProviderT>();
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void FreeCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0x0);
+		assert(A.thirdPartyHandle != 0x0);
+
+		if constexpr (ProviderT == Provider::Mkl)
+		{
+			la::routines::mkl::FreeCsrHandle(A);
+		}
+		else
+			StaticAssertFail<ProviderT>();
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>

@@ -436,11 +436,11 @@ namespace la::routines::mkl
 		sparse_matrix_t sparseA;
 
 		if constexpr (DomainT == MathDomain::Float)
-			mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.nNonZeroRows.GetPointer(),
-									A.nNonZeroRows.GetPointer() + 1, A.nonZeroColumnIndices.GetPointer(), A.GetPointer());
+			mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
+									A.GetNonZeroRowsPointer() + A.nRows + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
-			mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.nNonZeroRows.GetPointer(),
-									A.nNonZeroRows.GetPointer() + 1, A.nonZeroColumnIndices.GetPointer(), A.GetPointer());
+			mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
+									A.GetNonZeroRowsPointer() + A.nRows + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
 
@@ -449,7 +449,7 @@ namespace la::routines::mkl
 	}
 
 	template<MathDomain DomainT>
-	inline void DestroyCsrHandle(SparseMemoryTile<DomainT>& A) noexcept
+	inline void FreeCsrHandle(SparseMemoryTile<DomainT>& A) noexcept
 	{
 		// NOLINTNEXTLINE
 		mkl_sparse_destroy(reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle));
@@ -473,8 +473,7 @@ namespace la::routines::mkl
 	inline void SparseDot(MemoryBuffer<DomainT>& y, const SparseMemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& x, const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha,
 						  const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
-		if (A.thirdPartyHandle == 0x0)
-			AllocateCsrHandle(A);
+		assert(A.thirdPartyHandle != 0x0);
 
 		if constexpr (DomainT == MathDomain::Float)
 			mkl_sparse_s_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
@@ -490,8 +489,7 @@ namespace la::routines::mkl
 	inline void SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB,
 							   const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
-		if (B.thirdPartyHandle == 0)
-			AllocateCsrHandle(B);
+		assert(B.thirdPartyHandle != 0x0);
 
 		static constexpr auto zero = typename DomainTraits<DomainT>::Type(0);
 
@@ -684,6 +682,17 @@ namespace la::routines::mkl
 	}
 
 	// Sparse Blas
+	template<MathDomain DomainT>
+	inline void AllocateCsrHandle(SparseMemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+	}
+	template<MathDomain DomainT>
+	inline void FreeCsrHandle(SparseMemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+	}
+
 	template<MathDomain DomainT>
 	inline void SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{

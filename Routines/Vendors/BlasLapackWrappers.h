@@ -282,17 +282,23 @@ namespace la::routines::blas_lapack
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&) noexcept
+	template<MathDomain DomainT>
+	inline bool QrFactorization(MemoryTile<DomainT>&, MemoryBuffer<DomainT>&) noexcept
 	{
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	template<MathDomain DomainT>
+	inline bool QrSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;
+	}
+
+	template<MathDomain DomainT>
+	inline void SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		assert(false);
 	}
 
 }	 // namespace la::routines::blas_lapack
@@ -458,14 +464,14 @@ namespace la::routines::blas_lapack
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrFactorization(buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&) noexcept
+	template<MathDomain DomainT>
+	inline bool QrFactorization(MemoryTile<DomainT>&, MemoryBuffer<DomainT>&) noexcept
 	{
 		assert(false);
 		return false;
 	}
-	template<Provider ProviderT, MathDomain DomainT>
-	inline bool QrSolve(const buffer::MemoryTile<ProviderT, DomainT>&, buffer::MemoryTile<ProviderT, DomainT>&, const buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	template<MathDomain DomainT>
+	inline bool QrSolve(const MemoryTile<DomainT>&, MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;
@@ -473,7 +479,7 @@ namespace la::routines::blas_lapack
 
 	// Sparse Blas
 	template<MathDomain DomainT>
-	inline void SparseAdd(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
+	inline void SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}

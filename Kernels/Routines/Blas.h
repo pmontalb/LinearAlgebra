@@ -418,6 +418,28 @@ namespace la::routines::device
 
 	// Sparse
 	template<Provider ProviderT, MathDomain DomainT>
+	inline void AllocateCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		assert(A.pointer != 0x0);
+		assert(A.thirdPartyHandle == 0x0);
+		assert(false);
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void FreeCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0x0);
+		assert(A.thirdPartyHandle != 0x0);
+
+		assert(false);
+	}
+
+
+	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseAddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x,
 						  const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{

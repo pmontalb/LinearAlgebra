@@ -16,6 +16,9 @@ namespace la
 	class SparseVector;
 
 	template<typename T, Provider ProviderT>
+	class SparseMatrix;
+
+	template<typename T, Provider ProviderT>
 	class Vector: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
@@ -29,6 +32,9 @@ namespace la
 
 		template<typename U, Provider P>
 		friend class SparseVector;
+
+		template<typename U, Provider P>
+		friend class SparseMatrix;
 
 	public:
 		// constructors

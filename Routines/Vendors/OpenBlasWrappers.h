@@ -356,16 +356,9 @@ namespace la::routines::open_blas
 	}
 
 	template<MathDomain DomainT>
-	inline void SparseAddEqual(MemoryBuffer<DomainT>& z, const SparseMemoryBuffer<DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
+	inline void SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{
-		if constexpr (DomainT == MathDomain::Float)
-			// NOLINTNEXTLINE
-			cblas_saxpyi(static_cast<int>(x.size), alpha, x.GetPointer(), reinterpret_cast<int*>(x.indices), z.GetPointer());
-		else if constexpr (DomainT == MathDomain::Double)
-			// NOLINTNEXTLINE
-			cblas_daxpyi(static_cast<int>(x.size), alpha, x.GetPointer(), reinterpret_cast<int*>(x.indices), z.GetPointer());
-		else
-			StaticAssertFail<DomainT>();
+		assert(false);
 	}
 
 }	 // namespace la::routines::open_blas
