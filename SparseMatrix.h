@@ -3,6 +3,7 @@
 
 #include "Impl/Buffer.h"
 #include "Vector.h"
+#include "Matrix.h"
 
 #include "Buffers/SparseMemoryTile.h"
 
@@ -37,6 +38,8 @@ namespace la
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
+		Matrix<T, ProviderT> AsDense() const noexcept;
+
 		// Utilities
 		constexpr auto Rows() const noexcept { return _buffer.nRows; }
 		constexpr auto Cols() const noexcept { return _buffer.nCols; }
@@ -58,14 +61,24 @@ namespace la
 			return os;
 		}
 
-	private:
-		void AllocateThirdPartyHandle();
-		void FreeThirdPartyHandle();
+		// BLAS
+		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
+		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> Multiply(const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+									  const T beta = T(0)) const noexcept;
+		void Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+					  const T beta = T(0)) const noexcept;
 
 	private:
 		la::buffer::SparseMemoryTile<ProviderT, Domain> _buffer { 0x0, 0, 0x0, 0x0, 0, 0, 0 };
 	};
 
+	// static API
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/SparseMatrix.tpp"

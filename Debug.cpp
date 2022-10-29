@@ -23,4 +23,20 @@ int main()
 
 	m = SM(triples, N, N);
 	std::cout << m << std::endl;
+
+	auto dm = m.AsDense();
+	std::cout << dm << std::endl;
+
+	auto v = la::RandomGaussian<float, Provider>(m.Rows());
+	std::cout << v << std::endl;
+
+	auto x1 = m * v;
+	auto x2 = dm * v;
+	std::cout << x1 << std::endl;
+	std::cout << x2 << std::endl;
+
+	auto mm = m * dm;
+	auto mm2 = dm * dm;
+	std::cout << mm << std::endl;
+	std::cout << mm2 << std::endl;
 }

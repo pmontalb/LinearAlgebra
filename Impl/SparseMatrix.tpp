@@ -166,4 +166,67 @@ namespace la
 		return ret;
 	}
 
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::AsDense() const noexcept
+	{
+		return { Get(), Rows(), Cols() };
+	}
+
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> SparseMatrix<T, ProviderT>::Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
+	{
+		Vector<T, ProviderT> ret(Rows());
+		Dot(ret, rhs, lhsOperation, alpha, beta);
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void SparseMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
+	{
+		if (lhsOperation == MatrixOperation::None)
+		{
+			assert(Cols() == rhs.Size());
+			assert(Rows() == out.Size());
+		}
+		else
+		{
+			assert(Rows() == rhs.Size());
+			assert(Cols() == out.Size());
+		}
+
+		Base::Dot(out._buffer, _buffer, rhs._buffer, lhsOperation, alpha, beta);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation,
+														const T alpha, const T beta) const noexcept
+	{
+		std::size_t nRows = 0;
+		if (lhsOperation == MatrixOperation::None)
+			nRows = Rows();
+		else
+			nRows = Cols();
+
+		Matrix<T, ProviderT> ret(nRows, rhs.Cols());
+		Multiply(ret, rhs, lhsOperation, alpha, beta);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	void SparseMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation,
+										const T alpha, const T beta) const noexcept
+	{
+		Base::Multiply(out._buffer, _buffer, rhs._buffer, lhsOperation, alpha, beta);
+	}
+
+	// static API
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
+	{
+		return lhs.Dot(rhs);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept
+	{
+		return lhs.Multiply(rhs);
+	}
 }	 // namespace la

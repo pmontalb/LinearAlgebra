@@ -57,12 +57,12 @@ namespace la::buffer
 		[[nodiscard]] constexpr inline const int* GetNonZeroRowsPointer() const noexcept
 		{
 			// NOLINTNEXTLINE
-			return reinterpret_cast<const int*>(nonZeroColumnIndices);
+			return reinterpret_cast<const int*>(nNonZeroRows);
 		}
 		[[nodiscard]] constexpr inline int* GetNonZeroRowsPointer() noexcept
 		{
 			// NOLINTNEXTLINE
-			return reinterpret_cast<int*>(nonZeroColumnIndices);
+			return reinterpret_cast<int*>(nNonZeroRows);
 		}
 	};
 }	 // namespace la::buffer

@@ -13,6 +13,9 @@ namespace la
 	template<typename T, Provider ProviderT>
 	class IDenseSolver;
 
+	template<typename T, Provider ProviderT>
+	class SparseMatrix;
+
 	// Column-wise
 	template<typename T, Provider ProviderT>
 	class Matrix: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
@@ -22,6 +25,9 @@ namespace la
 
 		template<typename U, Provider P>
 		friend class IDenseSolver;
+
+		template<typename U, Provider P>
+		friend class SparseMatrix;
 
 	public:
 		// constructors
@@ -43,11 +49,11 @@ namespace la
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
-		Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
 
 
 		// flat access
-		T operator[](const std::size_t i) const noexcept
+		[[nodiscard]] T operator[](const std::size_t i) const noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -58,7 +64,7 @@ namespace la
 			assert(i < _buffer.size);
 			return _buffer.GetPointer()[i];
 		}
-		T& operator[](const std::size_t i) noexcept
+		[[nodiscard]] T& operator[](const std::size_t i) noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -70,7 +76,7 @@ namespace la
 			return _buffer.GetPointer()[i];
 		}
 		// row-col access
-		T operator()(const std::size_t i, const std::size_t j) const noexcept
+		[[nodiscard]] T operator()(const std::size_t i, const std::size_t j) const noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -82,7 +88,7 @@ namespace la
 			assert(j < _buffer.nCols);
 			return _buffer.GetPointer()[i + j * _buffer.nRows];
 		}
-		T& operator()(const std::size_t i, const std::size_t j) noexcept
+		[[nodiscard]] T& operator()(const std::size_t i, const std::size_t j) noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -104,11 +110,11 @@ namespace la
 		constexpr Matrix& MakeIdentity() noexcept;
 
 		// utilities
-		constexpr Vector<T, ProviderT> Flatten() const noexcept;
+		[[nodiscard]] constexpr Vector<T, ProviderT> Flatten() const noexcept;
 		void SetColumn(const Vector<T, ProviderT>& columnVector, const std::size_t column) noexcept;
-		constexpr auto Rows() const noexcept { return _buffer.nRows; }
-		constexpr auto Cols() const noexcept { return _buffer.nCols; }
-		constexpr auto Size() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Rows() const noexcept { return _buffer.nRows; }
+		[[nodiscard]] constexpr auto Cols() const noexcept { return _buffer.nCols; }
+		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.size; }
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const Matrix& m)
@@ -187,15 +193,15 @@ namespace la
 		void ColumnWiseArgAbsMaximum(Vector<int, ProviderT>& out) const noexcept;
 
 		// operators
-		Matrix operator+(const Matrix& rhs) const noexcept;
+		[[nodiscard]] Matrix operator+(const Matrix& rhs) const noexcept;
 		Matrix& operator+=(const Matrix& rhs) noexcept;
-		Matrix operator-(const Matrix& rhs) const noexcept;
+		[[nodiscard]] Matrix operator-(const Matrix& rhs) const noexcept;
 		Matrix& operator-=(const Matrix& rhs) noexcept;
-		Matrix operator%(const Matrix& rhs) const noexcept;
+		[[nodiscard]] Matrix operator%(const Matrix& rhs) const noexcept;
 		Matrix& operator%=(const Matrix& rhs) noexcept;
-		Matrix operator*(const T& rhs) const noexcept;
+		[[nodiscard]] Matrix operator*(const T& rhs) const noexcept;
 		Matrix& operator*=(const T& rhs) noexcept;
-		Vector<T, ProviderT> operator*(const Vector<T, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT> operator*(const Vector<T, ProviderT>& rhs) const noexcept;
 
 	private:
 		void SetUp(const std::size_t nCols) noexcept;
@@ -207,31 +213,31 @@ namespace la
 
 	// static API
 	template<typename T, Provider ProviderT>
-	constexpr Matrix<T, ProviderT> Eye(const std::size_t nRows) noexcept;
+	[[nodiscard]] constexpr Matrix<T, ProviderT> Eye(const std::size_t nRows) noexcept;
 
 	template<typename T, Provider ProviderT>
-	constexpr Matrix<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols) noexcept;
+	[[nodiscard]] constexpr Matrix<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
 	void RandomShufflePair(Matrix<T, ProviderT>& v1, Matrix<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
 	void RandomShuffleColumnsPair(Matrix<T, ProviderT>& v1, Matrix<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator+(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> operator+(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator-(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> operator-(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator%(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> operator%(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> operator*(const Matrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
+	[[nodiscard]] Matrix<T, ProviderT> KroneckerProduct(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 	template<typename T, Provider ProviderT>
 	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 

@@ -492,7 +492,7 @@ namespace la::routines::blas_lapack
 	}
 
 	template<MathDomain DomainT>
-	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept
+	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}

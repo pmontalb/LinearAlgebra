@@ -435,17 +435,19 @@ namespace la::routines::mkl
 	{
 		sparse_matrix_t sparseA;
 
+		sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
-			mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
-									A.GetNonZeroRowsPointer() + A.nRows + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
+			err = mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
+									A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
-			mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
-									A.GetNonZeroRowsPointer() + A.nRows + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
+			err = mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
+									A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
 
 		// NOLINTNEXTLINE
 		A.thirdPartyHandle = reinterpret_cast<std::uintptr_t>(sparseA);
+		assert(err == sparse_status_t::SPARSE_STATUS_SUCCESS);
 	}
 
 	template<MathDomain DomainT>
@@ -475,31 +477,31 @@ namespace la::routines::mkl
 	{
 		assert(A.thirdPartyHandle != 0x0);
 
+		sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
-			mkl_sparse_s_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
+			err = mkl_sparse_s_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
 							y.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
-			mkl_sparse_d_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
+			err = mkl_sparse_d_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
 							y.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
+		assert(err == sparse_status_t::SPARSE_STATUS_SUCCESS);
 	}
 
 	template<MathDomain DomainT>
 	inline void SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB,
-							   const typename DomainTraits<DomainT>::Type alpha) noexcept
+							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		assert(B.thirdPartyHandle != 0x0);
 
-		static constexpr auto zero = typename DomainTraits<DomainT>::Type(0);
-
 		if constexpr (DomainT == MathDomain::Float)
 			mkl_sparse_s_mm(mklSparseOperations[static_cast<size_t>(opB)], alpha, reinterpret_cast<sparse_matrix_t>(B.thirdPartyHandle), sparseMatrixDescriptor,
-							sparse_layout_t::SPARSE_LAYOUT_COLUMN_MAJOR, C.GetPointer(), static_cast<int>(A.nCols), static_cast<int>(C.leadingDimension), zero, A.GetPointer(),
+							sparse_layout_t::SPARSE_LAYOUT_COLUMN_MAJOR, C.GetPointer(), static_cast<int>(A.nCols), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 							static_cast<int>(A.leadingDimension));
 		else if constexpr (DomainT == MathDomain::Double)
 			mkl_sparse_d_mm(mklSparseOperations[static_cast<size_t>(opB)], alpha, reinterpret_cast<sparse_matrix_t>(B.thirdPartyHandle), sparseMatrixDescriptor,
-							sparse_layout_t::SPARSE_LAYOUT_COLUMN_MAJOR, C.GetPointer(), static_cast<int>(A.nCols), static_cast<int>(C.leadingDimension), zero, A.GetPointer(),
+							sparse_layout_t::SPARSE_LAYOUT_COLUMN_MAJOR, C.GetPointer(), static_cast<int>(A.nCols), static_cast<int>(C.leadingDimension), beta, A.GetPointer(),
 							static_cast<int>(A.leadingDimension));
 		else
 			StaticAssertFail<DomainT>();
@@ -707,7 +709,7 @@ namespace la::routines::mkl
 	}
 
 	template<MathDomain DomainT>
-	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept
+	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}

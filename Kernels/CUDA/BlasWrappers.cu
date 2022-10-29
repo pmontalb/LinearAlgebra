@@ -447,14 +447,14 @@ namespace la::routines::cuda
 
 		if constexpr (DomainT == MathDomain::Float)
 		{
-			if (cusolverDnSgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension, pivot.GetPointer(),
-							 rhs.GetPointer(), rhs.leadingDimension, info)  != CUSOLVER_STATUS_SUCCESS)
+			if (cusolverDnSgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension,
+								 pivot.GetPointer(), rhs.GetPointer(), rhs.leadingDimension, info) != CUSOLVER_STATUS_SUCCESS)
 				return false;
 		}
 		else if constexpr (DomainT == MathDomain::Double)
 		{
-			if (cusolverDnDgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension, pivot.GetPointer(),
-							 rhs.GetPointer(), rhs.leadingDimension, info) != CUSOLVER_STATUS_SUCCESS)
+			if (cusolverDnDgetrs(handle, cublasOperation[static_cast<unsigned>(opA)], luFactorization.nRows, rhs.nCols, luFactorization.GetPointer(), luFactorization.leadingDimension,
+								 pivot.GetPointer(), rhs.GetPointer(), rhs.leadingDimension, info) != CUSOLVER_STATUS_SUCCESS)
 				return false;
 		}
 		else
@@ -531,22 +531,22 @@ namespace la::routines::cuda
 
 		if constexpr (DomainT == MathDomain::Float)
 		{
-			if (cusolverDnSormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension, tau.GetPointer(),
-							 rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
+			if (cusolverDnSormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension,
+								 tau.GetPointer(), rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
 				return false;
 
 			if (cublasStrsm(cublasHandle, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, cublasOperation[static_cast<unsigned>(opA)], CUBLAS_DIAG_NON_UNIT, qrFactorization.nRows, rhs.nCols, &one,
-						qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
+							qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
 				return false;
 		}
 		else if constexpr (DomainT == MathDomain::Double)
 		{
-			if (cusolverDnDormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension, tau.GetPointer(),
-							 rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
+			if (cusolverDnDormqr(solverHandle, CUBLAS_SIDE_LEFT, CUBLAS_OP_T, qrFactorization.nRows, rhs.nCols, qrFactorization.nRows, qrFactorization.GetPointer(), qrFactorization.leadingDimension,
+								 tau.GetPointer(), rhs.GetPointer(), rhs.leadingDimension, workBuffer.GetPointer(), workBuffer.size, info) != CUSOLVER_STATUS_SUCCESS)
 				return false;
 
 			if (cublasDtrsm(cublasHandle, CUBLAS_SIDE_LEFT, CUBLAS_FILL_MODE_UPPER, cublasOperation[static_cast<unsigned>(opA)], CUBLAS_DIAG_NON_UNIT, qrFactorization.nRows, rhs.nCols, &one,
-						qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
+							qrFactorization.GetPointer(), qrFactorization.leadingDimension, rhs.GetPointer(), rhs.leadingDimension) != CUBLAS_STATUS_SUCCESS)
 				return false;
 		}
 		else
@@ -579,18 +579,39 @@ namespace la::routines::cuda
 		{
 			static constexpr auto Type = cudaDataType_t::CUDA_R_64F;
 		};
-	}
+	}	 // namespace detail
 	// Sparse Blas
+	template<MathDomain DomainT>
+	[[nodiscard]] bool AllocateCsrHandle(SparseMemoryTile<DomainT>& A) noexcept
+	{
+		cusparseSpMatDescr_t sparseA;
+		if (cusparseCreateCsr(&sparseA, A.nRows, A.nCols, A.size, A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), A.GetPointer(), cusparseIndexType_t::CUSPARSE_INDEX_32I,
+							  cusparseIndexType_t::CUSPARSE_INDEX_32I, cusparseIndexBase_t::CUSPARSE_INDEX_BASE_ZERO,
+							  detail::CuSparseTraits<DomainT>::Type) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+
+		A.thirdPartyHandle = reinterpret_cast<std::uintptr_t>(sparseA);
+		return device::cuda::CheckForErrors();
+	}
+	template<MathDomain DomainT>
+	[[nodiscard]] bool FreeCsrHandle(SparseMemoryTile<DomainT>& A) noexcept
+	{
+		if (cusparseDestroySpMat(reinterpret_cast<cusparseSpMatDescr_t>(A.thirdPartyHandle)) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+
+		return device::cuda::CheckForErrors();
+	}
+
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseAddEqual(MemoryBuffer<DomainT>& z, const SparseMemoryBuffer<DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		const auto& cuSparseHandle = detail::CusparseHandle();
-		const auto& cuBlasHandle = detail::CublasHandle();
 
 		// NOLINTNEXTLINE
 		auto _x = const_cast<SparseMemoryBuffer<DomainT>&>(x);
 		cusparseSpVecDescr_t xDescr;
-		cusparseCreateSpVec(&xDescr, z.size, x.size, _x.GetIndexPointer(), _x.GetPointer(), cusparseIndexType_t ::CUSPARSE_INDEX_32I, cusparseIndexBase_t::CUSPARSE_INDEX_BASE_ZERO, detail::CuSparseTraits<DomainT>::Type);
+		cusparseCreateSpVec(&xDescr, z.size, x.size, _x.GetIndexPointer(), _x.GetPointer(), cusparseIndexType_t ::CUSPARSE_INDEX_32I, cusparseIndexBase_t::CUSPARSE_INDEX_BASE_ZERO,
+							detail::CuSparseTraits<DomainT>::Type);
 
 		cusparseDnVecDescr_t zDescr;
 		cusparseCreateDnVec(&zDescr, z.size, z.GetPointer(), detail::CuSparseTraits<DomainT>::Type);
@@ -599,23 +620,91 @@ namespace la::routines::cuda
 		if (cusparseAxpby(cuSparseHandle, &alpha, xDescr, &beta, zDescr) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
 			return false;
 
+		cusparseDestroySpVec(xDescr);
+		cusparseDestroyDnVec(zDescr);
+
 		// axpy is asynch!
 		device::cuda::Synchronize();
 		return device::cuda::CheckForErrors();
 	}
 
+	static constexpr std::array<cusparseOperation_t, 2> cusparseOperation { cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, cusparseOperation_t::CUSPARSE_OPERATION_TRANSPOSE };
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-								 const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>& y, const SparseMemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& x, const MatrixOperation opA,
+								 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		// NOLINTNEXTLINE
+		auto _x = const_cast<MemoryBuffer<DomainT>&>(x);
+		cusparseDnVecDescr_t xDescr;
+		cusparseCreateDnVec(&xDescr, x.size, _x.GetPointer(), detail::CuSparseTraits<DomainT>::Type);
+
+		cusparseDnVecDescr_t yDescr;
+		cusparseCreateDnVec(&yDescr, y.size, (double*)y.pointer, detail::CuSparseTraits<DomainT>::Type);
+
+		std::size_t bufferSize;
+		MemoryBuffer<DomainT> buf { 0x0, 0 };
+		cusparseSpMV_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opA)], &alpha, reinterpret_cast<cusparseSpMatDescr_t>(A.thirdPartyHandle), xDescr, &beta, yDescr,
+								detail::CuSparseTraits<DomainT>::Type, cusparseSpMVAlg_t::CUSPARSE_SPMV_CSR_ALG1, &bufferSize);
+		if (bufferSize > 0)
+		{
+			buf.size = static_cast<unsigned>(bufferSize);
+			if (!Alloc(buf))
+				return false;
+		}
+
+		if (cusparseSpMV(cuSparseHandle, cusparseOperation[static_cast<int>(opA)], &alpha, reinterpret_cast<cusparseSpMatDescr_t>(A.thirdPartyHandle), xDescr, &beta, yDescr,
+						 detail::CuSparseTraits<DomainT>::Type, cusparseSpMVAlg_t::CUSPARSE_SPMV_CSR_ALG1, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+		if (bufferSize > 0)
+			if (!Free(buf))
+				return false;
+
+		cusparseDestroyDnVec(xDescr);
+		cusparseDestroyDnVec(yDescr);
+
 		return device::cuda::CheckForErrors();
 	}
 
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB,
+									  const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		cusparseDnMatDescr_t aDescr;
+		cusparseCreateDnMat(&aDescr, A.nRows, A.nCols, A.leadingDimension, A.GetPointer(), detail::CuSparseTraits<DomainT>::Type, cusparseOrder_t::CUSPARSE_ORDER_COL);
+
+		// NOLINTNEXTLINE
+		auto _C = const_cast<MemoryTile<DomainT>&>(C);
+		cusparseDnMatDescr_t cDescr;
+		cusparseCreateDnMat(&cDescr, C.nRows, C.nCols, C.leadingDimension, _C.GetPointer(), detail::CuSparseTraits<DomainT>::Type, cusparseOrder_t::CUSPARSE_ORDER_COL);
+
+		std::size_t bufferSize;
+		MemoryBuffer<DomainT> buf { 0x0, 0 };
+		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, &alpha,
+								reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1,
+								&bufferSize);
+		if (bufferSize > 0)
+		{
+			buf.size = static_cast<unsigned>(bufferSize);
+			if (!Alloc(buf))
+				return false;
+		}
+
+		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)],
+						   cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE,
+						   &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+		if (bufferSize > 0)
+			if (!Free(buf))
+				return false;
+
+		cusparseDestroyDnMat(aDescr);
+		cusparseDestroyDnMat(cDescr);
+
 		return device::cuda::CheckForErrors();
 	}
 
@@ -627,8 +716,9 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2(, ScaleColumns, MemoryTile, const MemoryBuffer, );
 	REGISTER_TEMPLATE_3_1(, ElementWiseProduct, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SubMultiply, MemoryTile, const MemoryTile, const MemoryTile,
-							const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube, const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+									const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube,
+									const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const MemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_1_FP_ONLY(, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ArgAbsMin, int&, const MemoryBuffer, );
@@ -638,10 +728,12 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_RETX_1_FP_ONLY(, EuclideanNorm, const MemoryBuffer, );
 	REGISTER_TEMPLATE_FP_ONLY(, LuFactorization, MemoryTile, COMMA MemoryBuffer<MathDomain::Int>&);
 	REGISTER_TEMPLATE_2_FP_ONLY(, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
-	REGISTER_TEMPLATE_3_FP_ONLY(, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer,);
+	REGISTER_TEMPLATE_3_FP_ONLY(, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer, );
 	REGISTER_TEMPLATE_4_FP_ONLY(, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
+	REGISTER_TEMPLATE_FP_ONLY(, AllocateCsrHandle, SparseMemoryTile, );
+	REGISTER_TEMPLATE_FP_ONLY(, FreeCsrHandle, SparseMemoryTile, );
 	REGISTER_TEMPLATE_2_1_FP_ONLY(, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_1_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 #endif
 }	 // namespace la::routines::cuda

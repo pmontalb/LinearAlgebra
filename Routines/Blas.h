@@ -529,6 +529,8 @@ namespace la::routines::host
 		}
 		else
 			StaticAssertFail<ProviderT>();
+
+		A.thirdPartyHandle = 0x0;
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
@@ -551,7 +553,7 @@ namespace la::routines::host
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha) noexcept
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -563,7 +565,7 @@ namespace la::routines::host
 		assert(B.nCols == C.nRows);
 
 		if constexpr (ProviderT == Provider::Mkl)
-			la::routines::mkl::SparseMultiply(A, B, C, opB, alpha);
+			la::routines::mkl::SparseMultiply(A, B, C, opB, alpha, beta);
 		else
 			StaticAssertFail<ProviderT>();
 	}

@@ -113,6 +113,12 @@ namespace la
 		return ret;
 	}
 
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT> SparseVector<T, ProviderT>::AsDense() const noexcept
+	{
+		return { Get() };
+	}
+
 	// BLAS
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> SparseVector<T, ProviderT>::Add(const Vector<T, ProviderT>& rhs, const T alpha) const noexcept

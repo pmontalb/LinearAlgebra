@@ -90,6 +90,11 @@ namespace la::routines::cuda
 
 	// Sparse Blas
 	template<MathDomain DomainT>
+	[[nodiscard]] bool AllocateCsrHandle(SparseMemoryTile<DomainT>& A) noexcept;
+	template<MathDomain DomainT>
+	[[nodiscard]] bool FreeCsrHandle(SparseMemoryTile<DomainT>& A) noexcept;
+
+	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
@@ -97,7 +102,7 @@ namespace la::routines::cuda
 								 const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type) noexcept;
+	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer, );
@@ -120,9 +125,11 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_FP_ONLY(extern, LuSolve, const MemoryTile, MemoryTile, COMMA const MemoryBuffer<MathDomain::Int>& COMMA MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, QrFactorization, MemoryTile, MemoryBuffer, MemoryBuffer, );
 	REGISTER_TEMPLATE_4_FP_ONLY(extern, QrSolve, const MemoryTile, MemoryTile, const MemoryBuffer, MemoryBuffer, COMMA MatrixOperation);
+	REGISTER_TEMPLATE_FP_ONLY(extern, AllocateCsrHandle, SparseMemoryTile, );
+	REGISTER_TEMPLATE_FP_ONLY(extern, FreeCsrHandle, SparseMemoryTile, );
 	REGISTER_TEMPLATE_2_1_FP_ONLY(extern, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_1_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 }	 // namespace la::routines::cuda
 
 #else
@@ -298,7 +305,7 @@ namespace la::routines::cuda
 
 	template<MathDomain DomainT>
 	[[nodiscard]] inline bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation,
-											 const typename DomainTraits<DomainT>::Type) noexcept
+											 const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 		return false;

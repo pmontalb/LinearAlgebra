@@ -154,7 +154,7 @@ namespace la::detail
 		}
 
 		// BLAS
-		static void AddEqual(MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
+		static void AddEqual(MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AddEqual(lhs, rhs, alpha);
@@ -168,7 +168,7 @@ namespace la::detail
 			else
 				la::routines::device::Scale(buffer, alpha);
 		}
-		static void ElementWiseProduct(MemoryBuffer& res, const MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha = Type(1)) noexcept
+		static void ElementWiseProduct(MemoryBuffer& res, const MemoryBuffer& lhs, const MemoryBuffer& rhs, const Type alpha) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ElementWiseProduct(res, lhs, rhs, alpha);
@@ -202,8 +202,8 @@ namespace la::detail
 				la::routines::device::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
 		}
 
-		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const Type alpha = Type(1),
-						const Type beta = Type(1)) noexcept
+		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
+						const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
@@ -211,7 +211,7 @@ namespace la::detail
 				la::routines::device::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
 		}
 
-		static void KroneckerProduct(MemoryTile& A, const MemoryBuffer& x, const MemoryBuffer& y, const Type alpha = Type(1)) noexcept
+		static void KroneckerProduct(MemoryTile& A, const MemoryBuffer& x, const MemoryBuffer& y, const Type alpha) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::KroneckerProduct(A, x, y, alpha);
@@ -219,7 +219,7 @@ namespace la::detail
 				la::routines::device::KroneckerProduct(A, x, y, alpha);
 		}
 
-		static void RowWiseSum(MemoryBuffer& x, const MemoryTile& A, MemoryBuffer& cache, const MatrixOperation aOperation = MatrixOperation::None) noexcept
+		static void RowWiseSum(MemoryBuffer& x, const MemoryTile& A, MemoryBuffer& cache, const MatrixOperation aOperation) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::RowWiseSum(x, A, cache, aOperation);
@@ -236,7 +236,7 @@ namespace la::detail
 		}
 
 		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nColsC,
-								const MatrixOperation opB = MatrixOperation::None, const MatrixOperation opC = MatrixOperation::None, const Type alpha = Type(1), const Type beta = Type(0))
+								const MatrixOperation opB, const MatrixOperation opC, const Type alpha, const Type beta)
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
@@ -347,7 +347,21 @@ namespace la::detail
 			else
 				la::routines::device::FreeCsrHandle(A);
 		}
-
+		static void Dot(MemoryBuffer& out, const SparseMemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
+						const Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
+			else
+				la::routines::device::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
+		}
+		static void Multiply(MemoryTile& A, const SparseMemoryTile& B, const MemoryTile& C, const MatrixOperation opB, const Type alpha, const Type beta)
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::SparseMultiply(A, B, C, opB, alpha, beta);
+			else
+				la::routines::device::SparseMultiply(A, B, C, opB, alpha, beta);
+		}
 	protected:
 		template<MathDomain T>
 		void Alloc(buffer::MemoryBuffer<ProviderT, T>& buffer) noexcept

@@ -45,11 +45,12 @@ namespace la
 		Vector(Vector&& rhs) noexcept;
 		Vector& operator=(const Vector& rhs) noexcept;
 		Vector& operator=(Vector&& rhs) noexcept;
+		Vector(const std::vector<T>& rhs) noexcept;
 		~Vector() noexcept;
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
-		T operator[](const std::size_t i) const noexcept
+		[[nodiscard]] T operator[](const std::size_t i) const noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -60,7 +61,7 @@ namespace la
 			assert(i < _buffer.size);
 			return _buffer.GetPointer()[i];
 		}
-		T& operator[](const std::size_t i) noexcept
+		[[nodiscard]] T& operator[](const std::size_t i) noexcept
 		{
 			if constexpr (!OnHost<ProviderT>())
 			{
@@ -86,7 +87,7 @@ namespace la
 		Vector& RandomShufflePair(Vector& other, const unsigned seed = 1234) noexcept;
 
 		// BLAS
-		Vector Add(const Vector& rhs, const T alpha = T(1)) noexcept;
+		[[nodiscard]] Vector Add(const Vector& rhs, const T alpha = T(1)) noexcept;
 		Vector& AddEqual(const Vector& rhs, const T alpha = T(1)) noexcept;
 		Vector& Scale(const T alpha) noexcept;
 		Vector& ElementWiseProduct(const Vector& rhs, const T alpha = T(1)) noexcept;
@@ -102,7 +103,7 @@ namespace la
 		[[nodiscard]] T Sum() const noexcept;
 
 		// Utilities
-		constexpr auto Size() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.size; }
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const Vector& v)
@@ -115,13 +116,13 @@ namespace la
 		}
 
 		// operators
-		Vector operator+(const Vector& rhs) const noexcept;
+		[[nodiscard]] Vector operator+(const Vector& rhs) const noexcept;
 		Vector& operator+=(const Vector& rhs) noexcept;
-		Vector operator-(const Vector& rhs) const noexcept;
+		[[nodiscard]] Vector operator-(const Vector& rhs) const noexcept;
 		Vector& operator-=(const Vector& rhs) noexcept;
-		Vector operator%(const Vector& rhs) const noexcept;
+		[[nodiscard]] Vector operator%(const Vector& rhs) const noexcept;
 		Vector& operator%=(const Vector& rhs) noexcept;
-		Vector operator*(const T& rhs) const noexcept;
+		[[nodiscard]] Vector operator*(const T& rhs) const noexcept;
 		Vector& operator*=(const T& rhs) noexcept;
 
 	protected:
@@ -133,19 +134,19 @@ namespace la
 
 	// static API
 	template<typename T, Provider ProviderT>
-	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
+	[[nodiscard]] constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
 	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> operator+(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	[[nodiscard]] Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/Vector.tpp"

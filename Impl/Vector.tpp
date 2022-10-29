@@ -60,6 +60,12 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT>::Vector(const std::vector<T>& rhs) noexcept: Vector(rhs.size())
+	{
+		CopyFrom(rhs);
+	}
+
+	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT>::~Vector() noexcept
 	{
 		this->Free(_buffer);

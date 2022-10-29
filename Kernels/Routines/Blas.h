@@ -424,18 +424,19 @@ namespace la::routines::device
 
 		assert(A.pointer != 0x0);
 		assert(A.thirdPartyHandle == 0x0);
-		assert(false);
+
+		INVOKE_PROVIDER_FUNCTION(AllocateCsrHandle, A);
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void FreeCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnDevice<ProviderT>());
 
-		assert(A.pointer != 0x0);
 		assert(A.thirdPartyHandle != 0x0);
 
-		assert(false);
+		INVOKE_PROVIDER_FUNCTION(FreeCsrHandle, A);
+		A.thirdPartyHandle = 0x0;
 	}
 
 
@@ -468,7 +469,7 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha) noexcept
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -479,7 +480,7 @@ namespace la::routines::device
 		assert(A.nCols == C.nCols);
 		assert(B.nCols == C.nRows);
 
-		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, opB, alpha);
+		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, opB, alpha, beta);
 	}
 
 #undef INVOKE_PROVIDER_FUNCTION

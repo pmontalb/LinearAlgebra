@@ -41,12 +41,14 @@ namespace la
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
+		Vector<T, ProviderT> AsDense() const noexcept;
+
 		// BLAS
-		Vector<T, ProviderT> Add(const Vector<T, ProviderT>& rhs, const T alpha = T(1)) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT> Add(const Vector<T, ProviderT>& rhs, const T alpha = T(1)) const noexcept;
 
 		// Utilities
-		constexpr auto Size() const noexcept { return _denseSize; }
-		constexpr auto NonZeroes() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Size() const noexcept { return _denseSize; }
+		[[nodiscard]] constexpr auto NonZeroes() const noexcept { return _buffer.size; }
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const SparseVector& v)
