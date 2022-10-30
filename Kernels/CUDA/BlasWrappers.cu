@@ -10,6 +10,7 @@
 #include <array>
 #include <cublas_v2.h>
 #include <cusolverDn.h>
+#include <cusolverSp.h>
 #include <cusparse_v2.h>
 
 namespace la::routines::cuda
@@ -80,6 +81,17 @@ namespace la::routines::cuda
 			}
 			return cusolverDenseHandle;
 		}
+		const cusolverSpHandle_t& CusolverSparseHandle()
+		{
+			static bool hasBeenInitialised = false;
+			static cusolverSpHandle_t cusolverSparseHandle;
+			if (!hasBeenInitialised)
+			{
+				cusolverSpCreate(&cusolverSparseHandle);
+				hasBeenInitialised = true;
+			}
+			return cusolverSparseHandle;
+		}
 
 		const cusparseHandle_t& CusparseHandle()
 		{
@@ -92,6 +104,21 @@ namespace la::routines::cuda
 			}
 			return cusparseHandle;
 		}
+
+		const cusparseMatDescr_t& CsrMatrixDescription()
+		{
+			static bool hasBeenInitialised = false;
+			static cusparseMatDescr_t descr;
+			if (!hasBeenInitialised)
+			{
+				cusparseCreateMatDescr(&descr);
+				cusparseSetMatType(descr, CUSPARSE_MATRIX_TYPE_GENERAL);
+				cusparseSetMatIndexBase(descr, CUSPARSE_INDEX_BASE_ZERO);
+				hasBeenInitialised = true;
+			}
+			return descr;
+		}
+
 	}	 // namespace detail
 
 	template<MathDomain DomainT>
@@ -695,17 +722,46 @@ namespace la::routines::cuda
 				return false;
 		}
 
-		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)],
-						   cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE,
-						   &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
-		if (bufferSize > 0)
-			if (!Free(buf))
-				return false;
+		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, &alpha,
+						 reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1,
+						 buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			if (bufferSize > 0)
+				if (!Free(buf))
+					return false;
 
 		cusparseDestroyDnMat(aDescr);
 		cusparseDestroyDnMat(cDescr);
 
 		return device::cuda::CheckForErrors();
+	}
+
+	// cusolver sparse
+	template<MathDomain DomainT>
+	[[nodiscard]] bool SparseQrSolve(const SparseMemoryTile<DomainT>& A, const MemoryTile<DomainT>& b, MemoryTile<DomainT>& x)
+	{
+		const auto& handle = detail::CusolverSparseHandle();
+		const auto& description = detail::CsrMatrixDescription();
+		static constexpr auto metisReordering = 3;
+		int singularity = 0;
+		for (std::size_t j = 0; j < b.nRows; ++j)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+			{
+				static constexpr auto tolerance = 1e-7f;
+				if (cusolverSpScsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance, metisReordering,
+										x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+					return false;
+			}
+			else
+			{
+				static constexpr auto tolerance = 1e-15;
+				if (cusolverSpDcsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance, metisReordering,
+										x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+					return false;
+			}
+		}
+
+		return true;
 	}
 
 #ifdef __CUDACC__
@@ -735,5 +791,6 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_1_FP_ONLY(, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
 #endif
 }	 // namespace la::routines::cuda

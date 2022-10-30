@@ -1,6 +1,7 @@
 
-#include "SparseMatrix.h"
 #include "Solvers/PardisoLuSparseSolver.h"
+#include "Solvers/QrSparseSolver.h"
+#include "SparseMatrix.h"
 
 int main()
 {
