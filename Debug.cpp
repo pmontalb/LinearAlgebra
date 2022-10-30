@@ -1,5 +1,6 @@
 
 #include "SparseMatrix.h"
+#include "Solvers/PardisoLuSparseSolver.h"
 
 int main()
 {
@@ -25,18 +26,11 @@ int main()
 	std::cout << m << std::endl;
 
 	auto dm = m.AsDense();
-	std::cout << dm << std::endl;
 
-	auto v = la::RandomGaussian<float, Provider>(m.Rows());
-	std::cout << v << std::endl;
+	la::PardisoLuSparseSolver<float, Provider> solver;
+	solver.Precompute(m);
+	auto x = solver.Solve(dm);
 
-	auto x1 = m * v;
-	auto x2 = dm * v;
-	std::cout << x1 << std::endl;
-	std::cout << x2 << std::endl;
-
-	auto mm = m * dm;
-	auto mm2 = dm * dm;
-	std::cout << mm << std::endl;
-	std::cout << mm2 << std::endl;
+	std::cout << x << std::endl;
+	std::cout << m * x << std::endl;
 }

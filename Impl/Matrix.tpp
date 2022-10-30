@@ -300,7 +300,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::RowWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
 	{
-		Base::RowWiseSum(out._buffer, _buffer, cache._buffer);
+		Base::RowWiseSum(out._buffer, _buffer, cache._buffer, MatrixOperation::None);
 	}
 
 	template<typename T, Provider ProviderT>

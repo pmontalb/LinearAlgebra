@@ -570,5 +570,24 @@ namespace la::routines::host
 			StaticAssertFail<ProviderT>();
 	}
 
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void SparseLuSolve(buffer::SparseMemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(B.pointer != 0);
+		assert(C.pointer != 0);
+		assert(A.nRows == B.nRows);
+		assert(A.nCols == C.nCols);
+		assert(B.nCols == C.nRows);
+
+		if constexpr (ProviderT == Provider::Mkl)
+			la::routines::mkl::SparseMultiply(A, B, C, opB, alpha, beta);
+		else
+			StaticAssertFail<ProviderT>();
+	}
+
 #undef INVOKE_PROVIDER_FUNCTION
 }	 // namespace la::routines::host

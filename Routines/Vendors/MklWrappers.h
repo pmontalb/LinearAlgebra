@@ -435,7 +435,7 @@ namespace la::routines::mkl
 	{
 		sparse_matrix_t sparseA;
 
-		sparse_status_t err;
+		[[maybe_unused]] sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
 			err = mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
 									A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
@@ -477,7 +477,7 @@ namespace la::routines::mkl
 	{
 		assert(A.thirdPartyHandle != 0x0);
 
-		sparse_status_t err;
+		[[maybe_unused]] sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
 			err = mkl_sparse_s_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
 							y.GetPointer());
@@ -505,6 +505,49 @@ namespace la::routines::mkl
 							static_cast<int>(A.leadingDimension));
 		else
 			StaticAssertFail<DomainT>();
+	}
+
+	// Pardiso
+	inline void PardisoTearDown(void *handle[64], MemoryBuffer<MathDomain::Int>& permutation, const int solverType, const int nRows, std::array<int, 64>& params)
+	{
+		static constexpr auto maxfct = 1;
+		static constexpr auto mnum = 1;
+		static constexpr auto phase = -1;
+		static constexpr auto msglvl = 0;
+		int err;
+		pardiso(handle, &maxfct, &mnum, &solverType, &phase, &nRows, nullptr, nullptr, nullptr, permutation.GetPointer(), nullptr, params.data(), &msglvl, nullptr, nullptr, &err);
+		assert(err == 0);
+	}
+
+	template<MathDomain DomainT>
+	inline bool PardisoLuFactorization(void *handle[64], SparseMemoryTile<DomainT>& A,  MemoryBuffer<MathDomain::Int>& permutation, std::array<int, 64>& params) noexcept
+	{
+		static constexpr auto maxfct = 1;
+		static constexpr auto mnum = 1;
+		static constexpr auto phase = 12;
+		static constexpr auto msglvl = 0;
+		static constexpr auto type = 11;	// real and non-symmetric
+		static constexpr auto nRhs = 0;
+		const auto n = static_cast<int>(A.nRows);
+
+		int err;
+		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl, nullptr, nullptr, &err);
+		return err == 0;
+	}
+	template<MathDomain DomainT>
+	inline bool PardisoLuSolve(void *handle[64], const SparseMemoryTile<DomainT>& A, MemoryTile<DomainT>& rhs, MemoryTile<DomainT>& solution, MemoryBuffer<MathDomain::Int>& permutation, std::array<int, 64>& params) noexcept
+	{
+		static constexpr auto maxfct = 1;
+		static constexpr auto mnum = 1;
+		static constexpr auto phase = 33;
+		static constexpr auto msglvl = 0;
+		static constexpr auto type = 11;	// real and non-symmetric
+		const auto n = static_cast<int>(A.nRows);
+		const auto nRhs = static_cast<int>(rhs.nCols);
+
+		int err;
+		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl, rhs.GetPointer(), solution.GetPointer(), &err);
+		return err == 0;
 	}
 
 }	 // namespace la::routines::mkl

@@ -1,4 +1,6 @@
 
+#include "IgnoreWarning.h"
+
 namespace la
 {
 	// constructors
@@ -12,7 +14,10 @@ namespace la
 		std::vector<T> values(keyValueTriples.size());
 		std::vector<int> nonZeroColumnIndices(keyValueTriples.size());
 		std::vector<int> nNonZeroRows(nRows + 1, 0);
+		__START_IGNORING_WARNINGS__
+		__IGNORE_WARNING__("-Wnull-dereference")
 		nNonZeroRows[0] = 0;
+		__STOP_IGNORING_WARNINGS__
 
 		std::size_t lastRow = 0;
 		for (std::size_t i = 0; i < keyValueTriples.size(); ++i)
@@ -119,7 +124,7 @@ namespace la
 	{
 		// need to deallocate as we're taking over the rhs memory
 		if (_buffer.pointer != 0x0)
-			SparseMatrix::~SparseMatrix();
+			this->~SparseMatrix();
 
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
@@ -137,7 +142,7 @@ namespace la
 
 		buffer::MemoryBuffer<ProviderT, MathDomain::Int> nnzRows{ _buffer.nNonZeroRows, _buffer.nRows + 1 };
 		this->Free(nnzRows);
-		
+
 		if (_buffer.thirdPartyHandle != 0x0)
 			this->FreeCsrHandle(_buffer);
 	}

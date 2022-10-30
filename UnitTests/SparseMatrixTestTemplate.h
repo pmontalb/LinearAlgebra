@@ -5,6 +5,8 @@
 
 #include "SparseMatrix.h"
 
+#include "Solvers/ISparseSolver.h"
+
 template<typename ProviderT>
 class SparseMatrixTests: public ::testing::Test
 {

@@ -104,6 +104,8 @@ namespace la
 
 		// Utilities
 		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
+		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const Vector& v)

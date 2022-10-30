@@ -289,6 +289,20 @@ namespace la::routines::cuda
 
 	// Sparse Blas
 	template<MathDomain DomainT>
+	[[nodiscard]] bool AllocateCsrHandle(SparseMemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool FreeCsrHandle(SparseMemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
 	[[nodiscard]] inline bool SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
