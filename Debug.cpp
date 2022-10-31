@@ -1,37 +1,29 @@
 
-#include "Solvers/PardisoLuSparseSolver.h"
-#include "Solvers/QrSparseSolver.h"
-#include "SparseMatrix.h"
+#include "TridiagonalMatrix.h"
 
 int main()
 {
 	static constexpr auto Provider = la::Provider::Mkl;
-	using SM = la::SparseMatrix<float, Provider>;
-	SM m;
+	using TM = la::TridiagonalMatrix<float, Provider>;
+	TM m;
 
-	std::vector<typename SM::SparseKeyValueTriple> triples;
+	std::vector<typename TM::Row> rows;
 	std::size_t N = 10;
 
-	triples.emplace_back(0, 0, -1.0);
-	triples.emplace_back(0, 1, -2.0);
+	rows.emplace_back(0.0, -1.0, -2.0);
 	for (std::size_t i = 1; i < N - 1; ++i)
-	{
-		triples.emplace_back(i, i - 1, 1.1 * static_cast<double>(i));
-		triples.emplace_back(i, i, 1.0 * static_cast<double>(i));
-		triples.emplace_back(i, i + 1, 1.2 * static_cast<double>(i));
-	}
-	triples.emplace_back(N - 1, N - 2, -3.0);
-	triples.emplace_back(N - 1, N - 1, -4.0);
+		rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
+	rows.emplace_back(-3.0, -4.0, 0.0);
 
-	m = SM(triples, N, N);
+	m = TM(rows);
 	std::cout << m << std::endl;
 
 	auto dm = m.AsDense();
+	std::cout << dm << std::endl;
 
-	la::PardisoLuSparseSolver<float, Provider> solver;
-	solver.Precompute(m);
-	auto x = solver.Solve(dm);
-
+	auto x = m * dm;
 	std::cout << x << std::endl;
-	std::cout << m * x << std::endl;
+
+	auto y = dm * dm;
+	std::cout << y << std::endl;
 }

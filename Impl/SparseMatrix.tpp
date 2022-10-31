@@ -148,6 +148,22 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT>& SparseMatrix<T, ProviderT>::MakeIdentity() noexcept
+	{
+		assert(Rows() == Cols());
+
+		std::vector<SparseKeyValueTriple> triples(Rows());
+		for (std::size_t i = 0; i < triples.size(); ++i)
+		{
+			triples[i].rowIndex = i;
+			triples[i].colIndex = i;
+			triples[i].value = T(1);
+		}
+		*this = SparseMatrix<T, ProviderT>(triples, Rows(), Cols());
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
 	std::vector<T> SparseMatrix<T, ProviderT>::Get() const noexcept
 	{
 		const auto values = Vector<T, ProviderT>(_buffer).Get();

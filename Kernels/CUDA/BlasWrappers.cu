@@ -55,6 +55,55 @@ namespace la::routines::cuda
 			for (auto i = tid; i < size; i += step)
 				z[i] = x[i] * y[i] * alpha;
 		}
+
+		// y = alpha * T * x + beta * y
+		template<typename T>
+		__global__ void NaiveDot(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha, const T beta)
+		{
+			const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
+			const auto step = gridDim.x * blockDim.x;
+
+			if (tid == 0)
+			{
+				y[0] = alpha * (d[0] * x[0] + u[0] * x[1]) + beta * y[0];
+				y[size - 1] = alpha * (l[size - 1] * x[size - 2] + d[size - 1] * x[size - 1]) + beta * y[size - 1];
+			}
+			else
+			{
+				for (auto i = tid; i < size; i += step)
+					y[i] = alpha * (l[i] * x[i - 1] + d[i] * x[i] + u[i] * x[i + 1]) + beta * y[i];
+			}
+		}
+
+		// y = alpha * T * x + beta * y
+		template<typename T>
+		__global__ void NaiveMultiply(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha, const T beta)
+		{
+			const auto tidX = blockIdx.x * blockDim.x + threadIdx.x;
+			const auto stepX = gridDim.x * blockDim.x;
+
+			const auto tidY = blockIdx.y * blockDim.y + threadIdx.y;
+			const auto stepY = gridDim.y * blockDim.y;
+
+			for (auto i = tidX; i < size; i += stepX)
+			{
+				for (auto j = tidY; j < size; j += stepY)
+				{
+					if (i == 0)
+					{
+						y[j * size] = alpha * (d[0] * x[j * size] + u[0] * x[1 + j * size]) + beta * y[j * size];
+						y[size - 1 + j * size] = alpha * (l[size - 1] * x[size - 2 + j * size] + d[size - 1] * x[size - 1 + j * size]) + beta * y[size - 1 + j * size];
+					}
+					else
+					{
+						const auto idx = i + j * size;
+						const auto idxMinus = (i - 1) + j * size;
+						const auto idxPlus = (i + 1) + j * size;
+						y[idx] = alpha * (l[i] * x[idxMinus] + d[i] * x[idx] + u[i] * x[idxPlus]) + beta * y[idx];
+					}
+				}
+			}
+		}
 	}	 // namespace kernels
 
 	namespace detail
@@ -607,6 +656,7 @@ namespace la::routines::cuda
 			static constexpr auto Type = cudaDataType_t::CUDA_R_64F;
 		};
 	}	 // namespace detail
+
 	// Sparse Blas
 	template<MathDomain DomainT>
 	[[nodiscard]] bool AllocateCsrHandle(SparseMemoryTile<DomainT>& A) noexcept
@@ -761,8 +811,38 @@ namespace la::routines::cuda
 			}
 		}
 
-		return true;
+		return device::cuda::CheckForErrors();
 	}
+
+	// Tridiagonal BLAS
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryBuffer<DomainT>& x,
+						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+	{
+		static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+		if (opA == MatrixOperation::None)
+			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), lowerDiag.GetPointer(), diag.GetPointer(), upperDiag.GetPointer(), x.GetPointer(), x.size, alpha, beta);
+		else
+			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, x.GetPointer(), x.size, alpha, beta);
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryTile<DomainT>& C,
+								const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+	{
+		static constexpr dim3 blockDim(32, 32);
+		const dim3 gridDim((A.nRows + blockDim.x - 1) / blockDim.x, (A.nCols + blockDim.y - 1) / blockDim.y);
+
+		if (opA == MatrixOperation::None)
+			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), lowerDiag.GetPointer(), diag.GetPointer(), upperDiag.GetPointer(), C.GetPointer(), A.nRows, alpha, beta);
+		else
+			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, C.GetPointer(), A.nRows, alpha, beta);
+
+		return device::cuda::CheckForErrors();
+	}
+
 
 #ifdef __CUDACC__
 	REGISTER_TEMPLATE_3_1(, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
@@ -792,5 +872,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
+	REGISTER_TEMPLATE_5_X_2_FP_ONLY(, Dot, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_5_X_2_FP_ONLY(, Multiply, MemoryTile, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryTile, COMMA const MatrixOperation);
 #endif
 }	 // namespace la::routines::cuda

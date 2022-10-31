@@ -88,7 +88,7 @@ create_test(
 		LA_USE_CUDA
 )
 
-# sparse vector tests
+# sparse matrix tests
 create_test(
 	NAME MklSparseMatrixTests
 	SOURCES MklSparseMatrixTests.cpp
@@ -101,6 +101,27 @@ create_test(
 create_test(
 	NAME CudaSparseMatrixTests
 	SOURCES CudaSparseMatrixTests.cpp
+	DEPENDENCIES
+		cudaWrappers
+	SYSTEM_DEPENDENCIES
+		GTest::gtest_main
+	PUBLIC_COMPILE_DEFINITIONS
+		LA_USE_CUDA
+)
+
+# tridiagonal vector tests
+create_test(
+	NAME MklTridiagonalMatrixTests
+	SOURCES MklTridiagonalMatrixTests.cpp
+	SYSTEM_DEPENDENCIES
+		MKL::MKL GTest::gtest_main
+	PUBLIC_COMPILE_DEFINITIONS
+		LA_USE_MKL
+)
+
+create_test(
+	NAME CudaTridiagonalMatrixTests
+	SOURCES CudaTridiagonalMatrixTests.cpp
 	DEPENDENCIES
 		cudaWrappers
 	SYSTEM_DEPENDENCIES

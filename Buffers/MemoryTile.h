@@ -37,6 +37,6 @@ namespace la::buffer
 	constexpr inline MemoryBuffer<ProviderT, DomainT> ExtractColumnBufferFromMatrix(const MemoryTile<ProviderT, DomainT>& rhs, const std::size_t column) noexcept
 	{
 		assert(column < rhs.nCols);
-		return { rhs.pointer + column * rhs.nRows * rhs.ElementarySize(), rhs.nRows, rhs.provider, rhs.mathDomain };
+		return { rhs.pointer + column * rhs.nRows * rhs.ElementarySize(), rhs.nRows };
 	}
 }	 // namespace la::buffer

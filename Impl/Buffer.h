@@ -362,6 +362,24 @@ namespace la::detail
 			else
 				la::routines::device::SparseMultiply(A, B, C, opB, alpha, beta);
 		}
+
+		// Tridiagonal BLAS
+		static void Dot(MemoryBuffer& out, const MemoryBuffer& lowerDiagonal, const MemoryBuffer& diagonal, const MemoryBuffer& upperDiagonal, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
+						const Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Dot(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+			else
+				la::routines::device::Dot(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+		}
+		static void Multiply(MemoryTile& out, const MemoryBuffer& lowerDiagonal, const MemoryBuffer& diagonal, const MemoryBuffer& upperDiagonal, const MemoryTile& rhs, const MatrixOperation lhsOperation, const Type alpha,
+						const Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Multiply(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+			else
+				la::routines::device::Multiply(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+		}
 	protected:
 		template<MathDomain T>
 		void Alloc(buffer::MemoryBuffer<ProviderT, T>& buffer) noexcept

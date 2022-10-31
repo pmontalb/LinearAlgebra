@@ -70,6 +70,14 @@ namespace la::routines::cuda
 	EXTERN template bool FUNCTION(ARG1<MathDomain::Float>&, ARG2<MathDomain::Float>&, ARG3<MathDomain::Float>&, ARG4<MathDomain::Float>& __VA_ARGS__);                                                 \
 	EXTERN template bool FUNCTION(ARG1<MathDomain::Double>&, ARG2<MathDomain::Double>&, ARG3<MathDomain::Double>&, ARG4<MathDomain::Double>& __VA_ARGS__)
 
+#define REGISTER_TEMPLATE_4_X_2_FP_ONLY(EXTERN, FUNCTION, ARG1, ARG2, ARG3, ARG4, ...)                                                                                                                     \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Float>&, ARG2<MathDomain::Float>&, ARG3<MathDomain::Float>&, ARG4<MathDomain::Float>& __VA_ARGS__, float, float);                                                 \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Double>&, ARG2<MathDomain::Double>&, ARG3<MathDomain::Double>&, ARG4<MathDomain::Double>& __VA_ARGS__, double, double)
+
+#define REGISTER_TEMPLATE_5_X_2_FP_ONLY(EXTERN, FUNCTION, ARG1, ARG2, ARG3, ARG4, ARG5, ...)                                                                                                                       \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Float>&, ARG2<MathDomain::Float>&, ARG3<MathDomain::Float>&, ARG4<MathDomain::Float>&, ARG5<MathDomain::Float>& __VA_ARGS__, float, float);                                                            \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Double>&, ARG2<MathDomain::Double>&, ARG3<MathDomain::Double>&, ARG4<MathDomain::Double>&, ARG5<MathDomain::Double>& __VA_ARGS__, double, double);
+
 
 #define REGISTER_TEMPLATE(EXTERN, FUNCTION, ARG1, ...)                                                                                                                                                 \
 	REGISTER_TEMPLATE_FP_ONLY(EXTERN, FUNCTION, ARG1, __VA_ARGS__);                                                                                                                                    \
@@ -145,3 +153,14 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_4_FP_ONLY(EXTERN, FUNCTION, ARG1, ARG2, ARG4, __VA_ARGS__);                                                                                                                      \
 	EXTERN template bool FUNCTION(ARG1<MathDomain::Int>&, ARG2<MathDomain::Int>&, ARG3<MathDomain::Int>&, ARG4<MathDomain::Int>& __VA_ARGS__);                                                         \
 	EXTERN template bool FUNCTION(ARG1<MathDomain::UnsignedChar>&, ARG2<MathDomain::UnsignedChar>&, ARG3<MathDomain::UnsignedChar>&, ARG4<MathDomain::UnsignedChar>& __VA_ARGS__)
+
+#define REGISTER_TEMPLATE_4_X_2(EXTERN, FUNCTION, ARG1, ARG2, ARG3, ARG4, ...)                                                                                                                             \
+	REGISTER_TEMPLATE_4_X_2_FP_ONLY(EXTERN, FUNCTION, ARG1, ARG2, ARG4, __VA_ARGS__);                                                                                                                      \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Int>&, ARG2<MathDomain::Int>&, ARG3<MathDomain::Int>&, ARG4<MathDomain::Int>& __VA_ARGS__, int, int);                                                         \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::UnsignedChar>&, ARG2<MathDomain::UnsignedChar>&, ARG3<MathDomain::UnsignedChar>&, ARG4<MathDomain::UnsignedChar>& __VA_ARGS__, unsigned char, unsigned char)
+
+
+#define REGISTER_TEMPLATE_5_X_2(EXTERN, FUNCTION, ARG1, ARG2, ARG3, ARG4, ARG5, ...) \
+    REGISTER_TEMPLATE_5_X_2_FP_ONLY(EXTERN, FUNCTION, ARG1, ARG2, ARG4, ARG5, __VA_ARGS__);                                                                                 \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::Int>&, ARG2<MathDomain::Int>&, ARG3<MathDomain::Int>&, ARG4<MathDomain::Int>&, ARG5<MathDomain::Int>& __VA_ARGS__, int, int);                                                            \
+	EXTERN template bool FUNCTION(ARG1<MathDomain::UnsignedChar>&, ARG2<MathDomain::UnsignedChar>&, ARG3<MathDomain::UnsignedChar>&, ARG4<MathDomain::UnsignedChar>&, ARG5<MathDomain::UnsignedChar>& __VA_ARGS__, unsigned char, unsigned char)

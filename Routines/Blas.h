@@ -572,7 +572,7 @@ namespace la::routines::host
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseLuSolve(buffer::SparseMemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+							  const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -587,6 +587,52 @@ namespace la::routines::host
 			la::routines::mkl::SparseMultiply(A, B, C, opB, alpha, beta);
 		else
 			StaticAssertFail<ProviderT>();
+	}
+
+	// Tridiagonal BLAS
+	// y = alpha * T * x + beta * y
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
+					const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
+					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(y.pointer != 0);
+		assert(lowerDiag.pointer != 0);
+		assert(diag.pointer != 0);
+		assert(upperDiag.pointer != 0);
+		assert(x.pointer != 0);
+		assert(diag.size == y.size);
+		assert(diag.size == x.size);
+
+		const auto* lowerDiag_ = opA == MatrixOperation::None ? lowerDiag.GetPointer() : (upperDiag.GetPointer() - 1);
+		const auto* upperDiag_ = opA == MatrixOperation::None ? upperDiag.GetPointer() : (lowerDiag.GetPointer() + 1);
+
+		// no native routine, so I'm writing my naive implementation
+		y.GetPointer()[0] = alpha * (diag.GetPointer()[0] * x.GetPointer()[0] + upperDiag_[0] * x.GetPointer()[1]) + beta * y.GetPointer()[0];
+		for (std::size_t i = 1; i < diag.size - 1; ++i)
+		{
+			y.GetPointer()[i] = alpha * (lowerDiag_[i] * x.GetPointer()[i - 1] + diag.GetPointer()[i] * x.GetPointer()[i] + upperDiag_[i] * x.GetPointer()[i + 1]) + beta * y.GetPointer()[i];
+		}
+		y.GetPointer()[x.size - 1] = alpha * (lowerDiag_[x.size - 1] * x.GetPointer()[x.size - 2] + diag.GetPointer()[x.size - 1] * x.GetPointer()[x.size - 1]) + beta * y.GetPointer()[x.size - 1];
+	}
+
+	// A = alpha * B * C + beta * A
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
+						 const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
+						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		// no native routine, so I'm writing my naive implementation
+		for (std::size_t j = 0; j < diag.size; ++j)
+		{
+			auto aColumn = buffer::ExtractColumnBufferFromMatrix(A, j);
+			auto cColumn = buffer::ExtractColumnBufferFromMatrix(C, j);
+			Dot(aColumn, lowerDiag, diag, upperDiag, cColumn, opB, alpha, beta);
+		}
 	}
 
 #undef INVOKE_PROVIDER_FUNCTION

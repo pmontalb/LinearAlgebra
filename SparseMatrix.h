@@ -35,6 +35,9 @@ namespace la
 		SparseMatrix& operator=(SparseMatrix&& rhs) noexcept;
 		~SparseMatrix() noexcept;
 
+		// initializers
+		SparseMatrix& MakeIdentity() noexcept;
+
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 

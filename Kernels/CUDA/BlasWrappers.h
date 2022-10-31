@@ -108,6 +108,14 @@ namespace la::routines::cuda
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseQrSolve(const SparseMemoryTile<DomainT>& A, const MemoryTile<DomainT>& b, MemoryTile<DomainT>& x);
 
+	// Tridiagonal BLAS
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryBuffer<DomainT>& x,
+						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryTile<DomainT>& C,
+						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
+
 	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_X_2(extern, AddEqualMatrix, MemoryTile, const MemoryTile, const MatrixOperation COMMA const MatrixOperation);
@@ -134,7 +142,9 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_1_FP_ONLY(extern, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
-	REGISTER_TEMPLATE_3_FP_ONLY(extern, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile,);
+	REGISTER_TEMPLATE_3_FP_ONLY(extern, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
+	REGISTER_TEMPLATE_5_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_5_X_2_FP_ONLY(extern, Multiply, MemoryTile, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryTile, COMMA const MatrixOperation);
 }	 // namespace la::routines::cuda
 
 #else
@@ -332,6 +342,23 @@ namespace la::routines::cuda
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseQrSolve(const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, MemoryTile<DomainT>&)
+	{
+		assert(false);
+		return false;
+	}
+
+	// Tridiagonal BLAS
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&,
+						   const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryTile<DomainT>&,
+								const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
 	{
 		assert(false);
 		return false;

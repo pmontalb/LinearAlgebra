@@ -416,7 +416,7 @@ namespace la::routines::device
 		return true;
 	}
 
-	// Sparse
+	// Sparse BLAS
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void AllocateCsrHandle(buffer::SparseMemoryTile<ProviderT, DomainT>& A) noexcept
 	{
@@ -481,6 +481,37 @@ namespace la::routines::device
 		assert(B.nCols == C.nRows);
 
 		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, opB, alpha, beta);
+	}
+
+	// Tridiagonal BLAS
+	// y = alpha * T * x + beta * y
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
+					const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
+					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		assert(y.pointer != 0);
+		assert(lowerDiag.pointer != 0);
+		assert(diag.pointer != 0);
+		assert(upperDiag.pointer != 0);
+		assert(x.pointer != 0);
+		assert(diag.size == y.size);
+		assert(diag.size == x.size);
+
+		INVOKE_PROVIDER_FUNCTION(Dot, y, lowerDiag, diag, upperDiag, x, opA, alpha, beta);
+	}
+
+	// A = alpha * B * C + beta * A
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
+						 const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
+						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(Multiply, A, lowerDiag, diag, upperDiag, C, opB, alpha, beta);
 	}
 
 #undef INVOKE_PROVIDER_FUNCTION
