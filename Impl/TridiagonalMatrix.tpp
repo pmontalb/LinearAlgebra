@@ -96,7 +96,30 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::AsDense() const noexcept
 	{
-		return { Get(), Rows(), Cols() };
+		return Matrix<T, ProviderT>{ Get(), Rows(), Cols() };
+	}
+
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::AsSparse() const noexcept
+	{
+		using Triple = typename SparseMatrix<T, ProviderT>::SparseKeyValueTriple;
+		std::vector<Triple> triples;
+
+		auto lowerDiag = _lowerDiagonal.Get();
+		auto diag = _diagonal.Get();
+		auto upperDiag = _upperDiagonal.Get();
+
+		triples.emplace_back(0, 0, diag.front());
+		triples.emplace_back(0, 1, upperDiag.front());
+		for (std::size_t i = 1; i < Rows() - 1; ++i)
+		{
+			triples.emplace_back(i, i - 1, lowerDiag[i]);
+			triples.emplace_back(i, i, diag[i]);
+			triples.emplace_back(i, i + 1, upperDiag[i]);
+		}
+		triples.emplace_back(Rows() - 1, Rows() - 2, lowerDiag.back());
+		triples.emplace_back(Rows() - 1 , Rows() - 1, diag.back());
+		return SparseMatrix<T, ProviderT>{ triples, Rows(), Cols() };
 	}
 
 	template<typename T, Provider ProviderT>

@@ -7,6 +7,8 @@
 
 #include "Buffers/SparseMemoryTile.h"
 
+#include "SparseMatrix.h"
+
 namespace la
 {
 	template<typename T, Provider ProviderT>
@@ -41,6 +43,7 @@ namespace la
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 		Matrix<T, ProviderT> AsDense() const noexcept;
+		SparseMatrix<T, ProviderT> AsSparse() const noexcept;
 
 		// Utilities
 		constexpr auto Rows() const noexcept { return _diagonal.Size(); }

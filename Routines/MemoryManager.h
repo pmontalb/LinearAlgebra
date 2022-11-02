@@ -5,6 +5,7 @@
 #include "Buffers/MemoryTile.h"
 
 #include "Routines/Vendors/MklWrappers.h"
+#include "Impl/LeakChecker.h"
 
 #include <algorithm>
 #include <cstring>
@@ -31,6 +32,11 @@ namespace la::routines::host
 #endif
 			assert(err == 0);
 		}
+
+#ifdef CHECK_LEAKS
+		debug::LeakChecker::Instance().Register(buffer.pointer);
+#endif
+
 		assert(buffer.pointer != 0x0);
 	}
 
@@ -39,6 +45,10 @@ namespace la::routines::host
 	{
 		static_assert(OnHost<ProviderT>());
 		assert(buffer.pointer != 0x0);
+
+#ifdef CHECK_LEAKS
+		debug::LeakChecker::Instance().Deregister(buffer.pointer);
+#endif
 
 		if constexpr (ProviderT == Provider::Mkl)
 		{

@@ -58,7 +58,8 @@ namespace la::routines::cuda
 
 		// y = alpha * T * x + beta * y
 		template<typename T>
-		__global__ void NaiveDot(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha, const T beta)
+		__global__ void NaiveDot(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha,
+								 const T beta)
 		{
 			const auto tid = blockIdx.x * blockDim.x + threadIdx.x;
 			const auto step = gridDim.x * blockDim.x;
@@ -77,7 +78,8 @@ namespace la::routines::cuda
 
 		// y = alpha * T * x + beta * y
 		template<typename T>
-		__global__ void NaiveMultiply(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha, const T beta)
+		__global__ void NaiveMultiply(T* __restrict__ y, const T* __restrict__ l, const T* __restrict__ d, const T* __restrict__ u, const T* __restrict__ x, const std::size_t size, const T alpha,
+									  const T beta)
 		{
 			const auto tidX = blockIdx.x * blockDim.x + threadIdx.x;
 			const auto stepX = gridDim.x * blockDim.x;
@@ -775,9 +777,10 @@ namespace la::routines::cuda
 		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, &alpha,
 						 reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1,
 						 buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
-			if (bufferSize > 0)
-				if (!Free(buf))
-					return false;
+			return false;
+		if (bufferSize > 0)
+			if (!Free(buf))
+				return false;
 
 		cusparseDestroyDnMat(aDescr);
 		cusparseDestroyDnMat(cDescr);
@@ -798,15 +801,15 @@ namespace la::routines::cuda
 			if constexpr (DomainT == MathDomain::Float)
 			{
 				static constexpr auto tolerance = 1e-7f;
-				if (cusolverSpScsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance, metisReordering,
-										x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+				if (cusolverSpScsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance,
+										metisReordering, x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
 					return false;
 			}
 			else
 			{
 				static constexpr auto tolerance = 1e-15;
-				if (cusolverSpDcsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance, metisReordering,
-										x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+				if (cusolverSpDcsrlsvqr(handle, A.nRows, A.size, description, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), b.GetPointer() + j * b.nRows, tolerance,
+										metisReordering, x.GetPointer() + j * b.nRows, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
 					return false;
 			}
 		}
@@ -823,7 +826,8 @@ namespace la::routines::cuda
 		if (opA == MatrixOperation::None)
 			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), lowerDiag.GetPointer(), diag.GetPointer(), upperDiag.GetPointer(), x.GetPointer(), x.size, alpha, beta);
 		else
-			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, x.GetPointer(), x.size, alpha, beta);
+			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, x.GetPointer(), x.size, alpha,
+																		   beta);
 
 		return device::cuda::CheckForErrors();
 	}

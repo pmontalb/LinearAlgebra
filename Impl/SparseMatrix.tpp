@@ -190,7 +190,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::AsDense() const noexcept
 	{
-		return { Get(), Rows(), Cols() };
+		return Matrix<T, ProviderT>{ Get(), Rows(), Cols() };
 	}
 
 	template<typename T, Provider ProviderT>

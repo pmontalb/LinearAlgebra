@@ -117,11 +117,15 @@ TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
+		auto x3 = m.AsSparse() * v;
 		ASSERT_TRUE(this->AreEqual(x1, x2, 3.82e-6f));
+		ASSERT_TRUE(this->AreEqual(x1, x3, 3.82e-6f));
 
-		auto x3 = m.Dot(v, la::MatrixOperation::Transpose);
-		auto x4 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x3, x4, 3.82e-6f));
+		auto x4 = m.Dot(v, la::MatrixOperation::Transpose);
+		auto x5 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
+		auto x6 = m.AsSparse().Dot(v, la::MatrixOperation::Transpose);
+		ASSERT_TRUE(this->AreEqual(x4, x5, 3.82e-6f));
+		ASSERT_TRUE(this->AreEqual(x4, x6, 3.82e-6f));
 	}
 
 	{
@@ -136,11 +140,15 @@ TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
+		auto x3 = m.AsSparse() * v;
 		ASSERT_TRUE(this->AreEqual(x1, x2, 7.11e-15));
+		ASSERT_TRUE(this->AreEqual(x1, x3, 7.11e-15));
 
-		auto x3 = m.Dot(v, la::MatrixOperation::Transpose);
-		auto x4 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x3, x4, 3.56e-15));
+		auto x4 = m.Dot(v, la::MatrixOperation::Transpose);
+		auto x5 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
+		auto x6 = m.AsSparse().Dot(v, la::MatrixOperation::Transpose);
+		ASSERT_TRUE(this->AreEqual(x4, x5, 3.56e-15));
+		ASSERT_TRUE(this->AreEqual(x4, x6, 3.56e-15));
 	}
 }
 
@@ -161,11 +169,15 @@ TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
+		auto x3 = m1.AsSparse() * m2;
 		ASSERT_TRUE(this->AreEqual(x1, x2, 3.82e-6f));
+		ASSERT_TRUE(this->AreEqual(x1, x3, 3.82e-6f));
 
-		auto x3 = m1.Multiply(m2, la::MatrixOperation::Transpose);
-		auto x4 = m1.AsDense().Multiply(m2, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x3, x4, 3.82e-6f));
+		auto x4 = m1.Multiply(m2, la::MatrixOperation::Transpose);
+		auto x5 = m1.AsDense().Multiply(m2, la::MatrixOperation::Transpose);
+		auto x6 = m1.AsSparse().Multiply(m2, la::MatrixOperation::Transpose);
+		ASSERT_TRUE(this->AreEqual(x4, x5, 3.82e-6f));
+		ASSERT_TRUE(this->AreEqual(x4, x6, 3.82e-6f));
 	}
 
 	{
@@ -180,11 +192,15 @@ TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
+		auto x3 = m1.AsSparse() * m2;
 		ASSERT_TRUE(this->AreEqual(x1, x2, 7.11e-15));
+		ASSERT_TRUE(this->AreEqual(x1, x3, 7.11e-15));
 
-		auto x3 = m1.Multiply(m2, la::MatrixOperation::Transpose);
-		auto x4 = m1.AsDense().Multiply(m2, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x3, x4, 7.11e-15));
+		auto x4 = m1.Multiply(m2, la::MatrixOperation::Transpose);
+		auto x5 = m1.AsDense().Multiply(m2, la::MatrixOperation::Transpose);
+		auto x6 = m1.AsSparse().Multiply(m2, la::MatrixOperation::Transpose);
+		ASSERT_TRUE(this->AreEqual(x4, x5, 7.11e-15));
+		ASSERT_TRUE(this->AreEqual(x4, x6, 7.11e-15));
 	}
 }
 

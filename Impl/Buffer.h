@@ -21,6 +21,8 @@
 #include "Kernels/Routines/MemoryManager.h"
 #include "Kernels/Routines/Random.h"
 
+#include "LeakChecker.h"
+
 namespace la::detail
 {
 	template<Provider ProviderT, MathDomain DomainT>

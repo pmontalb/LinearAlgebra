@@ -39,11 +39,11 @@ namespace la
 		Matrix(Matrix&& rhs) noexcept;
 		Matrix& operator=(const Matrix& rhs) noexcept;
 		Matrix& operator=(Matrix&& rhs) noexcept;
-		Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept;
+		explicit Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept;
 		explicit Matrix(const Vector<T, ProviderT>& rhs) noexcept;
 		// view only, doesn't own the memory
-		Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept;
-		Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept;
+		explicit Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept;
+		explicit Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept;
 
 		~Matrix() noexcept;
 
