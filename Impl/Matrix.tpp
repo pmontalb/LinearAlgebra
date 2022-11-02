@@ -571,7 +571,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT>& Matrix<T, ProviderT>::operator-=(const Matrix& rhs) noexcept
 	{
-		AddEqual(rhs, T(-1));
+		AddEqual(rhs, MatrixOperation::None, MatrixOperation::None, T(1), T(-1));
 		return *this;
 	}
 	template<typename T, Provider ProviderT>

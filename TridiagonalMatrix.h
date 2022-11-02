@@ -5,16 +5,15 @@
 #include "Matrix.h"
 #include "Vector.h"
 
-#include "Buffers/SparseMemoryTile.h"
+#include "Buffers/TridiagonalMemoryTile.h"
 
 #include "SparseMatrix.h"
 
 namespace la
 {
 	template<typename T, Provider ProviderT>
-	class TridiagonalMatrix: public detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>
+	class TridiagonalMatrix
 	{
-		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
 	public:
@@ -50,6 +49,8 @@ namespace la
 		constexpr auto Cols() const noexcept { return _diagonal.Size(); }
 		constexpr auto Size() const noexcept { return Rows() * Cols(); }
 		constexpr auto NonZeroes() const noexcept { return 3 * _diagonal.Size(); }
+		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
+		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const TridiagonalMatrix& m)
@@ -75,9 +76,13 @@ namespace la
 		void Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 
 	private:
+		void SyncBuffers() noexcept;
+	private:
 		Vector<T, ProviderT> _lowerDiagonal {};
 		Vector<T, ProviderT> _diagonal {};
 		Vector<T, ProviderT> _upperDiagonal {};
+
+		buffer::TridiagonalMemoryTile<ProviderT, Domain> _buffer{};
 	};
 
 	// static API

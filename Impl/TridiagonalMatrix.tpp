@@ -5,7 +5,7 @@ namespace la
 {
 	// constructors
 	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(const std::vector<Row>& rows) noexcept : Base(true)
+	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(const std::vector<Row>& rows) noexcept
 	{
 		std::vector<T> lowerDiagonal(rows.size());
 		std::vector<T> diagonal(rows.size());
@@ -21,35 +21,39 @@ namespace la
 		_lowerDiagonal = Vector<T, ProviderT>(lowerDiagonal);
 		_diagonal = Vector<T, ProviderT>(diagonal);
 		_upperDiagonal = Vector<T, ProviderT>(upperDiagonal);
+
+		SyncBuffers();
 	}
 
 	template<typename T, Provider ProviderT>
 	template<typename LowerDiag, typename MainDiag, typename UpperDiag>
 	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(LowerDiag&& lowerDiagonal, MainDiag&& mainDiagonal, UpperDiag&& upperDiagonal) noexcept
-		: Base(true), _lowerDiagonal(std::forward<LowerDiag>(lowerDiagonal)), _diagonal(std::forward<MainDiag>(mainDiagonal)), _upperDiagonal(std::forward<UpperDiag>(upperDiagonal))
+		: _lowerDiagonal(std::forward<LowerDiag>(lowerDiagonal)), _diagonal(std::forward<MainDiag>(mainDiagonal)), _upperDiagonal(std::forward<UpperDiag>(upperDiagonal))
 	{
-		assert(_lowerDiagonal.Size() == _diagonal.Size() - 1);
-		assert(_upperDiagonal.Size() == _diagonal.Size() - 1);
+		assert(_lowerDiagonal.Size() == _diagonal.Size());
+		assert(_upperDiagonal.Size() == _diagonal.Size());
+
+		SyncBuffers();
 	}
 
 	template<typename T, Provider ProviderT>
 	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(const TridiagonalMatrix& rhs) noexcept
-		: Base(true), _lowerDiagonal(rhs._lowerDiagonal), _diagonal(rhs._diagonal), _upperDiagonal(rhs._upperDiagonal)
+		: _lowerDiagonal(rhs._lowerDiagonal), _diagonal(rhs._diagonal), _upperDiagonal(rhs._upperDiagonal)
 	{
+		SyncBuffers();
 	}
 
 	template<typename T, Provider ProviderT>
 	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(TridiagonalMatrix&& rhs) noexcept
-		: Base(std::move(rhs)), _lowerDiagonal(std::move(rhs._lowerDiagonal)), _diagonal(std::move(rhs._diagonal)), _upperDiagonal(std::move(rhs._upperDiagonal))
+		: _lowerDiagonal(std::move(rhs._lowerDiagonal)), _diagonal(std::move(rhs._diagonal)), _upperDiagonal(std::move(rhs._upperDiagonal))
 	{
+		SyncBuffers();
 	}
 
 	template<typename T, Provider ProviderT>
 	TridiagonalMatrix<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::operator=(const TridiagonalMatrix& rhs) noexcept
 	{
-		_lowerDiagonal = rhs._lowerDiagonal;
-		_diagonal = rhs._diagonal;
-		_upperDiagonal = rhs._upperDiagonal;
+		SyncBuffers();
 	}
 
 	template<typename T, Provider ProviderT>
@@ -59,6 +63,8 @@ namespace la
 		_diagonal = std::move(rhs._diagonal);
 		_upperDiagonal = std::move(rhs._upperDiagonal);
 
+		SyncBuffers();
+
 		return *this;
 	}
 
@@ -67,7 +73,16 @@ namespace la
 	{
 		static constexpr Row row { T(0), T(1), T(0) };
 		*this = TridiagonalMatrix<T, ProviderT>(std::vector<Row>(Rows(), row));
+
 		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	void TridiagonalMatrix<T, ProviderT>::SyncBuffers() noexcept
+	{
+		_buffer.lowerDiagonal = _lowerDiagonal.GetBuffer();
+		_buffer.diagonal = _diagonal.GetBuffer();
+		_buffer.upperDiagonal = _upperDiagonal.GetBuffer();
 	}
 
 	template<typename T, Provider ProviderT>
@@ -132,7 +147,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void TridiagonalMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
 	{
-		Base::Dot(out.GetBuffer(), _lowerDiagonal.GetBuffer(), _diagonal.GetBuffer(), _upperDiagonal.GetBuffer(), rhs.GetBuffer(), lhsOperation, alpha, beta);
+		detail::Buffer<ProviderT, Domain>::Dot(out.GetBuffer(), _buffer, rhs.GetBuffer(), lhsOperation, alpha, beta);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -152,7 +167,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void TridiagonalMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
 	{
-		Base::Multiply(out.GetBuffer(), _lowerDiagonal.GetBuffer(), _diagonal.GetBuffer(), _upperDiagonal.GetBuffer(), rhs.GetBuffer(), lhsOperation, alpha, beta);
+		detail::Buffer<ProviderT, Domain>::Multiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), lhsOperation, alpha, beta);
 	}
 
 	// static API

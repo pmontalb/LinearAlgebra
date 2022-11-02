@@ -29,13 +29,19 @@ namespace la
 				assert(_tau != nullptr);
 			}
 
-			// compute LU factorization
+			// compute QR factorization
 			return Base::QrFactorization(*_qrMatrices, *_tau);
 		}
 
-		bool Solve(Matrix<T, ProviderT>& rhs) noexcept override
+		using IDenseSolver<T, ProviderT>::Solve;
+		bool SolveInPlace(Matrix<T, ProviderT>& rhs) noexcept
 		{
 			return Base::QrSolve(*_qrMatrices, rhs, *_tau, MatrixOperation::None);
+		}
+		bool Solve(Matrix<T, ProviderT>& x, const Matrix<T, ProviderT>& b) noexcept override
+		{
+			x.CopyFrom(b);
+			return SolveInPlace(x);
 		}
 
 	private:

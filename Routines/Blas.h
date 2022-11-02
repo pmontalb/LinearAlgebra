@@ -4,6 +4,7 @@
 #include "Buffers/MemoryBuffer.h"
 #include "Buffers/MemoryCube.h"
 #include "Buffers/MemoryTile.h"
+#include "Buffers/TridiagonalMemoryTile.h"
 
 #include "Routines/Vendors/AtlasWrappers.h"
 #include "Routines/Vendors/BlasLapackWrappers.h"
@@ -592,46 +593,80 @@ namespace la::routines::host
 	// Tridiagonal BLAS
 	// y = alpha * T * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
-					const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
 					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
 		assert(y.pointer != 0);
-		assert(lowerDiag.pointer != 0);
-		assert(diag.pointer != 0);
-		assert(upperDiag.pointer != 0);
+		assert(T.lowerDiagonal.pointer != 0);
+		assert(T.diagonal.pointer != 0);
+		assert(T.upperDiagonal.pointer != 0);
 		assert(x.pointer != 0);
-		assert(diag.size == y.size);
-		assert(diag.size == x.size);
+		assert(T.diagonal.size == y.size);
+		assert(T.diagonal.size == x.size);
 
-		const auto* lowerDiag_ = opA == MatrixOperation::None ? lowerDiag.GetPointer() : (upperDiag.GetPointer() - 1);
-		const auto* upperDiag_ = opA == MatrixOperation::None ? upperDiag.GetPointer() : (lowerDiag.GetPointer() + 1);
+		const auto* lowerDiag_ = opA == MatrixOperation::None ? T.lowerDiagonal.GetPointer() : (T.upperDiagonal.GetPointer() - 1);
+		const auto* upperDiag_ = opA == MatrixOperation::None ? T.upperDiagonal.GetPointer() : (T.lowerDiagonal.GetPointer() + 1);
 
 		// no native routine, so I'm writing my naive implementation
-		y.GetPointer()[0] = alpha * (diag.GetPointer()[0] * x.GetPointer()[0] + upperDiag_[0] * x.GetPointer()[1]) + beta * y.GetPointer()[0];
-		for (std::size_t i = 1; i < diag.size - 1; ++i)
+		y.GetPointer()[0] = alpha * (T.diagonal.GetPointer()[0] * x.GetPointer()[0] + upperDiag_[0] * x.GetPointer()[1]) + beta * y.GetPointer()[0];
+		for (std::size_t i = 1; i < T.diagonal.size - 1; ++i)
 		{
-			y.GetPointer()[i] = alpha * (lowerDiag_[i] * x.GetPointer()[i - 1] + diag.GetPointer()[i] * x.GetPointer()[i] + upperDiag_[i] * x.GetPointer()[i + 1]) + beta * y.GetPointer()[i];
+			y.GetPointer()[i] = alpha * (lowerDiag_[i] * x.GetPointer()[i - 1] + T.diagonal.GetPointer()[i] * x.GetPointer()[i] + upperDiag_[i] * x.GetPointer()[i + 1]) + beta * y.GetPointer()[i];
 		}
-		y.GetPointer()[x.size - 1] = alpha * (lowerDiag_[x.size - 1] * x.GetPointer()[x.size - 2] + diag.GetPointer()[x.size - 1] * x.GetPointer()[x.size - 1]) + beta * y.GetPointer()[x.size - 1];
+		y.GetPointer()[x.size - 1] = alpha * (lowerDiag_[x.size - 1] * x.GetPointer()[x.size - 2] + T.diagonal.GetPointer()[x.size - 1] * x.GetPointer()[x.size - 1]) + beta * y.GetPointer()[x.size - 1];
 	}
 
 	// A = alpha * B * C + beta * A
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
-						 const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
 						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
 		// no native routine, so I'm writing my naive implementation
-		for (std::size_t j = 0; j < diag.size; ++j)
+		for (std::size_t j = 0; j < B.diagonal.size; ++j)
 		{
 			auto aColumn = buffer::ExtractColumnBufferFromMatrix(A, j);
 			auto cColumn = buffer::ExtractColumnBufferFromMatrix(C, j);
-			Dot(aColumn, lowerDiag, diag, upperDiag, cColumn, opB, alpha, beta);
+			Dot(aColumn, B, cColumn, opB, alpha, beta);
+		}
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+								buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		static constexpr auto one = typename DomainTraits<DomainT>::Type(1);
+
+		const auto* lowerDiag_ = opB == MatrixOperation::None ? A.lowerDiagonal.GetPointer() : (A.upperDiagonal.GetPointer() - 1);
+		const auto* upperDiag_ = opB == MatrixOperation::None ? A.upperDiagonal.GetPointer() : (A.lowerDiagonal.GetPointer() + 1);
+		const auto* diag_ = A.diagonal.GetPointer();
+
+		const auto diagInverse = one / diag_[0];
+		workBuffer.GetPointer()[0] = upperDiag_[0] * diagInverse;
+
+		for (std::size_t j = 0; j < out.nCols; ++j)
+		{
+			out.GetPointer()[0 + j * out.nCols] = rhs.GetPointer()[0 + j * out.nCols] / diagInverse;
+
+			// forward substitution
+			for (std::size_t i = 1; i < out.nRows; ++i)
+			{
+				const auto m = one / (diag_[i] - lowerDiag_[i] * workBuffer.GetPointer()[static_cast<int>(i) - 1]);
+				workBuffer.GetPointer()[i] = upperDiag_[i] * m;
+				out.GetPointer()[i + j * out.nCols] = (rhs.GetPointer()[i + j * out.nCols] - lowerDiag_[i] * out.GetPointer()[i - 1 + j * out.nCols]) * m;
+			}
+
+			// backward substitution
+			for (std::size_t iIter = out.nRows - 1; iIter != 0; --iIter)
+			{
+				const auto i = iIter - 1;
+				out.GetPointer()[i + j * out.nCols] -= workBuffer.GetPointer()[i] * out.GetPointer()[iIter + j * out.nCols];
+			}
 		}
 	}
 

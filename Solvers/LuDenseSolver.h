@@ -32,9 +32,15 @@ namespace la
 			return Base::LuFactorization(*_luMatrices, *_pivot);
 		}
 
-		bool Solve(Matrix<T, ProviderT>& rhs) noexcept override
+		using IDenseSolver<T, ProviderT>::Solve;
+		bool SolveInPlace(Matrix<T, ProviderT>& rhs) noexcept
 		{
 			return Base::LuSolve(*_luMatrices, rhs, *_pivot, MatrixOperation::None);
+		}
+		bool Solve(Matrix<T, ProviderT>& x, const Matrix<T, ProviderT>& b) noexcept override
+		{
+			x.CopyFrom(b);
+			return SolveInPlace(x);
 		}
 
 	private:

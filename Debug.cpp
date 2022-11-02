@@ -1,5 +1,5 @@
 
-#include "TridiagonalMatrix.h"
+#include "Solvers/ThomasTridiagonalSolver.h"
 
 int main()
 {
@@ -26,4 +26,12 @@ int main()
 
 	auto y = dm * dm;
 	std::cout << y << std::endl;
+
+	la::ThomasTridiagonalSolver<float, Provider> solver;
+	solver.Precompute(m);
+	auto z = solver.Solve(dm);
+	std::cout << z << std::endl;
+	auto t = m * z;
+	t -= dm;
+	std::cout << t << std::endl;
 }

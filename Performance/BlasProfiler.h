@@ -182,7 +182,7 @@ namespace la::perf
 		inline void PreRunImpl() noexcept {}
 		inline void RunImpl() noexcept
 		{
-			solver.Solve(rhs);
+			solver.SolveInPlace(rhs);
 			if constexpr (OnDevice<ProviderT>())
 				la::device::Synchronize<ProviderT>();
 		}

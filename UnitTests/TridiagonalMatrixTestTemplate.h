@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include "TridiagonalMatrix.h"
+#include "Solvers/ThomasTridiagonalSolver.h"
 
 template<typename ProviderT>
 class TridiagonalMatrixTests: public ::testing::Test
@@ -204,11 +205,54 @@ TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 	}
 }
 
+TYPED_TEST_P(TridiagonalMatrixTests, ThomasAlgorithm)
+{
+	static constexpr auto N = 10;
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	{
+		using tdm = la::TridiagonalMatrix<float, Provider>;
+		std::vector<typename tdm::Row> rows;
+		rows.emplace_back(0.0f, -1.0f, -2.0f);
+		for (std::size_t i = 1; i < N - 1; ++i)
+			rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
+		rows.emplace_back(-3.0f, -4.0f, 0.0f);
+		auto m1 = tdm(rows);
+		const auto m2 = la::LinSpace<float, Provider>(1.0f, 2.0f, m1.Rows(), m1.Cols());
+
+		la::ThomasTridiagonalSolver<float, Provider> solver;
+		solver.Precompute(m1);
+		auto x = solver.Solve(m2);
+		auto zero = m1 * x;
+		zero -= m2;
+		ASSERT_LT(zero.AbsoluteMaximum(), 1.61e-5f);
+	}
+
+	{
+		using tdm = la::TridiagonalMatrix<double, Provider>;
+		std::vector<typename tdm::Row> rows;
+		rows.emplace_back(0.0, -1.0, -2.0);
+		for (std::size_t i = 1; i < N - 1; ++i)
+			rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
+		rows.emplace_back(-3.0, -4.0, 0.0);
+		auto m1 = tdm(rows);
+		const auto m2 = la::LinSpace<double, Provider>(1.0, 2.0, m1.Rows(), m1.Cols());
+
+		la::ThomasTridiagonalSolver<double, Provider> solver;
+		solver.Precompute(m1);
+		auto x = solver.Solve(m2);
+		auto zero = m1 * x;
+		zero -= m2;
+		ASSERT_LT(zero.AbsoluteMaximum(), 2.07e-14);
+	}
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(TridiagonalMatrixTests,
 							FromRow,
 							Copy,
 							Dot,
-							Multiply
+							Multiply,
+							ThomasAlgorithm
 							);
 // clang-format on

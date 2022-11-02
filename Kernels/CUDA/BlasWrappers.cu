@@ -106,6 +106,40 @@ namespace la::routines::cuda
 				}
 			}
 		}
+
+		// each thread does one column
+		template<typename T>
+		__global__ void NaiveThomasAlgorithm(T* __restrict__ out, const T* __restrict__ lowerDiag_, const T* __restrict__ diag_, const T* __restrict__ upperDiag_, const T* __restrict__ rhs,
+								  T* __restrict__ workBuffer, const std::size_t nRows, const std::size_t nCols)
+		{
+			const auto tidX = blockIdx.x * blockDim.x + threadIdx.x;
+			const auto stepX = gridDim.x * blockDim.x;
+
+			static constexpr auto one = T(1);
+
+			const auto diagInverse = one / diag_[0];
+			workBuffer[0] = upperDiag_[0] * diagInverse;
+
+			for (auto j = tidX; j < nCols; j += stepX)
+			{
+				out[0 + j * nCols] = rhs[0 + j * nCols] / diagInverse;
+
+				// forward substitution
+				for (std::size_t i = 1; i < nRows; ++i)
+				{
+					const auto m = one / (diag_[i] - lowerDiag_[i] * workBuffer[static_cast<int>(i) - 1]);
+					workBuffer[i] = upperDiag_[i] * m;
+					out[i + j * nCols] = (rhs[i + j * nCols] - lowerDiag_[i] * out[i - 1 + j * nCols]) * m;
+				}
+
+				// backward substitution
+				for (std::size_t iIter = nRows - 1; iIter != 0; --iIter)
+				{
+					const auto i = iIter - 1;
+					out[i + j * nCols] -= workBuffer[i] * out[iIter + j * nCols];
+				}
+			}
+		}
 	}	 // namespace kernels
 
 	namespace detail
@@ -819,30 +853,53 @@ namespace la::routines::cuda
 
 	// Tridiagonal BLAS
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryBuffer<DomainT>& x,
-						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const TridiagonalMemoryTile<DomainT>& T, const MemoryBuffer<DomainT>& x, const MatrixOperation opA,
+						   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
 	{
+		static_assert(OnDevice<ProviderT>());
+
 		static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
 		if (opA == MatrixOperation::None)
-			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), lowerDiag.GetPointer(), diag.GetPointer(), upperDiag.GetPointer(), x.GetPointer(), x.size, alpha, beta);
+			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), T.lowerDiagonal.GetPointer(), T.diagonal.GetPointer(), T.upperDiagonal.GetPointer(), x.GetPointer(), x.size,
+																		   alpha, beta);
 		else
-			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, x.GetPointer(), x.size, alpha,
-																		   beta);
+			kernels::NaiveDot<<<traits.nBlocks, traits.nThreadsPerBlock>>>(y.GetPointer(), T.upperDiagonal.GetPointer() - 1, T.diagonal.GetPointer(), T.lowerDiagonal.GetPointer() + 1, x.GetPointer(),
+																		   x.size, alpha, beta);
 
 		return device::cuda::CheckForErrors();
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& lowerDiag, const MemoryBuffer<DomainT>& diag, const MemoryBuffer<DomainT>& upperDiag, const MemoryTile<DomainT>& C,
-								const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const TridiagonalMemoryTile<DomainT>& T, const MemoryTile<DomainT>& C, const MatrixOperation opA,
+								const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
 	{
+		static_assert(OnDevice<ProviderT>());
+
 		static constexpr dim3 blockDim(32, 32);
 		const dim3 gridDim((A.nRows + blockDim.x - 1) / blockDim.x, (A.nCols + blockDim.y - 1) / blockDim.y);
 
 		if (opA == MatrixOperation::None)
-			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), lowerDiag.GetPointer(), diag.GetPointer(), upperDiag.GetPointer(), C.GetPointer(), A.nRows, alpha, beta);
+			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), T.lowerDiagonal.GetPointer(), T.diagonal.GetPointer(), T.upperDiagonal.GetPointer(), C.GetPointer(), A.nRows, alpha, beta);
 		else
-			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), upperDiag.GetPointer() - 1, diag.GetPointer(), lowerDiag.GetPointer() + 1, C.GetPointer(), A.nRows, alpha, beta);
+			kernels::NaiveMultiply<<<gridDim, blockDim>>>(A.GetPointer(), T.upperDiagonal.GetPointer() - 1, T.diagonal.GetPointer(), T.lowerDiagonal.GetPointer() + 1, C.GetPointer(), A.nRows, alpha,
+														  beta);
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+									   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		static constexpr auto traits = device::cuda::DeviceTraits<DomainT> {};
+		if (opB == MatrixOperation::None)
+			kernels::NaiveThomasAlgorithm<<<traits.nBlocks, traits.nThreadsPerBlock>>>(out.GetPointer(), A.lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), A.upperDiagonal.GetPointer(),
+																					   rhs.GetPointer(), workBuffer.GetPointer(), out.nRows, out.nCols);
+		else
+			kernels::NaiveThomasAlgorithm<<<traits.nBlocks, traits.nThreadsPerBlock>>>(out.GetPointer(), A.upperDiagonal.GetPointer() - 1, A.diagonal.GetPointer(), A.lowerDiagonal.GetPointer() + 1,
+																					   rhs.GetPointer(), workBuffer.GetPointer(), out.nRows, out.nCols);
 
 		return device::cuda::CheckForErrors();
 	}
@@ -876,7 +933,9 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
-	REGISTER_TEMPLATE_5_X_2_FP_ONLY(, Dot, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_5_X_2_FP_ONLY(, Multiply, MemoryTile, const MemoryBuffer, const MemoryBuffer, const MemoryBuffer, const MemoryTile, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const TridiagonalMemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Multiply, MemoryTile, const TridiagonalMemoryTile, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_4_FP_ONLY(, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryTile, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+
 #endif
 }	 // namespace la::routines::cuda

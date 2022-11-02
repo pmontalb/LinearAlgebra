@@ -739,7 +739,7 @@ TYPED_TEST_P(MatrixTests, LuSolver)
 
 	la::Matrix<float, Provider> b(10, 3, 1.0);
 	const auto _b = b.Get();
-	solver.Solve(b);
+	solver.SolveInPlace(b);
 
 	// verify the matrix hasn't changed
 	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
@@ -765,7 +765,7 @@ TYPED_TEST_P(MatrixTests, QrSolver)
 
 	la::Matrix<float, Provider> b(10, 3, 1.0);
 	const auto _b = b.Get();
-	solver.Solve(b);
+	solver.SolveInPlace(b);
 
 	// verify the matrix hasn't changed
 	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());

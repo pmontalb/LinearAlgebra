@@ -486,33 +486,41 @@ namespace la::routines::device
 	// Tridiagonal BLAS
 	// y = alpha * T * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
-					const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
 					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
 		assert(y.pointer != 0);
-		assert(lowerDiag.pointer != 0);
-		assert(diag.pointer != 0);
-		assert(upperDiag.pointer != 0);
+		assert(T.lowerDiagonal.pointer != 0);
+		assert(T.diagonal.pointer != 0);
+		assert(T.upperDiagonal.pointer != 0);
 		assert(x.pointer != 0);
-		assert(diag.size == y.size);
-		assert(diag.size == x.size);
+		assert(T.diagonal.size == y.size);
+		assert(T.diagonal.size == x.size);
 
-		INVOKE_PROVIDER_FUNCTION(Dot, y, lowerDiag, diag, upperDiag, x, opA, alpha, beta);
+		INVOKE_PROVIDER_FUNCTION(Dot, y, T, x, opA, alpha, beta);
 	}
 
 	// A = alpha * B * C + beta * A
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& lowerDiag, const buffer::MemoryBuffer<ProviderT, DomainT>& diag,
-						 const buffer::MemoryBuffer<ProviderT, DomainT>& upperDiag, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
 						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
-		INVOKE_PROVIDER_FUNCTION(Multiply, A, lowerDiag, diag, upperDiag, C, opB, alpha, beta);
+		INVOKE_PROVIDER_FUNCTION(Multiply, A, T, C, opB, alpha, beta);
 	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+									   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(ThomasAlgorithm, out, A, rhs, workBuffer, opB);
+	}
+
 
 #undef INVOKE_PROVIDER_FUNCTION
 }	 // namespace la::routines::device

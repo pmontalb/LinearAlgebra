@@ -33,6 +33,7 @@ namespace la::detail
 
 		using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
 		using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
+		using TridiagonalMemoryTile = buffer::TridiagonalMemoryTile<ProviderT, DomainT>;
 
 		using Type = typename DomainTraits<DomainT>::Type;
 
@@ -366,22 +367,23 @@ namespace la::detail
 		}
 
 		// Tridiagonal BLAS
-		static void Dot(MemoryBuffer& out, const MemoryBuffer& lowerDiagonal, const MemoryBuffer& diagonal, const MemoryBuffer& upperDiagonal, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
+		static void Dot(MemoryBuffer& out, const TridiagonalMemoryTile& T, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
 						const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
-				la::routines::host::Dot(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+				la::routines::host::Dot(out, T, rhs, lhsOperation, alpha, beta);
 			else
-				la::routines::device::Dot(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+				la::routines::device::Dot(out, T, rhs, lhsOperation, alpha, beta);
 		}
-		static void Multiply(MemoryTile& out, const MemoryBuffer& lowerDiagonal, const MemoryBuffer& diagonal, const MemoryBuffer& upperDiagonal, const MemoryTile& rhs, const MatrixOperation lhsOperation, const Type alpha,
+		static void Multiply(MemoryTile& out, const TridiagonalMemoryTile& T, const MemoryTile& rhs, const MatrixOperation lhsOperation, const Type alpha,
 						const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
-				la::routines::host::Multiply(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+				la::routines::host::Multiply(out, T, rhs, lhsOperation, alpha, beta);
 			else
-				la::routines::device::Multiply(out, lowerDiagonal, diagonal, upperDiagonal, rhs, lhsOperation, alpha, beta);
+				la::routines::device::Multiply(out, T, rhs, lhsOperation, alpha, beta);
 		}
+
 	protected:
 		template<MathDomain T>
 		void Alloc(buffer::MemoryBuffer<ProviderT, T>& buffer) noexcept
