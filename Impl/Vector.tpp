@@ -1,4 +1,6 @@
 
+#include "Matrix.h"
+
 namespace la
 {
 	// constructors
@@ -39,6 +41,8 @@ namespace la
 		if (needAlloc)
 			this->Alloc(_buffer);
 		Base::CopyFrom(_buffer, rhs._buffer);
+
+		return *this;
 	}
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT>& Vector<T, ProviderT>::operator=(Vector&& rhs) noexcept
@@ -75,6 +79,12 @@ namespace la
 	std::vector<T> Vector<T, ProviderT>::Get() const noexcept
 	{
 		return Base::Get(_buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Vector<T, ProviderT>::AsMatrix() const noexcept
+	{
+		return Matrix<T, ProviderT>{ *this, 0, Size(), 1 };
 	}
 
 	// initializers
@@ -308,5 +318,11 @@ namespace la
 		Vector<T, ProviderT> ret(lhs);
 		ret %= rhs;
 		return ret;
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr Vector<T, ProviderT> ZerosLike(const Vector<T, ProviderT>& rhs) noexcept
+	{
+		return Vector<T, ProviderT>(rhs.Size(), T(0));
 	}
 }	 // namespace la

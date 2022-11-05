@@ -45,6 +45,8 @@ namespace la
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
 		rhs._buffer = {};
+
+		SetUp(Cols());
 		return *this;
 	}
 
@@ -66,6 +68,8 @@ namespace la
 		if (needAlloc)
 			this->Alloc(_buffer);
 		Base::CopyFrom(_buffer, rhs._buffer);
+
+		SetUp(Cols());
 
 		return *this;
 	}
@@ -112,9 +116,9 @@ namespace la
 		for (std::size_t i = 0; i < nCols; i++)
 		{
 			const std::size_t colShift = i * Rows() * _buffer.ElementarySize();
-			la::buffer::MemoryBuffer<ProviderT, Domain> colBuffer { _buffer.pointer + colShift, _buffer.nRows };
-			_columns.emplace_back(std::unique_ptr<Vector<T, ProviderT>>(new Vector<T, ProviderT>(colBuffer)));
+			_columns.emplace_back(la::buffer::MemoryBuffer<ProviderT, Domain>{ _buffer.pointer + colShift, _buffer.nRows });
 		}
+		assert(_columns.size() == nCols);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -131,12 +135,17 @@ namespace la
 	template<typename T, Provider ProviderT>
 	std::vector<T> Matrix<T, ProviderT>::Get(std::size_t column) const noexcept
 	{
-		return _columns[column]->Get();
+		return _columns[column].Get();
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) const noexcept
+	const Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) const noexcept
 	{
-		return *_columns[column];
+		return _columns[column];
+	}
+	template<typename T, Provider ProviderT>
+	Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) noexcept
+	{
+		return _columns[column];
 	}
 
 	// initializers
@@ -180,6 +189,18 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::Transpose() noexcept
+	{
+		Matrix<T, ProviderT> copy(Cols(), Rows());
+		la::Transpose(copy, *this);
+		CopyFrom(copy);
+		std::swap(_buffer.nRows, _buffer.nCols);
+		_buffer.leadingDimension = _buffer.nRows;
+
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
 	constexpr Vector<T, ProviderT> Matrix<T, ProviderT>::Flatten() const noexcept
 	{
 		Vector<T, ProviderT> ret(_buffer.size);
@@ -189,7 +210,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::SetColumn(const Vector<T, ProviderT>& columnVector, const std::size_t column) noexcept
 	{
-		_columns[column]->CopyFrom(columnVector);
+		_columns[column].CopyFrom(columnVector);
 	}
 
 	// Level-1 BLAS
@@ -707,4 +728,25 @@ namespace la
 		Matrix<T, ProviderT>::KroneckerProduct(out, lhs, rhs, alpha);
 	}
 
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT> ZerosLike(const Matrix<T, ProviderT>& rhs) noexcept
+	{
+		return Matrix<T, ProviderT>(rhs.Rows(), rhs.Cols(), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	constexpr void Transpose(Matrix<T, ProviderT>& AT, const Matrix<T, ProviderT>& A) noexcept
+	{
+		assert(AT.Rows() == A.Cols());
+		assert(AT.Cols() == A.Rows());
+		detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>::Transpose(AT.GetBuffer(), A.GetBuffer());
+	}
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT> Transpose(const Matrix<T, ProviderT>& A) noexcept
+	{
+		Matrix<T, ProviderT> ret(A.Cols(), A.Rows());
+		Transpose(ret, A);
+
+		return ret;
+	}
 }	 // namespace la

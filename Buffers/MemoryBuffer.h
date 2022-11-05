@@ -37,7 +37,7 @@ namespace la::buffer
 	{
 		std::uintptr_t pointer = 0x0;
 		std::size_t size = 0;
-
+		
 		[[nodiscard]] std::size_t ElementarySize() const noexcept { return ::la::buffer::ElementarySize<DomainT>(); }
 		[[nodiscard]] std::size_t TotalSize() const noexcept { return size * ElementarySize(); }
 

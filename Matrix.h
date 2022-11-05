@@ -49,7 +49,8 @@ namespace la
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
-		[[nodiscard]] Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
+		[[nodiscard]] const Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT>& Column(std::size_t column) noexcept;
 
 
 		// flat access
@@ -108,6 +109,7 @@ namespace la
 		constexpr Matrix& Reciprocal() noexcept;
 		constexpr Matrix& LinSpace(const T x0, const T x1) noexcept;
 		constexpr Matrix& MakeIdentity() noexcept;
+		constexpr Matrix& Transpose() noexcept;
 
 		// utilities
 		[[nodiscard]] constexpr Vector<T, ProviderT> Flatten() const noexcept;
@@ -115,6 +117,7 @@ namespace la
 		[[nodiscard]] constexpr auto Rows() const noexcept { return _buffer.nRows; }
 		[[nodiscard]] constexpr auto Cols() const noexcept { return _buffer.nCols; }
 		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Empty() const noexcept { return Size() == 0; }
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
@@ -210,7 +213,7 @@ namespace la
 
 	private:
 		la::buffer::MemoryTile<ProviderT, Domain> _buffer {};
-		std::vector<std::unique_ptr<Vector<T, ProviderT>>> _columns {};
+		std::vector<Vector<T, ProviderT>> _columns {};
 	};
 
 	// static API
@@ -243,7 +246,13 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr Matrix<T, ProviderT> ZerosLike(const Matrix<T, ProviderT>& rhs) noexcept;
 
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr Matrix<T, ProviderT> Transpose(const Matrix<T, ProviderT>& A) noexcept;
+	template<typename T, Provider ProviderT>
+	constexpr void Transpose(Matrix<T, ProviderT>& AT, const Matrix<T, ProviderT>& A) noexcept;
 }	 // namespace la
 
 

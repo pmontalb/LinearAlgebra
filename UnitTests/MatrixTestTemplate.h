@@ -725,6 +725,37 @@ TYPED_TEST_P(MatrixTests, TransposeMultiply)
 	}
 }
 
+TYPED_TEST_P(MatrixTests, Transpose)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A(3, 4);
+	A.LinSpace(0.f, 1.f);
+	const auto a = A.Get();
+
+	la::Matrix<float, Provider> AT = la::Transpose(A);
+	ASSERT_EQ(AT.Cols(), A.Rows());
+	ASSERT_EQ(AT.Rows(), A.Cols());
+	ASSERT_EQ(AT.GetBuffer().leadingDimension, AT.Rows());
+	ASSERT_EQ(A.GetBuffer().leadingDimension, A.Rows());
+	const auto at = AT.Get();
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+		for (std::size_t j = 0; j < A.Cols(); ++j)
+			ASSERT_FLOAT_EQ(a[i + j * A.Rows()], at[j + i * AT.Rows()]);
+
+	la::Matrix<float, Provider> A2 = la::ZerosLike(A);
+	ASSERT_FLOAT_EQ(A2.AbsoluteMaximum(), 0.0);
+	la::Transpose(A2, AT);
+	ASSERT_EQ(A2.Cols(), A.Cols());
+	ASSERT_EQ(A2.Rows(), A.Rows());
+	ASSERT_EQ(A2.GetBuffer().leadingDimension, A2.Rows());
+	ASSERT_EQ(A.GetBuffer().leadingDimension, A.Rows());
+	const auto a2 = A2.Get();
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+		for (std::size_t j = 0; j < A.Cols(); ++j)
+			ASSERT_FLOAT_EQ(a[i + j * A.Rows()], a2[i + j * A.Rows()]);
+}
+
+// solvers
 TYPED_TEST_P(MatrixTests, LuSolver)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
@@ -806,6 +837,7 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Add,
 							SubMultiply,
 							TransposeMultiply,
+                            Transpose,
 							LuSolver,
 							QrSolver
 );

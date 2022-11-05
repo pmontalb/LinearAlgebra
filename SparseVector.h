@@ -48,6 +48,7 @@ namespace la
 
 		// Utilities
 		[[nodiscard]] constexpr auto Size() const noexcept { return _denseSize; }
+		[[nodiscard]] constexpr auto Empty() const noexcept { return Size() == 0; }
 		[[nodiscard]] constexpr auto NonZeroes() const noexcept { return _buffer.size; }
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }

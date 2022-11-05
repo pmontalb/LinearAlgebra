@@ -6,6 +6,7 @@
 #include "Buffers/MemoryTile.h"
 #include "Buffers/SparseMemoryBuffer.h"
 #include "Buffers/SparseMemoryTile.h"
+#include "Buffers/TridiagonalMemoryBuffer.h"
 #include "Buffers/TridiagonalMemoryTile.h"
 
 #include "Enums/MatrixOperation.h"
@@ -30,6 +31,9 @@ namespace la::routines::cuda
 
 	template<MathDomain DomainT>
 	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
+
+	template<MathDomain DomainT>
+	using TridiagonalMemoryBuffer = buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>;
 
 	template<MathDomain DomainT>
 	using TridiagonalMemoryTile = buffer::TridiagonalMemoryTile<ProviderT, DomainT>;
@@ -114,14 +118,26 @@ namespace la::routines::cuda
 
 	// Tridiagonal BLAS
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const TridiagonalMemoryTile<DomainT>& T, const MemoryBuffer<DomainT>& x,
-						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const TridiagonalMemoryBuffer<DomainT>& T, const MemoryBuffer<DomainT>& x, const MatrixOperation opA,
+						   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const TridiagonalMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C,
-						   const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const TridiagonalMemoryBuffer<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opA,
+								const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta);
 	template<MathDomain DomainT>
-	[[nodiscard]] bool ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+	[[nodiscard]] bool ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const TridiagonalMemoryBuffer<DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
 									   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept;
+	template<MathDomain DomainT>
+	[[nodiscard]] bool LuSolve(buffer::MemoryTile<ProviderT, DomainT>& out, const TridiagonalMemoryBuffer<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+							   const MatrixOperation opB) noexcept;
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Transpose(MemoryTile<DomainT>&, const MemoryTile<DomainT>&) noexcept;
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool StridedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, TridiagonalMemoryTile<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+											  const MatrixOperation opB) noexcept;
+	template<MathDomain DomainT>
+	[[nodiscard]] bool InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, TridiagonalMemoryTile<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+											  const MatrixOperation opB) noexcept;
 
 	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer, );
@@ -150,10 +166,13 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const TridiagonalMemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Multiply, MemoryTile, const TridiagonalMemoryTile, const MemoryTile, const MatrixOperation);
-	REGISTER_TEMPLATE_4_FP_ONLY(extern, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryTile, const MemoryTile,
-								MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const TridiagonalMemoryBuffer, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Multiply, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_4_FP_ONLY(extern, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(extern, LuSolve, MemoryTile, const TridiagonalMemoryBuffer, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_2_FP_ONLY(extern, Transpose, MemoryTile, const MemoryTile,);
+	REGISTER_TEMPLATE_3_FP_ONLY(extern, StridedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(extern, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 }	 // namespace la::routines::cuda
 
 #else
@@ -358,16 +377,16 @@ namespace la::routines::cuda
 
 	// Tridiagonal BLAS
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>&,const buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, const MemoryBuffer<DomainT>&,
-						   const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>&, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation,
+						   const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
 	{
 		assert(false);
 		return false;
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Multiply(MemoryTile<DomainT>&, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, const MemoryTile<DomainT>&,
-								const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>&, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation,
+								const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type)
 	{
 		assert(false);
 		return false;
@@ -381,6 +400,35 @@ namespace la::routines::cuda
 		return false;
 	}
 
+	template<MathDomain DomainT>
+	[[nodiscard]] bool LuSolve(buffer::MemoryTile<ProviderT, DomainT>&, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, const buffer::MemoryTile<ProviderT, DomainT>&,
+							   buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation) noexcept
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Transpose(MemoryTile<DomainT>&, const MemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool StridedThomasAlgorithm(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
+											  const MatrixOperation) noexcept
+	{
+		assert(false);
+		return false;
+	}
+	template<MathDomain DomainT>
+	[[nodiscard]] bool InterleavedThomasAlgorithm(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
+											  const MatrixOperation) noexcept
+	{
+		assert(false);
+		return false;
+	}
 }	 // namespace la::routines::cuda
 
 #endif

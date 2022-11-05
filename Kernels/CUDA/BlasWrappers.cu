@@ -15,21 +15,6 @@
 
 namespace la::routines::cuda
 {
-	template<MathDomain DomainT>
-	using MemoryBuffer = buffer::MemoryBuffer<Provider::cuBlas, DomainT>;
-
-	template<MathDomain DomainT>
-	using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
-
-	template<MathDomain DomainT>
-	using MemoryCube = buffer::MemoryCube<ProviderT, DomainT>;
-
-	template<MathDomain DomainT>
-	using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
-
-	template<MathDomain DomainT>
-	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
-
 	static constexpr std::array<cublasOperation_t, 2> cublasOperation = { { CUBLAS_OP_N, CUBLAS_OP_T } };
 
 	namespace kernels
@@ -110,7 +95,7 @@ namespace la::routines::cuda
 		// each thread does one column
 		template<typename T>
 		__global__ void NaiveThomasAlgorithm(T* __restrict__ out, const T* __restrict__ lowerDiag_, const T* __restrict__ diag_, const T* __restrict__ upperDiag_, const T* __restrict__ rhs,
-								  T* __restrict__ workBuffer, const std::size_t nRows, const std::size_t nCols)
+											 T* __restrict__ workBuffer, const std::size_t nRows, const std::size_t nCols)
 		{
 			const auto tidX = blockIdx.x * blockDim.x + threadIdx.x;
 			const auto stepX = gridDim.x * blockDim.x;
@@ -140,6 +125,7 @@ namespace la::routines::cuda
 				}
 			}
 		}
+
 	}	 // namespace kernels
 
 	namespace detail
@@ -853,7 +839,7 @@ namespace la::routines::cuda
 
 	// Tridiagonal BLAS
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const TridiagonalMemoryTile<DomainT>& T, const MemoryBuffer<DomainT>& x, const MatrixOperation opA,
+	[[nodiscard]] bool Dot(MemoryBuffer<DomainT>& y, const TridiagonalMemoryBuffer<DomainT>& T, const MemoryBuffer<DomainT>& x, const MatrixOperation opA,
 						   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
 	{
 		static_assert(OnDevice<ProviderT>());
@@ -870,7 +856,7 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const TridiagonalMemoryTile<DomainT>& T, const MemoryTile<DomainT>& C, const MatrixOperation opA,
+	[[nodiscard]] bool Multiply(MemoryTile<DomainT>& A, const TridiagonalMemoryBuffer<DomainT>& T, const MemoryTile<DomainT>& C, const MatrixOperation opA,
 								const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta)
 	{
 		static_assert(OnDevice<ProviderT>());
@@ -888,7 +874,7 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+	[[nodiscard]] bool ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
 									   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
@@ -904,6 +890,177 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
+	template<MathDomain DomainT>
+	[[nodiscard]] bool LuSolve(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+							   const MatrixOperation opA) noexcept
+	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		const auto& lowerDiagonal = opA == MatrixOperation::None ? A.lowerDiagonal : A.upperDiagonal;
+		const auto& upperDiagonal = opA == MatrixOperation::None ? A.upperDiagonal : A.lowerDiagonal;
+
+		if (workBuffer.size == 0)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+			{
+				if (cusparseSgtsv2_nopivot_bufferSizeExt(cuSparseHandle, out.nRows, out.nCols, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(),
+														 out.leadingDimension, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else if constexpr (DomainT == MathDomain::Double)
+			{
+				if (cusparseDgtsv2_nopivot_bufferSizeExt(cuSparseHandle, out.nRows, out.nCols, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(),
+														 out.leadingDimension, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else
+				StaticAssertFail<DomainT>();
+
+			if (!Alloc(workBuffer))
+				return false;
+		}
+
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusparseSgtsv2_nopivot(cuSparseHandle, out.nRows, out.nCols, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.leadingDimension,
+									   workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusparseDgtsv2_nopivot(cuSparseHandle, out.nRows, out.nCols, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.leadingDimension,
+									   workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool Transpose(MemoryTile<DomainT>& out, const MemoryTile<DomainT>& in) noexcept
+	{
+		static constexpr auto zero = typename DomainTraits<DomainT>::Type(0);
+		static constexpr auto one = typename DomainTraits<DomainT>::Type(1);
+
+		assert(in.pointer != out.pointer);
+		const auto& handle = detail::CublasHandle();
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			cublasSgeam(handle, cublasOperation_t::CUBLAS_OP_T, cublasOperation_t::CUBLAS_OP_N, in.nCols, in.nRows, &one, in.GetPointer(), in.nRows, &zero, out.GetPointer(), in.nCols,
+						out.GetPointer(), in.nCols);
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			cublasDgeam(handle, cublasOperation_t::CUBLAS_OP_T, cublasOperation_t::CUBLAS_OP_N, in.nCols, in.nRows, &one, in.GetPointer(), in.nRows, &zero, out.GetPointer(), in.nCols,
+						out.GetPointer(), in.nCols);
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool StridedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+											  const MatrixOperation opA) noexcept
+	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		auto& lowerDiagonal = opA == MatrixOperation::None ? A.lowerDiagonal : A.upperDiagonal;
+		auto& upperDiagonal = opA == MatrixOperation::None ? A.upperDiagonal : A.lowerDiagonal;
+
+		// https://docs.nvidia.com/cuda/cusparse/index.html#gtsv2stridedbatch
+		if (workBuffer.size == 0)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+			{
+				if (cusparseSgtsv2StridedBatch_bufferSizeExt(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+															 out.leadingDimension, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else if constexpr (DomainT == MathDomain::Double)
+			{
+				if (cusparseDgtsv2StridedBatch_bufferSizeExt(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+															 out.leadingDimension, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else
+				StaticAssertFail<DomainT>();
+
+			if (!Alloc(workBuffer))
+				return false;
+		}
+
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusparseSgtsv2StridedBatch(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+										   out.leadingDimension, workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusparseDgtsv2StridedBatch(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols, out.leadingDimension,
+										   workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A,
+												  buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opA) noexcept
+	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		auto& lowerDiagonal = opA == MatrixOperation::None ? A.lowerDiagonal : A.upperDiagonal;
+		auto& upperDiagonal = opA == MatrixOperation::None ? A.upperDiagonal : A.lowerDiagonal;
+
+		// https://docs.nvidia.com/cuda/cusparse/index.html#gtsvInterleavedBatch
+		static constexpr auto solverAlgorithm = 0;	  // cuThomas
+
+		if (workBuffer.size == 0)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+			{
+				if (cusparseSgtsvInterleavedBatch_bufferSizeExt(cuSparseHandle, solverAlgorithm, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(),
+																out.GetPointer(), out.nCols, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else if constexpr (DomainT == MathDomain::Double)
+			{
+				if (cusparseDgtsvInterleavedBatch_bufferSizeExt(cuSparseHandle, solverAlgorithm, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(),
+																out.GetPointer(), out.nCols, &workBuffer.size) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+					return false;
+			}
+			else
+				StaticAssertFail<DomainT>();
+
+			if (!Alloc(workBuffer))
+				return false;
+		}
+
+		if constexpr (DomainT == MathDomain::Float)
+		{
+			if (cusparseSgtsvInterleavedBatch(cuSparseHandle, solverAlgorithm, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+											  workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else if constexpr (DomainT == MathDomain::Double)
+		{
+			if (cusparseDgtsvInterleavedBatch(cuSparseHandle, solverAlgorithm, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+											  workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+		}
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
 
 #ifdef __CUDACC__
 	REGISTER_TEMPLATE_3_1(, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
@@ -933,9 +1090,13 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const TridiagonalMemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Multiply, MemoryTile, const TridiagonalMemoryTile, const MemoryTile, const MatrixOperation);
-	REGISTER_TEMPLATE_4_FP_ONLY(, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryTile, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const TridiagonalMemoryBuffer, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Multiply, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_4_FP_ONLY(, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(, LuSolve, MemoryTile, const TridiagonalMemoryBuffer, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_2_FP_ONLY(, Transpose, MemoryTile, const MemoryTile);
+	REGISTER_TEMPLATE_3_FP_ONLY(, StridedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 
 #endif
 }	 // namespace la::routines::cuda

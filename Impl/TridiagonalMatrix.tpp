@@ -53,7 +53,13 @@ namespace la
 	template<typename T, Provider ProviderT>
 	TridiagonalMatrix<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::operator=(const TridiagonalMatrix& rhs) noexcept
 	{
+		_lowerDiagonal = rhs._lowerDiagonal;
+		_diagonal = rhs._diagonal;
+		_upperDiagonal = rhs._upperDiagonal;
+
 		SyncBuffers();
+
+		return *this;
 	}
 
 	template<typename T, Provider ProviderT>
@@ -135,6 +141,22 @@ namespace la
 		triples.emplace_back(Rows() - 1, Rows() - 2, lowerDiag.back());
 		triples.emplace_back(Rows() - 1 , Rows() - 1, diag.back());
 		return SparseMatrix<T, ProviderT>{ triples, Rows(), Cols() };
+	}
+
+	template<typename T, Provider ProviderT>
+	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetLowerDiagonal() const noexcept
+	{
+		return _lowerDiagonal;
+	}
+	template<typename T, Provider ProviderT>
+	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetDiagonal() const noexcept
+	{
+		return _diagonal;
+	}
+	template<typename T, Provider ProviderT>
+	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetUpperDiagonal() const noexcept
+	{
+		return _upperDiagonal;
 	}
 
 	template<typename T, Provider ProviderT>

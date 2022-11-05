@@ -23,6 +23,19 @@
 
 #include "LeakChecker.h"
 
+namespace la
+{
+#if defined(LA_USE_MKL)
+	static constexpr auto defaultProvider = la::Provider::Mkl;
+#elif defined(LA_USE_OPEN_BLAS)
+	static constexpr auto defaultProvider = la::Provider::OpenBlas;
+#elif defined(LA_USE_CUDA)
+	static constexpr auto defaultProvider = la::Provider::cuBlas;
+#else
+	#error "Didn't choose any provider"
+#endif
+}	 // namespace la
+
 namespace la::detail
 {
 	template<Provider ProviderT, MathDomain DomainT>
@@ -33,7 +46,7 @@ namespace la::detail
 
 		using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
 		using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
-		using TridiagonalMemoryTile = buffer::TridiagonalMemoryTile<ProviderT, DomainT>;
+		using TridiagonalMemoryTile = buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>;
 
 		using Type = typename DomainTraits<DomainT>::Type;
 
@@ -102,7 +115,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Reciprocal(buffer);
 			else
-			la::routines::device::Reciprocal(buffer);
+				la::routines::device::Reciprocal(buffer);
 		}
 		static constexpr void LinSpace(MemoryBuffer& buffer, const Type x0, const Type x1) noexcept
 		{
@@ -196,8 +209,7 @@ namespace la::detail
 			else
 				la::routines::device::Eye(res);
 		}
-		static void AddEqual(MemoryTile& lhs, const MemoryTile& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
-							 const Type alpha, const Type beta) noexcept
+		static void AddEqual(MemoryTile& lhs, const MemoryTile& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
@@ -205,8 +217,7 @@ namespace la::detail
 				la::routines::device::AddEqualMatrix(lhs, rhs, lhsOperation, rhsOperation, alpha, beta);
 		}
 
-		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
-						const Type beta) noexcept
+		static void Dot(MemoryBuffer& out, const MemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
@@ -238,8 +249,8 @@ namespace la::detail
 				la::routines::device::ScaleColumns(z, alpha);
 		}
 
-		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nColsC,
-								const MatrixOperation opB, const MatrixOperation opC, const Type alpha, const Type beta)
+		static void SubMultiply(MemoryTile& A, const MemoryTile& B, const MemoryTile& C, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nColsC, const MatrixOperation opB,
+								const MatrixOperation opC, const Type alpha, const Type beta)
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
@@ -350,8 +361,7 @@ namespace la::detail
 			else
 				la::routines::device::FreeCsrHandle(A);
 		}
-		static void Dot(MemoryBuffer& out, const SparseMemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
-						const Type beta) noexcept
+		static void Dot(MemoryBuffer& out, const SparseMemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
@@ -367,21 +377,26 @@ namespace la::detail
 		}
 
 		// Tridiagonal BLAS
-		static void Dot(MemoryBuffer& out, const TridiagonalMemoryTile& T, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha,
-						const Type beta) noexcept
+		static void Dot(MemoryBuffer& out, const TridiagonalMemoryTile& T, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Dot(out, T, rhs, lhsOperation, alpha, beta);
 			else
 				la::routines::device::Dot(out, T, rhs, lhsOperation, alpha, beta);
 		}
-		static void Multiply(MemoryTile& out, const TridiagonalMemoryTile& T, const MemoryTile& rhs, const MatrixOperation lhsOperation, const Type alpha,
-						const Type beta) noexcept
+		static void Multiply(MemoryTile& out, const TridiagonalMemoryTile& T, const MemoryTile& rhs, const MatrixOperation lhsOperation, const Type alpha, const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::Multiply(out, T, rhs, lhsOperation, alpha, beta);
 			else
 				la::routines::device::Multiply(out, T, rhs, lhsOperation, alpha, beta);
+		}
+		static void Transpose(MemoryTile& out, const MemoryTile& in) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::Transpose(out, in);
+			else
+				la::routines::device::Transpose(out, in);
 		}
 
 	protected:

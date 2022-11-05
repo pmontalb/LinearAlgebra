@@ -4,7 +4,7 @@
 #include "Buffers/MemoryBuffer.h"
 #include "Buffers/MemoryCube.h"
 #include "Buffers/MemoryTile.h"
-#include "Buffers/TridiagonalMemoryTile.h"
+#include "Buffers/TridiagonalMemoryBuffer.h"
 
 #include "Routines/Vendors/AtlasWrappers.h"
 #include "Routines/Vendors/BlasLapackWrappers.h"
@@ -593,8 +593,8 @@ namespace la::routines::host
 	// Tridiagonal BLAS
 	// y = alpha * T * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
-					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x,
+					const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -615,13 +615,14 @@ namespace la::routines::host
 		{
 			y.GetPointer()[i] = alpha * (lowerDiag_[i] * x.GetPointer()[i - 1] + T.diagonal.GetPointer()[i] * x.GetPointer()[i] + upperDiag_[i] * x.GetPointer()[i + 1]) + beta * y.GetPointer()[i];
 		}
-		y.GetPointer()[x.size - 1] = alpha * (lowerDiag_[x.size - 1] * x.GetPointer()[x.size - 2] + T.diagonal.GetPointer()[x.size - 1] * x.GetPointer()[x.size - 1]) + beta * y.GetPointer()[x.size - 1];
+		y.GetPointer()[x.size - 1] =
+			alpha * (lowerDiag_[x.size - 1] * x.GetPointer()[x.size - 2] + T.diagonal.GetPointer()[x.size - 1] * x.GetPointer()[x.size - 1]) + beta * y.GetPointer()[x.size - 1];
 	}
 
 	// A = alpha * B * C + beta * A
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
-						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
+						 const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
 
@@ -635,7 +636,7 @@ namespace la::routines::host
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+	inline void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
 								buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
@@ -668,6 +669,22 @@ namespace la::routines::host
 				out.GetPointer()[i + j * out.nCols] -= workBuffer.GetPointer()[i] * out.GetPointer()[iIter + j * out.nCols];
 			}
 		}
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void Transpose(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::MemoryTile<ProviderT, DomainT>& in) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+		// in-place transposition is a very hard task, even MKL with imatcopy has very poor performance
+		assert(out.pointer != in.pointer);
+
+		if constexpr (ProviderT == la::Provider::Mkl)
+			return routines::mkl::Transpose(out, in);
+
+		// naive transpose
+		for (std::size_t i = 0; i < in.nRows; ++i)
+			for (std::size_t j = 0; j < in.nCols; ++j)
+				out.GetPointer()[j + i * in.nCols] = in.GetPointer()[i + j * in.nRows];
 	}
 
 #undef INVOKE_PROVIDER_FUNCTION

@@ -46,9 +46,12 @@ namespace la
 		Vector& operator=(const Vector& rhs) noexcept;
 		Vector& operator=(Vector&& rhs) noexcept;
 		Vector(const std::vector<T>& rhs) noexcept;
+		Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept;
 		~Vector() noexcept;
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> AsMatrix() const noexcept;
 
 		[[nodiscard]] T operator[](const std::size_t i) const noexcept
 		{
@@ -104,6 +107,7 @@ namespace la
 
 		// Utilities
 		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Empty() const noexcept { return Size() == 0; }
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
@@ -127,9 +131,6 @@ namespace la
 		[[nodiscard]] Vector operator*(const T& rhs) const noexcept;
 		Vector& operator*=(const T& rhs) noexcept;
 
-	protected:
-		Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept;
-
 	private:
 		la::buffer::MemoryBuffer<ProviderT, Domain> _buffer = { 0x0, 0 };
 	};
@@ -149,6 +150,8 @@ namespace la
 	[[nodiscard]] Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr Vector<T, ProviderT> ZerosLike(Vector<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/Vector.tpp"

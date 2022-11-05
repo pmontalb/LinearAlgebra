@@ -24,7 +24,7 @@ namespace la
 		}
 
 	private:
-		buffer::TridiagonalMemoryTile<ProviderT, DomainTypeTraits<T>::Domain> _buffer{};
+		buffer::TridiagonalMemoryBuffer<ProviderT, DomainTypeTraits<T>::Domain> _buffer{};
 		Vector<T, ProviderT> _workBuffer{};
 	};
 }	 // namespace la

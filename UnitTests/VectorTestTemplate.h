@@ -90,7 +90,7 @@ TYPED_TEST_P(VectorTests, RandomUniform)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	
-	auto v = la::RandomUniform<float, Provider>(10, 1234);
+	auto v = la::RandomUniform<float, Provider>(10ul, 1234u);
 
 	auto _v = v.Get();
 	for (const auto& iter : _v)
@@ -101,7 +101,7 @@ TYPED_TEST_P(VectorTests, RandomGaussian)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	
-	auto v = la::RandomGaussian<float, Provider>(10, 1234);
+	auto v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 	std::cout << v << std::endl;
 }
 
@@ -109,7 +109,7 @@ TYPED_TEST_P(VectorTests, RandomShuffle)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	
-	la::Vector<float, Provider> v = la::RandomGaussian<float, Provider>(10, 1234);
+	la::Vector<float, Provider> v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
 	auto _v1 = v.Get();
 
@@ -138,8 +138,8 @@ TYPED_TEST_P(VectorTests, RandomShufflePair)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	
-	auto u = la::RandomGaussian<float, Provider>(10, 1234);
-	auto v = la::RandomGaussian<float, Provider>(10, 1234);
+	auto u = la::RandomGaussian<float, Provider>(10ul, 1234u);
+	auto v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
 	auto _u1 = v.Get();
 	auto _v1 = v.Get();
@@ -198,7 +198,7 @@ TYPED_TEST_P(VectorTests, EuclideanNorm)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	
-	auto u = la::RandomGaussian<float, Provider>(10, 1234);
+	auto u = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
 	auto _u = u.Get();
 
@@ -217,7 +217,7 @@ TYPED_TEST_P(VectorTests, Add)
 
 	auto _v1 = v1.Get();
 
-	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Size(), 1234);
+	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Size(), 1234u);
 
 	auto _v2 = v2.Get();
 
@@ -302,7 +302,7 @@ TYPED_TEST_P(VectorTests, ElementWiseProduct)
 	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
 	auto _v1 = v1.Get();
 
-	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Size(), 1234);
+	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Size(), 1234u);
 	auto _v2 = v2.Get();
 
 	auto v3 = v1 % v2;

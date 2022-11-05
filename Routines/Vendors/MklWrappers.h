@@ -38,6 +38,9 @@ namespace la::routines::mkl
 	template<MathDomain DomainT>
 	using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
 
+	template<MathDomain DomainT>
+	using TridiagonalMemoryTile = buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>;
+
 	static constexpr CBLAS_LAYOUT columnMajorLayout = CBLAS_LAYOUT::CblasColMajor;
 	static constexpr std::array<CBLAS_TRANSPOSE, 2> operationsEnum = { CBLAS_TRANSPOSE::CblasNoTrans, CBLAS_TRANSPOSE::CblasTrans };
 	static constexpr std::array<char, 2> mklOperation = { { 'N', 'T' } };
@@ -438,10 +441,10 @@ namespace la::routines::mkl
 		[[maybe_unused]] sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
 			err = mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
-									A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
+										  A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
 			err = mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(A.nRows), static_cast<int>(A.nCols), A.GetNonZeroRowsPointer(),
-									A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
+										  A.GetNonZeroRowsPointer() + 1, A.GetNonZeroColumnIndicesPointer(), A.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
 
@@ -480,18 +483,18 @@ namespace la::routines::mkl
 		[[maybe_unused]] sparse_status_t err;
 		if constexpr (DomainT == MathDomain::Float)
 			err = mkl_sparse_s_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
-							y.GetPointer());
+								  y.GetPointer());
 		else if constexpr (DomainT == MathDomain::Double)
 			err = mkl_sparse_d_mv(mklSparseOperations[static_cast<std::size_t>(opA)], alpha, reinterpret_cast<sparse_matrix_t>(A.thirdPartyHandle), sparseMatrixDescriptor, x.GetPointer(), beta,
-							y.GetPointer());
+								  y.GetPointer());
 		else
 			StaticAssertFail<DomainT>();
 		assert(err == sparse_status_t::SPARSE_STATUS_SUCCESS);
 	}
 
 	template<MathDomain DomainT>
-	inline void SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB,
-							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+							   const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		assert(B.thirdPartyHandle != 0x0);
 
@@ -508,7 +511,7 @@ namespace la::routines::mkl
 	}
 
 	// Pardiso
-	inline void PardisoTearDown(void *handle[64], MemoryBuffer<MathDomain::Int>& permutation, const int solverType, const int nRows, std::array<int, 64>& params)
+	inline void PardisoTearDown(void* handle[64], MemoryBuffer<MathDomain::Int>& permutation, const int solverType, const int nRows, std::array<int, 64>& params)
 	{
 		static constexpr auto maxfct = 1;
 		static constexpr auto mnum = 1;
@@ -520,7 +523,7 @@ namespace la::routines::mkl
 	}
 
 	template<MathDomain DomainT>
-	inline bool PardisoLuFactorization(void *handle[64], SparseMemoryTile<DomainT>& A,  MemoryBuffer<MathDomain::Int>& permutation, std::array<int, 64>& params) noexcept
+	inline bool PardisoLuFactorization(void* handle[64], SparseMemoryTile<DomainT>& A, MemoryBuffer<MathDomain::Int>& permutation, std::array<int, 64>& params) noexcept
 	{
 		static constexpr auto maxfct = 1;
 		static constexpr auto mnum = 1;
@@ -531,11 +534,13 @@ namespace la::routines::mkl
 		const auto n = static_cast<int>(A.nRows);
 
 		int err;
-		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl, nullptr, nullptr, &err);
+		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl,
+				nullptr, nullptr, &err);
 		return err == 0;
 	}
 	template<MathDomain DomainT>
-	inline bool PardisoLuSolve(void *handle[64], const SparseMemoryTile<DomainT>& A, MemoryTile<DomainT>& rhs, MemoryTile<DomainT>& solution, MemoryBuffer<MathDomain::Int>& permutation, std::array<int, 64>& params) noexcept
+	inline bool PardisoLuSolve(void* handle[64], const SparseMemoryTile<DomainT>& A, MemoryTile<DomainT>& rhs, MemoryTile<DomainT>& solution, MemoryBuffer<MathDomain::Int>& permutation,
+							   std::array<int, 64>& params) noexcept
 	{
 		static constexpr auto maxfct = 1;
 		static constexpr auto mnum = 1;
@@ -546,8 +551,73 @@ namespace la::routines::mkl
 		const auto nRhs = static_cast<int>(rhs.nCols);
 
 		int err;
-		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl, rhs.GetPointer(), solution.GetPointer(), &err);
+		pardiso(handle, &maxfct, &mnum, &type, &phase, &n, A.GetPointer(), A.GetNonZeroRowsPointer(), A.GetNonZeroColumnIndicesPointer(), permutation.GetPointer(), &nRhs, params.data(), &msglvl,
+				rhs.GetPointer(), solution.GetPointer(), &err);
 		return err == 0;
+	}
+
+	// Tridiagonal solve
+	template<MathDomain DomainT>
+	inline bool LuFactorization(TridiagonalMemoryTile<DomainT>& A, MemoryBuffer<DomainT>& secondUpperDiagonal, MemoryBuffer<MathDomain::Int>& pivot) noexcept
+	{
+		int info = 0;
+
+		const auto nra = static_cast<int>(A.diagonal.size);
+
+		if constexpr (DomainT == MathDomain::Float)
+			info = LAPACKE_sgttrf(nra, A.lowerDiagonal.GetPointer() + 1, A.diagonal.GetPointer(), A.upperDiagonal.GetPointer(), secondUpperDiagonal.GetPointer(), pivot.GetPointer());
+		else if constexpr (DomainT == MathDomain::Double)
+			info = LAPACKE_dgttrf(nra, A.lowerDiagonal.GetPointer() + 1, A.diagonal.GetPointer(), A.upperDiagonal.GetPointer(), secondUpperDiagonal.GetPointer(), pivot.GetPointer());
+		else
+			StaticAssertFail<DomainT>();
+
+		return info == 0;
+	}
+	template<MathDomain DomainT>
+	inline bool LuSolve(const TridiagonalMemoryTile<DomainT>& lu, MemoryBuffer<DomainT>& secondUpperDiagonal, MemoryTile<DomainT>& rhs, MemoryBuffer<MathDomain::Int>& pivot,
+						MatrixOperation opA) noexcept
+	{
+		int info = 0;
+
+		const auto nra = static_cast<int>(lu.diagonal.size);
+		const auto ncb = static_cast<int>(rhs.nCols);
+		const auto ldb = static_cast<int>(rhs.leadingDimension);
+
+		if constexpr (DomainT == MathDomain::Float)
+			info = LAPACKE_sgttrs(LAPACK_COL_MAJOR, mklOperation[static_cast<unsigned>(opA)], nra, ncb, lu.lowerDiagonal.GetPointer() + 1, lu.diagonal.GetPointer(), lu.upperDiagonal.GetPointer(),
+								  secondUpperDiagonal.GetPointer(), pivot.GetPointer(), rhs.GetPointer(), ldb);
+		else if constexpr (DomainT == MathDomain::Double)
+			info = LAPACKE_dgttrs(LAPACK_COL_MAJOR, mklOperation[static_cast<unsigned>(opA)], nra, ncb, lu.lowerDiagonal.GetPointer() + 1, lu.diagonal.GetPointer(), lu.upperDiagonal.GetPointer(),
+								  secondUpperDiagonal.GetPointer(), pivot.GetPointer(), rhs.GetPointer(), ldb);
+		else
+			StaticAssertFail<DomainT>();
+
+		return info == 0;
+	}
+
+	template<MathDomain DomainT>
+	inline void Transpose(MemoryTile<DomainT>& out, const MemoryTile<DomainT>& in) noexcept
+	{
+		constexpr auto one = typename DomainTraits<DomainT>::Type(1);
+
+		if (out.pointer == in.pointer)
+		{
+			if constexpr (DomainT == MathDomain::Float)
+				mkl_simatcopy('C', 'T', in.nRows, in.nCols, one, out.GetPointer(), in.leadingDimension, in.nCols);
+			else if constexpr (DomainT == MathDomain::Double)
+				mkl_dimatcopy('C', 'T', in.nRows, in.nCols, one, out.GetPointer(), in.leadingDimension, in.nCols);
+			else
+				StaticAssertFail<DomainT>();
+		}
+		else
+		{
+			if constexpr (DomainT == MathDomain::Float)
+				mkl_somatcopy('C', 'T', in.nRows, in.nCols, one, in.GetPointer(), in.leadingDimension, out.GetPointer(), out.leadingDimension);
+			else if constexpr (DomainT == MathDomain::Double)
+				mkl_domatcopy('C', 'T', in.nRows, in.nCols, one, in.GetPointer(), in.leadingDimension, out.GetPointer(), out.leadingDimension);
+			else
+				StaticAssertFail<DomainT>();
+		}
 	}
 
 }	 // namespace la::routines::mkl
@@ -752,11 +822,18 @@ namespace la::routines::mkl
 	}
 
 	template<MathDomain DomainT>
-	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
+	inline void SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
+							   const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}
 
+
+	template<MathDomain DomainT>
+	inline void Transpose(MemoryTile<DomainT>&, const MemoryTile<DomainT>&) noexcept
+	{
+		assert(false);
+	}
 }	 // namespace la::routines::mkl
 
 #endif

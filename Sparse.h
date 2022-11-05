@@ -8,7 +8,7 @@
 	namespace NAMESPACE                                                                                                                                                                                \
 	{                                                                                                                                                                                                  \
 		template<typename T>                                                                                                                                                                           \
-		using SparseVector = la::SparseVector<T, Provider::ENUM>;                                                                                                                                                  \
+		using SparseVector = la::SparseVector<T, ENUM>;                                                                                                                                                  \
                                                                                                                                                                                                        \
 		/* STL-like */                                                                                                                                                                                 \
 		template<typename T>                                                                                                                                                                           \
@@ -21,7 +21,7 @@
 		using SparseVectorXf = SparseVector<float>;                                                                                                                                                                \
                                                                                                                                                                                                        \
 		template<typename T>                                                                                                                                                                           \
-		using SparseMatrix = la::SparseMatrix<T, Provider::ENUM>;                                                                                                                                                  \
+		using SparseMatrix = la::SparseMatrix<T, ENUM>;                                                                                                                                                  \
                                                                                                                                                                                                        \
 		/* STL-like */                                                                                                                                                                                 \
 		template<typename T>                                                                                                                                                                           \
@@ -37,15 +37,18 @@
 // typedefs
 namespace la
 {
-	SETTER(mkl, Mkl)
-	SETTER(opblas, OpenBlas)
-	SETTER(cuda, cuBlas)
+	SETTER(mkl, Provider::Mkl)
+	SETTER(opblas, Provider::OpenBlas)
+	SETTER(cuda, Provider::cuBlas)
 
-	// TODO: default cpu
-	SETTER(cpu, Mkl)
+	// default cpu
+	SETTER(cpu, Provider::Mkl)
 
-	// TODO: default gpu
-	SETTER(gpu, cuBlas)
+	// default gpu
+	SETTER(gpu, Provider::cuBlas)
+
+	// chosen at cmake time
+	SETTER(def, defaultProvider)
 }
 
 #undef SETTER

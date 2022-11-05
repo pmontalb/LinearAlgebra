@@ -6,7 +6,7 @@
 
 namespace la
 {
-	// solve A * x = b where A is sparse
+	// solve A * x = b where A is tridiagonal
 	template<typename T, Provider ProviderT>
 	class ITridiagonalSolver
 	{
@@ -29,15 +29,23 @@ namespace la
 		static constexpr auto DomainT = DomainTypeTraits<T>::Domain;
 		using MemoryBuffer = buffer::MemoryBuffer<ProviderT, DomainT>;
 		using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
-		using TridiagonalMemoryTile = buffer::TridiagonalMemoryTile<ProviderT, DomainT>;
+		using TridiagonalMemoryBuffer = buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>;
 		using Type = typename DomainTraits<DomainT>::Type;
 
-		[[nodiscard]] static bool ThomasAlgorithm(Matrix<T, ProviderT>& out, const TridiagonalMemoryTile& A, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation opA)
+		[[nodiscard]] static bool ThomasAlgorithm(Matrix<T, ProviderT>& out, const TridiagonalMemoryBuffer& A, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation opA)
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::ThomasAlgorithm(out.GetBuffer(), A, rhs.GetBuffer(), workBuffer.GetBuffer(), opA);
 			else
 				la::routines::device::ThomasAlgorithm(out.GetBuffer(), A, rhs.GetBuffer(), workBuffer.GetBuffer(), opA);
+			return true;
+		}
+
+		[[nodiscard]] static bool LuFactorization(TridiagonalMemoryBuffer& luFactorization, Vector<T, ProviderT>& secondUpperDiagonal, Vector<int, ProviderT>& pivot)
+		{
+			static_assert(ProviderT == la::Provider::Mkl);
+			routines::mkl::LuFactorization(luFactorization.GetBuffer(), secondUpperDiagonal.GetBuffer(), pivot.GetBuffer());
+
 			return true;
 		}
 	};

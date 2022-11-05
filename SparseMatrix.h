@@ -41,13 +41,14 @@ namespace la
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
-		Matrix<T, ProviderT> AsDense() const noexcept;
+		[[nodiscard]] Matrix<T, ProviderT> AsDense() const noexcept;
 
 		// Utilities
-		constexpr auto Rows() const noexcept { return _buffer.nRows; }
-		constexpr auto Cols() const noexcept { return _buffer.nCols; }
-		constexpr auto Size() const noexcept { return _buffer.nRows * _buffer.nCols; }
-		constexpr auto NonZeroes() const noexcept { return _buffer.size; }
+		[[nodiscard]] constexpr auto Rows() const noexcept { return _buffer.nRows; }
+		[[nodiscard]] constexpr auto Cols() const noexcept { return _buffer.nCols; }
+		[[nodiscard]] constexpr auto Size() const noexcept { return _buffer.nRows * _buffer.nCols; }
+		[[nodiscard]] constexpr auto Empty() const noexcept { return Size() == 0; }
+		[[nodiscard]] constexpr auto NonZeroes() const noexcept { return _buffer.size; }
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 

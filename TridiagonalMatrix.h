@@ -5,7 +5,7 @@
 #include "Matrix.h"
 #include "Vector.h"
 
-#include "Buffers/TridiagonalMemoryTile.h"
+#include "Buffers/TridiagonalMemoryBuffer.h"
 
 #include "SparseMatrix.h"
 
@@ -41,16 +41,20 @@ namespace la
 
 		// returns the dense equivalent
 		[[nodiscard]] std::vector<T> Get() const noexcept;
-		Matrix<T, ProviderT> AsDense() const noexcept;
-		SparseMatrix<T, ProviderT> AsSparse() const noexcept;
 
 		// Utilities
-		constexpr auto Rows() const noexcept { return _diagonal.Size(); }
-		constexpr auto Cols() const noexcept { return _diagonal.Size(); }
-		constexpr auto Size() const noexcept { return Rows() * Cols(); }
-		constexpr auto NonZeroes() const noexcept { return 3 * _diagonal.Size(); }
+		[[nodiscard]] constexpr auto Rows() const noexcept { return _diagonal.Size(); }
+		[[nodiscard]] constexpr auto Cols() const noexcept { return _diagonal.Size(); }
+		[[nodiscard]] constexpr auto Size() const noexcept { return Rows() * Cols(); }
+		[[nodiscard]] constexpr auto NonZeroes() const noexcept { return 3 * _diagonal.Size(); }
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
+
+		[[nodiscard]] Matrix<T, ProviderT> AsDense() const noexcept;
+		[[nodiscard]] SparseMatrix<T, ProviderT> AsSparse() const noexcept;
+		[[nodiscard]] const Vector<T, ProviderT>& GetLowerDiagonal() const noexcept;
+		[[nodiscard]] const Vector<T, ProviderT>& GetDiagonal() const noexcept;
+		[[nodiscard]] const Vector<T, ProviderT>& GetUpperDiagonal() const noexcept;
 
 		template<typename OStream>
 		[[nodiscard]] friend OStream& operator<<(OStream& os, const TridiagonalMatrix& m)
@@ -82,7 +86,7 @@ namespace la
 		Vector<T, ProviderT> _diagonal {};
 		Vector<T, ProviderT> _upperDiagonal {};
 
-		buffer::TridiagonalMemoryTile<ProviderT, Domain> _buffer{};
+		buffer::TridiagonalMemoryBuffer<ProviderT, Domain> _buffer{};
 	};
 
 	// static API

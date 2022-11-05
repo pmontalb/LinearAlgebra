@@ -39,7 +39,7 @@ namespace la
 		}
 		bool Solve(Matrix<T, ProviderT>& x, const Matrix<T, ProviderT>& b) noexcept override
 		{
-			x.CopyFrom(b);
+			x = b;
 			return SolveInPlace(x);
 		}
 

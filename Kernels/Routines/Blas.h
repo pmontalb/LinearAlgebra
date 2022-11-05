@@ -4,8 +4,8 @@
 #include "Impl/Assert.h"
 #include "Kernels/CUDA/BlasWrappers.h"
 
-#include "Kernels/Routines/MemoryManager.h"
 #include "Kernels/Routines/Initializers.h"
+#include "Kernels/Routines/MemoryManager.h"
 
 namespace la::routines::device
 {
@@ -441,11 +441,10 @@ namespace la::routines::device
 
 
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void SparseAddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x,
-						  const typename DomainTraits<DomainT>::Type alpha) noexcept
+	inline void SparseAddEqual(buffer::MemoryBuffer<ProviderT, DomainT>& z, const buffer::SparseMemoryBuffer<ProviderT, DomainT>& x, const typename DomainTraits<DomainT>::Type alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		
+
 		assert(z.pointer != 0);
 		assert(x.pointer != 0);
 
@@ -457,13 +456,13 @@ namespace la::routines::device
 						  const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		
+
 		assert(A.pointer != 0);
 		assert(x.pointer != 0);
 		assert(y.pointer != 0);
 		assert(A.nRows == y.size);
 		assert(A.nCols == x.size);
-		
+
 		INVOKE_PROVIDER_FUNCTION(SparseDot, y, A, x, opA, alpha, beta);
 	}
 
@@ -486,8 +485,8 @@ namespace la::routines::device
 	// Tridiagonal BLAS
 	// y = alpha * T * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
-					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& T, const buffer::MemoryBuffer<ProviderT, DomainT>& x,
+					const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -504,8 +503,8 @@ namespace la::routines::device
 
 	// A = alpha * B * C + beta * A
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& T, const buffer::MemoryTile<ProviderT, DomainT>& C, const MatrixOperation opB,
-						 const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void Multiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& T, const buffer::MemoryTile<ProviderT, DomainT>& C,
+						 const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -513,14 +512,48 @@ namespace la::routines::device
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
-									   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
+	void ThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& rhs,
+						 buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opB) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
 		INVOKE_PROVIDER_FUNCTION(ThomasAlgorithm, out, A, rhs, workBuffer, opB);
 	}
 
+	template<Provider ProviderT, MathDomain DomainT>
+	void LuSolve(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+				 const MatrixOperation opB) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(LuSolve, out, A, workBuffer);
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	void Transpose(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::MemoryTile<ProviderT, DomainT>& in) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(Transpose, out, in);
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	void StridedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+								const MatrixOperation opB) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(StridedThomasAlgorithm, out, A, workBuffer, opB);
+	}
+
+	template<Provider ProviderT, MathDomain DomainT>
+	void InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+								const MatrixOperation opB) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		INVOKE_PROVIDER_FUNCTION(InterleavedThomasAlgorithm, out, A, workBuffer, opB);
+	}
 
 #undef INVOKE_PROVIDER_FUNCTION
 }	 // namespace la::routines::device
