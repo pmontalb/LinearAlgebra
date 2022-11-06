@@ -538,12 +538,12 @@ namespace la::routines::device
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	void StridedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+	void BatchedTridiagonalSolver(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
 								const MatrixOperation opB) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
-		INVOKE_PROVIDER_FUNCTION(StridedThomasAlgorithm, out, A, workBuffer, opB);
+		INVOKE_PROVIDER_FUNCTION(BatchedTridiagonalSolver, out, A, workBuffer, opB);
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>

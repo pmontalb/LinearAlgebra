@@ -753,6 +753,12 @@ TYPED_TEST_P(MatrixTests, Transpose)
 	for (std::size_t i = 0; i < A.Rows(); ++i)
 		for (std::size_t j = 0; j < A.Cols(); ++j)
 			ASSERT_FLOAT_EQ(a[i + j * A.Rows()], a2[i + j * A.Rows()]);
+
+	// double transpose returns the original matrix
+	const auto identity = A.Transpose().Transpose();
+	ASSERT_EQ(identity.Rows(), A.Rows());
+	ASSERT_EQ(identity.Cols(), A.Cols());
+	ASSERT_TRUE(this->AreEqual(identity, A));
 }
 
 // solvers

@@ -123,7 +123,6 @@ namespace la
 		Transpose();
 	}
 
-
 	template<typename T, Provider ProviderT>
 	void InterleavedTridiagonalMatrices<T, ProviderT>::Transpose() noexcept
 	{

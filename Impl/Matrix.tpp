@@ -147,6 +147,11 @@ namespace la
 	{
 		return _columns[column];
 	}
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] Vector<T, ProviderT> Matrix<T, ProviderT>::AsVector() noexcept
+	{
+		return Vector<T, ProviderT>(_buffer);
+	}
 
 	// initializers
 	template<typename T, Provider ProviderT>
@@ -198,13 +203,6 @@ namespace la
 		_buffer.leadingDimension = _buffer.nRows;
 
 		return *this;
-	}
-
-	template<typename T, Provider ProviderT>
-	constexpr Vector<T, ProviderT> Matrix<T, ProviderT>::Flatten() const noexcept
-	{
-		Vector<T, ProviderT> ret(_buffer.size);
-		ret.CopyFrom(_buffer);
 	}
 
 	template<typename T, Provider ProviderT>

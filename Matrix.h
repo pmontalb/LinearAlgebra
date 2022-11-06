@@ -51,6 +51,7 @@ namespace la
 		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
 		[[nodiscard]] const Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
 		[[nodiscard]] Vector<T, ProviderT>& Column(std::size_t column) noexcept;
+		[[nodiscard]] Vector<T, ProviderT> AsVector() noexcept;
 
 
 		// flat access
@@ -112,7 +113,6 @@ namespace la
 		constexpr Matrix& Transpose() noexcept;
 
 		// utilities
-		[[nodiscard]] constexpr Vector<T, ProviderT> Flatten() const noexcept;
 		void SetColumn(const Vector<T, ProviderT>& columnVector, const std::size_t column) noexcept;
 		[[nodiscard]] constexpr auto Rows() const noexcept { return _buffer.nRows; }
 		[[nodiscard]] constexpr auto Cols() const noexcept { return _buffer.nCols; }

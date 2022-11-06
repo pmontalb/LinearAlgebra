@@ -963,7 +963,7 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool StridedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
+	[[nodiscard]] bool BatchedTridiagonalSolver(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
 											  const MatrixOperation opA) noexcept
 	{
 		const auto& cuSparseHandle = detail::CusparseHandle();
@@ -1015,6 +1015,7 @@ namespace la::routines::cuda
 	[[nodiscard]] bool InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A,
 												  buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opA) noexcept
 	{
+		// TODO: didn't manage to get this working, use the strided version for now
 		const auto& cuSparseHandle = detail::CusparseHandle();
 
 		auto& lowerDiagonal = opA == MatrixOperation::None ? A.lowerDiagonal : A.upperDiagonal;
@@ -1095,7 +1096,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_4_FP_ONLY(, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, LuSolve, MemoryTile, const TridiagonalMemoryBuffer, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_2_FP_ONLY(, Transpose, MemoryTile, const MemoryTile);
-	REGISTER_TEMPLATE_3_FP_ONLY(, StridedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_FP_ONLY(, BatchedTridiagonalSolver, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 
 #endif
