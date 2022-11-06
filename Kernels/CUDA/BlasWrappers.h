@@ -70,6 +70,10 @@ namespace la::routines::cuda
 						   const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedDot(MemoryTile<DomainT>&, const MemoryCube<DomainT>&, const MemoryTile<DomainT>&, const std::size_t, const std::size_t, const MatrixOperation,
+								  const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept;
+
+	template<MathDomain DomainT>
 	[[nodiscard]] bool KroneckerProduct(MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
@@ -134,10 +138,10 @@ namespace la::routines::cuda
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool BatchedTridiagonalSolver(buffer::MemoryTile<ProviderT, DomainT>& out, TridiagonalMemoryTile<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-											  const MatrixOperation opB) noexcept;
+												const MatrixOperation opB) noexcept;
 	template<MathDomain DomainT>
 	[[nodiscard]] bool InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, TridiagonalMemoryTile<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-											  const MatrixOperation opB) noexcept;
+												  const MatrixOperation opB) noexcept;
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool BatchedTransposedKroneckerProduct(MemoryCube<DomainT>& T, const MemoryTile<DomainT>& x, const MemoryTile<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha);
@@ -153,6 +157,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube,
 									const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const MemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedDot, MemoryTile, const MemoryCube, const MemoryTile, const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ArgAbsMin, int&, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RET_1_FP_ONLY(extern, ColumnWiseArgAbsMin, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );
@@ -173,10 +178,10 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Multiply, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, const MatrixOperation);
 	REGISTER_TEMPLATE_4_FP_ONLY(extern, ThomasAlgorithm, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, LuSolve, MemoryTile, const TridiagonalMemoryBuffer, MemoryBuffer, COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_2_FP_ONLY(extern, Transpose, MemoryTile, const MemoryTile,);
+	REGISTER_TEMPLATE_2_FP_ONLY(extern, Transpose, MemoryTile, const MemoryTile, );
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, BatchedTridiagonalSolver, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, BatchedTransposedKroneckerProduct, MemoryCube, const MemoryTile, const MemoryTile,);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, BatchedTransposedKroneckerProduct, MemoryCube, const MemoryTile, const MemoryTile, );
 }	 // namespace la::routines::cuda
 
 #else
@@ -260,6 +265,14 @@ namespace la::routines::cuda
 	template<MathDomain DomainT>
 	[[nodiscard]] inline bool Dot(MemoryBuffer<DomainT>&, const MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
 								  const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		assert(false);
+		return false;
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] inline bool BatchedDot(MemoryTile<DomainT>&, const MemoryCube<DomainT>&, const MemoryTile<DomainT>&, const std::size_t, const std::size_t, const MatrixOperation,
+										 const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 		return false;
@@ -420,15 +433,13 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool BatchedTridiagonalSolver(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
-											  const MatrixOperation) noexcept
+	[[nodiscard]] bool BatchedTridiagonalSolver(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&, const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;
 	}
 	template<MathDomain DomainT>
-	[[nodiscard]] bool InterleavedThomasAlgorithm(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
-											  const MatrixOperation) noexcept
+	[[nodiscard]] bool InterleavedThomasAlgorithm(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&, const MatrixOperation) noexcept
 	{
 		assert(false);
 		return false;

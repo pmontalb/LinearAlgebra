@@ -22,17 +22,17 @@ namespace la::buffer
 	};
 
 	template<Provider ProviderT, MathDomain DomainT>
-	constexpr inline MemoryBuffer<ProviderT, DomainT> ExtractColumnBufferFromCube(const MemoryCube<ProviderT, DomainT>& rhs, const unsigned matrix, const unsigned column) noexcept
+	constexpr inline MemoryBuffer<ProviderT, DomainT> ExtractColumnBufferFromCube(const MemoryCube<ProviderT, DomainT>& rhs, const std::size_t matrix, const std::size_t column) noexcept
 	{
 		assert(matrix < rhs.nCubes);
 		assert(column < rhs.nCols);
-		return { rhs.pointer + rhs.nRows * (matrix * rhs.nCols + column) * rhs.ElementarySize(), rhs.nRows, rhs.provider, rhs.mathDomain };
+		return { rhs.pointer + rhs.nRows * (matrix * rhs.nCols + column) * rhs.ElementarySize(), rhs.nRows };
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	constexpr inline MemoryTile<ProviderT, DomainT> ExtractMatrixBufferFromCube(const MemoryCube<ProviderT, DomainT>& rhs, const unsigned matrix) noexcept
+	constexpr inline MemoryTile<ProviderT, DomainT> ExtractMatrixBufferFromCube(const MemoryCube<ProviderT, DomainT>& rhs, const std::size_t matrix) noexcept
 	{
 		assert(matrix < rhs.nCubes);
-		return { rhs.pointer + matrix * rhs.nRows * rhs.nCols * rhs.ElementarySize(), rhs.nRows, rhs.nCols, rhs.nRows, rhs.provider, rhs.mathDomain };
+		return { rhs.pointer + matrix * rhs.nRows * rhs.nCols * rhs.ElementarySize(), rhs.nRows, rhs.nCols, rhs.nRows };
 	}
 }	 // namespace la::buffer

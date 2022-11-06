@@ -215,35 +215,16 @@ namespace la::routines::mkl
 	inline void BatchedMultiply(MemoryCube<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryCube<DomainT>& C, const std::size_t strideB, const std::size_t strideC, const MatrixOperation opB,
 								const MatrixOperation opC, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
-		const auto nGroups = A.nCubes;
-
-		std::vector<CBLAS_TRANSPOSE> bOperations(nGroups, operationsEnum[static_cast<unsigned>(opB)]);
-		std::vector<CBLAS_TRANSPOSE> cOperations(nGroups, operationsEnum[static_cast<unsigned>(opC)]);
-		std::vector<int> nRowsA(nGroups, static_cast<int>(A.nRows));
-		std::vector<int> nColsA(nGroups, static_cast<int>(A.nCols));
-		std::vector<int> nColsB(nGroups, static_cast<int>(B.nCols));
-		std::vector<typename DomainTraits<DomainT>::Type> alphas(nGroups, static_cast<float>(alpha));
-		std::vector<typename DomainTraits<DomainT>::Type> betas(nGroups, static_cast<float>(beta));
-		std::vector<int> lda(nGroups, static_cast<int>(A.leadingDimension));
-		std::vector<int> ldb(nGroups, static_cast<int>(B.leadingDimension));
-		std::vector<int> ldc(nGroups, static_cast<int>(C.leadingDimension));
-		std::vector<int> groupSizes(nGroups, 1);
-
-		std::vector<const typename DomainTraits<DomainT>::Type*> bPointers(nGroups);
-		std::vector<const typename DomainTraits<DomainT>::Type*> cPointers(nGroups);
-		std::vector<typename DomainTraits<DomainT>::Type*> aPointers(nGroups);
-		for (size_t i = 0; i < nGroups; ++i)
-		{
-			bPointers[i] = B.GetPointer() + i * strideB;
-			cPointers[i] = C.GetPointer() + i * strideC;
-			aPointers[i] = A.GetPointer() + i * A.nRows * A.nCols;
-		}
 		if constexpr (DomainT == MathDomain::Float)
-			cblas_sgemm_batch(columnMajorLayout, bOperations.data(), cOperations.data(), nRowsA.data(), nColsA.data(), nColsB.data(), alphas.data(), bPointers.data(), ldb.data(), cPointers.data(),
-							  ldc.data(), betas.data(), aPointers.data(), lda.data(), static_cast<int>(nGroups), groupSizes.data());
+			cblas_sgemm_batch_strided(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(B.nRows), static_cast<int>(C.nCols),
+									  static_cast<int>(B.nCols), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), static_cast<int>(strideB), C.GetPointer(),
+									  static_cast<int>(C.leadingDimension), static_cast<int>(strideC), beta, A.GetPointer(), static_cast<int>(A.leadingDimension), static_cast<int>(A.nRows * A.nCols),
+									  static_cast<int>(A.nCubes));
 		else if constexpr (DomainT == MathDomain::Double)
-			cblas_dgemm_batch(columnMajorLayout, bOperations.data(), cOperations.data(), nRowsA.data(), nColsA.data(), nColsB.data(), alphas.data(), bPointers.data(), ldb.data(), cPointers.data(),
-							  ldc.data(), betas.data(), aPointers.data(), lda.data(), static_cast<int>(nGroups), groupSizes.data());
+			cblas_dgemm_batch_strided(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], operationsEnum[static_cast<unsigned>(opC)], static_cast<int>(B.nRows), static_cast<int>(C.nCols),
+									  static_cast<int>(B.nCols), alpha, B.GetPointer(), static_cast<int>(B.leadingDimension), static_cast<int>(strideB), C.GetPointer(),
+									  static_cast<int>(C.leadingDimension), static_cast<int>(strideC), beta, A.GetPointer(), static_cast<int>(A.leadingDimension), static_cast<int>(A.nRows * A.nCols),
+									  static_cast<int>(A.nCubes));
 		else
 			StaticAssertFail<DomainT>();
 	}
@@ -258,6 +239,22 @@ namespace la::routines::mkl
 		else if constexpr (DomainT == MathDomain::Double)
 			cblas_dgemv(columnMajorLayout, operationsEnum[static_cast<unsigned>(opA)], static_cast<int>(A.nRows), static_cast<int>(A.nCols), alpha, A.GetPointer(),
 						static_cast<int>(A.leadingDimension), x.GetPointer(), 1, beta, y.GetPointer(), 1);
+		else
+			StaticAssertFail<DomainT>();
+	}
+
+	template<MathDomain DomainT>
+	inline void BatchedDot(MemoryTile<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryTile<DomainT>& C, const std::size_t strideB, const std::size_t strideC, const MatrixOperation opB,
+						   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		if constexpr (DomainT == MathDomain::Float)
+			cblas_sgemv_batch_strided(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], static_cast<int>(B.nRows), static_cast<int>(B.nCols), alpha, B.GetPointer(),
+									  static_cast<int>(B.leadingDimension), static_cast<int>(strideB), C.GetPointer(), 1, static_cast<int>(strideC), beta, A.GetPointer(), 1, static_cast<int>(A.nRows),
+									  static_cast<int>(B.nCubes));
+		else if constexpr (DomainT == MathDomain::Double)
+			cblas_dgemv_batch_strided(columnMajorLayout, operationsEnum[static_cast<unsigned>(opB)], static_cast<int>(B.nRows), static_cast<int>(B.nCols), alpha, B.GetPointer(),
+									  static_cast<int>(B.leadingDimension), static_cast<int>(strideB), C.GetPointer(), 1, static_cast<int>(strideC), beta, A.GetPointer(), 1, static_cast<int>(A.nRows),
+									  static_cast<int>(B.nCubes));
 		else
 			StaticAssertFail<DomainT>();
 	}
@@ -730,6 +727,12 @@ namespace la::routines::mkl
 	template<MathDomain DomainT>
 	inline void Dot(MemoryBuffer<DomainT>&, const MemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
 					const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		assert(false);
+	}
+	template<MathDomain DomainT>
+	inline void BatchedDot(MemoryTile<DomainT>&, const MemoryCube<DomainT>&, const MemoryTile<DomainT>&, const std::size_t, const std::size_t, const MatrixOperation,
+						   const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 	}

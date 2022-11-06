@@ -224,6 +224,33 @@ namespace la::routines::host
 		INVOKE_PROVIDER_FUNCTION(Dot, y, A, x, opA, alpha, beta);
 	}
 
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void BatchedDot(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryCube<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C, const std::size_t strideB,
+								const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+								const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(B.pointer != 0);
+		assert(C.pointer != 0);
+
+		if constexpr (ProviderT == Provider::Mkl)
+		{
+			la::routines::mkl::BatchedDot(A, B, C, strideB, strideC, opB, alpha, beta);
+		}
+		else
+		{
+			for (std::size_t k = 0; k < B.nCubes; ++k)
+			{
+				auto a = buffer::ExtractColumnBufferFromMatrix(A, k);
+				auto b = buffer::ExtractMatrixBufferFromCube(B, k);
+				auto c = buffer::ExtractColumnBufferFromMatrix(C, k);
+				Dot(a, b, c, opB, alpha, beta);
+			}
+		}
+	}
+
 	// A += alpha * x * y^T
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void KroneckerProduct(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const buffer::MemoryBuffer<ProviderT, DomainT>& y,
@@ -256,16 +283,10 @@ namespace la::routines::host
 		assert(y.pointer != 0);
 
 		// TODO: no native function that does that
-		buffer::MemoryTile<ProviderT, DomainT> t {};
-		buffer::MemoryBuffer<ProviderT, DomainT> _x {};
-		buffer::MemoryBuffer<ProviderT, DomainT> _y {};
-
 		for (std::size_t n = 0; n < T.nCubes; ++n)
 		{
-			ExtractMatrixBufferFromCube(t, T, n);
-			ExtractColumnBufferFromMatrix(_x, x, n);
-			ExtractColumnBufferFromMatrix(_y, y, n);
-			KroneckerProduct(t, _x, _y, alpha);
+			auto t = ExtractMatrixBufferFromCube(T, n);
+			KroneckerProduct(t, ExtractColumnBufferFromMatrix(x, n), ExtractColumnBufferFromMatrix(y, n), alpha);
 		}
 	}
 

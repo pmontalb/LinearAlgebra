@@ -69,12 +69,18 @@ namespace la
 
 		[[nodiscard]] Matrix<T, ProviderT> CubeWiseSum() const noexcept;
 		void CubeWiseSum(Matrix<T, ProviderT>& out) const noexcept;
-		void CubeWiseSum(Matrix<T, ProviderT>& out, SparseMatrix<T, ProviderT>& cache) const noexcept;
-		[[nodiscard]] Matrix<T, ProviderT> MatrixWiseSum() const noexcept;
-		void MatrixWiseSum(Matrix<T, ProviderT>& out) const noexcept;
-		void MatrixWiseSum(Matrix<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept;
 
-		void ScaleColumns(const Vector<T, ProviderT>& alpha) noexcept;
+		[[nodiscard]] Cube BatchedMultiply(const Cube& rhs) const noexcept;
+		void BatchedMultiply(Cube& out, const Cube& rhs) const noexcept;
+
+		[[nodiscard]] Cube BatchedMultiply(const Matrix<T, ProviderT>& rhs) const noexcept;
+		void BatchedMultiply(Cube& out, const Matrix<T, ProviderT>& rhs) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Matrix<T, ProviderT>& rhs) const noexcept;
+		void BatchedDot(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Vector<T, ProviderT>& rhs) const noexcept;
+		void BatchedDot(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& rhs) const noexcept;
 
 		// random
 		Cube& RandomUniform(const unsigned seed = 1234) noexcept;
@@ -110,6 +116,11 @@ namespace la
 	[[nodiscard]] Cube<T, ProviderT> KroneckerProduct(const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 	template<typename T, Provider ProviderT>
 	void KroneckerProduct(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
+
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Matrix<T, ProviderT>& lhs, const Cube<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	void BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Cube<T, ProviderT>& rhs) noexcept;
 
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Cube<T, ProviderT> ZerosLike(const Cube<T, ProviderT>& rhs) noexcept;

@@ -368,6 +368,23 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedDot(MemoryTile<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryTile<DomainT>& C, const std::size_t strideB, const std::size_t strideC,
+									   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& handle = detail::CublasHandle();
+
+		if constexpr (DomainT == MathDomain::Float)
+			cublasSgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(),
+									  B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta, A.GetPointer(), 1, A.nRows, B.nCubes);
+		else if constexpr (DomainT == MathDomain::Double)
+			cublasDgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(),
+									  B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta, A.GetPointer(), 1, A.nRows, B.nCubes);
+		else
+			StaticAssertFail<DomainT>();
+
+		return device::cuda::CheckForErrors();
+	}
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool KroneckerProduct(MemoryTile<DomainT>& A, const MemoryBuffer<DomainT>& x, const MemoryBuffer<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha) noexcept
@@ -1123,6 +1140,7 @@ namespace la::routines::cuda
 		if (cublasSetStream(handle, nullptr) != cublasStatus_t::CUBLAS_STATUS_SUCCESS)
 			return false;
 
+		device::cuda::Synchronize();
 		return device::cuda::CheckForErrors();
 	}
 
@@ -1138,6 +1156,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedMultiply, MemoryCube, const MemoryCube, const MemoryCube,
 									const std::size_t COMMA const std::size_t COMMA const MatrixOperation COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const MemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedDot, MemoryTile, const MemoryCube, const MemoryTile, const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_1_FP_ONLY(, KroneckerProduct, MemoryTile, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ArgAbsMin, int&, const MemoryBuffer, );
 	REGISTER_TEMPLATE_RET_1_FP_ONLY(, ColumnWiseArgAbsMin, buffer::MemoryBuffer<Provider::cuBlas COMMA MathDomain::Int>&, const MemoryTile, );

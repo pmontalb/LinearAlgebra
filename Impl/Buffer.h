@@ -225,6 +225,14 @@ namespace la::detail
 			else
 				la::routines::device::Dot(out, lhs, rhs, lhsOperation, alpha, beta);
 		}
+		static void BatchedDot(MemoryTile& A, const MemoryCube& B, const MemoryTile& C, const std::size_t strideB, const std::size_t strideC,
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::BatchedDot(A, B, C, strideB, strideC, opB, alpha, beta);
+			else
+				la::routines::device::BatchedDot(A, B, C, strideB, strideC, opB, alpha, beta);
+		}
 
 		static void KroneckerProduct(MemoryTile& A, const MemoryBuffer& x, const MemoryBuffer& y, const Type alpha) noexcept
 		{
@@ -235,10 +243,18 @@ namespace la::detail
 		}
 		static void BatchedTransposedKroneckerProduct(MemoryCube& A, const MemoryTile& x, const MemoryTile& y, const Type alpha) noexcept
 		{
+			assert(x.nCols == A.nCubes);
+			assert(y.nCols == A.nCubes);
+			assert(x.nRows == A.nRows);
+			assert(y.nRows == A.nCols);
 			if constexpr (OnHost<ProviderT>())
 			{
-				for (std::size_t k = 0; k < A.nMatrices(); ++k)
-					KroneckerProduct(buffer::ExtractMatrixBufferFromCube(A, k), buffer::ExtractColumnBufferFromMatrix(x, k), buffer::ExtractColumnBufferFromMatrix(y, k), alpha);
+				for (std::size_t k = 0; k < A.nCubes; ++k)
+				{
+					auto tmp = buffer::ExtractMatrixBufferFromCube(A, k);
+					KroneckerProduct(tmp, buffer::ExtractColumnBufferFromMatrix(x, k), buffer::ExtractColumnBufferFromMatrix(y, k), alpha);
+				}
+//				la::routines::host::BatchedTransposedKroneckerProduct(A, x, y, alpha);
 			}
 			else
 				la::routines::device::BatchedTransposedKroneckerProduct(A, x, y, alpha);
@@ -275,7 +291,7 @@ namespace la::detail
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::BatchedMultiply(A, B, C, strideB, strideC, opB, opC, alpha, beta);
 			else
-				la::routines::host::BatchedMultiply(A, B, C, strideB, strideC, opB, opC, alpha, beta);
+				la::routines::device::BatchedMultiply(A, B, C, strideB, strideC, opB, opC, alpha, beta);
 		}
 
 		// Extra
@@ -388,6 +404,15 @@ namespace la::detail
 			else
 				la::routines::device::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
 		}
+		static void BatchedDot(MemoryCube& A, const MemoryCube& B, const MemoryCube& C, const std::size_t strideB, const std::size_t strideC, const MatrixOperation opB,
+									const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::BatchedDot(A, B, C, strideB, strideC, opB, alpha, beta);
+			else
+				la::routines::device::BatchedDot(A, B, C, strideB, strideC, opB, alpha, beta);
+		}
+
 		static void Multiply(MemoryTile& A, const SparseMemoryTile& B, const MemoryTile& C, const MatrixOperation opB, const Type alpha, const Type beta)
 		{
 			if constexpr (OnHost<ProviderT>())

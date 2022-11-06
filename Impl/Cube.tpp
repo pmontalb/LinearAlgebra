@@ -85,7 +85,7 @@ namespace la
 
 		const auto matrixSize = Rows() * Cols() * _buffer.ElementarySize();
 		for (std::size_t i = 0; i < nMatrices; i++)
-			_matrices.emplace_back(la::buffer::MemoryTile<ProviderT, Domain> { _buffer.GetPointer() + i * matrixSize, _buffer.nRows, _buffer.nCols });
+			_matrices.emplace_back(la::buffer::MemoryTile<ProviderT, Domain> { _buffer.pointer + i * matrixSize, _buffer.nRows, _buffer.nCols });
 
 		assert(_matrices.size() == nMatrices);
 	}
@@ -219,7 +219,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Cube<T, ProviderT>::KroneckerProduct(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs, const T alpha) noexcept
 	{
-		Base::BatchedTransposedKroneckerProduct(out._buffer, lhs._buffer, rhs._buffer, alpha);
+		Base::BatchedTransposedKroneckerProduct(out.GetBuffer(), lhs.GetBuffer(), rhs.GetBuffer(), alpha);
 	}
 	template<typename T, Provider ProviderT>
 	void Cube<T, ProviderT>::AccumulateKroneckerProduct(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs, const T alpha)
@@ -231,34 +231,80 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> Cube<T, ProviderT>::MatrixWiseSum() const noexcept
+	Cube<T, ProviderT> Cube<T, ProviderT>::BatchedMultiply(const Cube& rhs) const noexcept
 	{
-		Matrix<T, ProviderT> ret(Rows());
-		MatrixSum(ret);
+		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
+		BatchedMultiply(out, rhs);
+		return out;
+	}
 
-		return ret;
+	template<typename T, Provider ProviderT>
+	void Cube<T, ProviderT>::BatchedMultiply(Cube& out, const Cube& rhs) const noexcept
+	{
+		assert(out.Rows() == Rows());
+		assert(Cols() == rhs.Rows());
+		assert(out.Cols() == rhs.Cols());
+		assert(rhs.Matrices() == Matrices());
+		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), Rows() * Cols(), rhs.Rows() * rhs.Cols(), MatrixOperation::None, MatrixOperation::None, T(1), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> Cube<T, ProviderT>::BatchedMultiply(const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
+		BatchedMultiply(out, rhs);
+		return out;
+	}
+
+	template<typename T, Provider ProviderT>
+	void Cube<T, ProviderT>::BatchedMultiply(Cube& out, const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		assert(out.Rows() == Rows());
+		assert(Cols() == rhs.Rows());
+		assert(out.Cols() == rhs.Cols());
+
+		buffer::MemoryCube<ProviderT, Domain> rhsCube(rhs.GetBuffer());
+		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhsCube, Rows() * Cols(), 0, MatrixOperation::None, MatrixOperation::None, T(1), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Cube<T, ProviderT>::BatchedDot(const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		Matrix<T, ProviderT> out(Rows(), Matrices());
+		BatchedDot(out, rhs);
+		return out;
 	}
 	template<typename T, Provider ProviderT>
-	void Cube<T, ProviderT>::MatrixWiseSum(Matrix<T, ProviderT>& out) const noexcept
+	void Cube<T, ProviderT>::BatchedDot(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept
 	{
-		Vector<T, ProviderT> ones(Matrices(), 1.0);
-		MatrixWiseSum(out, ones);
+		assert(out.Rows() == Rows());
+		assert(out.Cols() == rhs.Cols());
+		assert(out.Cols() == rhs.Cols());
+		assert(Matrices() == rhs.Cols());
+		Base::BatchedDot(out.GetBuffer(), _buffer, rhs.GetBuffer(), Rows() * Cols(), rhs.Rows(), MatrixOperation::None, T(1), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Cube<T, ProviderT>::BatchedDot(const Vector<T, ProviderT>& rhs) const noexcept
+	{
+		Matrix<T, ProviderT> out(Rows(), Matrices());
+		BatchedDot(out, rhs);
+		return out;
 	}
 	template<typename T, Provider ProviderT>
-	void Cube<T, ProviderT>::MatrixWiseSum(Matrix<T, ProviderT>& out, Vector<T, ProviderT>& cacheOnes) const noexcept
+	void Cube<T, ProviderT>::BatchedDot(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& rhs) const noexcept
 	{
-		using MemoryCube = buffer::MemoryCube<ProviderT, Domain>;
-		MemoryCube tmp1 { out.GetBuffer().pointer, out.nRows(), 1, Matrices() };
-		MemoryCube tmp2 { _buffer.pointer, _buffer.nRows, _buffer.nCols, 0 };
-		MemoryCube tmp3 { cacheOnes.GetBuffer().pointer, cacheOnes.size(), 0, 0 };
+		assert(out.Rows() == Rows());
+		assert(out.Cols() == Matrices());
 
-		Base::BatchedMultiply(tmp1, tmp2, tmp3, Rows() * Cols(), 0, MatrixOperation::None, MatrixOperation::None, 1.0, 0.0);
+		buffer::MemoryTile<ProviderT, Domain> rhsBuffer(rhs.GetBuffer());
+		Base::BatchedDot(out.GetBuffer(), _buffer, rhsBuffer, Rows() * Cols(), 0, MatrixOperation::None, T(1), T(0));
 	}
 
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> Cube<T, ProviderT>::CubeWiseSum() const noexcept
 	{
-		Matrix<T, ProviderT> ret(Cols());
+		Matrix<T, ProviderT> ret(Rows(), Cols(), 0.0);
 		CubeWiseSum(ret);
 
 		return ret;
@@ -267,7 +313,25 @@ namespace la
 	void Cube<T, ProviderT>::CubeWiseSum(Matrix<T, ProviderT>& out) const noexcept
 	{
 		for (size_t k = 0; k < Matrices(); ++k)
-			out.AddEqualMatrix(_matrices[k]);
+		{
+			assert(out.Rows() == _matrices[k].Rows());
+			assert(out.Cols() == _matrices[k].Cols());
+			out += _matrices[k];
+		}
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT>& Cube<T, ProviderT>::RandomUniform(const unsigned seed) noexcept
+	{
+		Base::RandomUniform(_buffer, seed);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT>& Cube<T, ProviderT>::RandomGaussian(const unsigned seed) noexcept
+	{
+		Base::RandomGaussian(_buffer, seed);
+		return *this;
 	}
 
 	// Extra
@@ -318,7 +382,7 @@ namespace la
 			for (std::size_t i = 0; i < c.Rows(); ++i)
 			{
 				for (std::size_t j = 0; j < c.Cols(); ++j)
-					os << cube[i + c.nRows * (j + k * c.nCols)] << ",";
+					os << cube[i + c.Rows() * (j + k * c.Cols())] << ",";
 				os << "\n";
 			}
 			os << "\n";
@@ -364,6 +428,27 @@ namespace la
 	void KroneckerProduct(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs, const T alpha) noexcept
 	{
 		Cube<T, ProviderT>::KroneckerProduct(out, lhs, rhs, alpha);
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> BatchedMultiply(const Matrix<T, ProviderT>& lhs, const Cube<T, ProviderT>& rhs) noexcept
+	{
+		Cube<T, ProviderT> out(lhs.Rows(), rhs.Cols(), rhs.Matrices());
+		BatchedMultiply(out, lhs, rhs);
+		return out;
+	}
+
+	template<typename T, Provider ProviderT>
+	void BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& lhs, const Cube<T, ProviderT>& rhs) noexcept
+	{
+		assert(out.Rows() == lhs.Rows());
+		assert(lhs.Cols() == rhs.Rows());
+		assert(out.Cols() == rhs.Cols());
+		assert(rhs.Matrices() == out.Matrices());
+
+		buffer::MemoryCube<ProviderT, DomainTypeTraits<T>::Domain> lhsCube(lhs.GetBuffer());
+		detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>::BatchedMultiply(out.GetBuffer(), lhsCube, rhs.GetBuffer(), 0, rhs.Rows() * rhs.Cols(), MatrixOperation::None, MatrixOperation::None,
+																				1.0, 0.0);
 	}
 
 	template<typename T, Provider ProviderT>
