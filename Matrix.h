@@ -42,66 +42,24 @@ namespace la
 		explicit Matrix(const std::vector<T>& rhs, const std::size_t nRows, const std::size_t nCols) noexcept;
 		explicit Matrix(const Vector<T, ProviderT>& rhs) noexcept;
 		// view only, doesn't own the memory
+		Matrix(const la::buffer::MemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept;
 		explicit Matrix(const Matrix& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept;
 		explicit Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept;
 
 		~Matrix() noexcept;
 
 		[[nodiscard]] std::vector<T> Get() const noexcept;
-		[[nodiscard]] std::vector<T> Get(std::size_t column) const noexcept;
-		[[nodiscard]] const Vector<T, ProviderT>& Column(std::size_t column) const noexcept;
-		[[nodiscard]] Vector<T, ProviderT>& Column(std::size_t column) noexcept;
+		[[nodiscard]] std::vector<T> Get(const std::size_t column) const noexcept;
+		[[nodiscard]] const Vector<T, ProviderT>& Column(const std::size_t column) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT>& Column(const std::size_t column) noexcept;
 		[[nodiscard]] Vector<T, ProviderT> AsVector() noexcept;
 
-
 		// flat access
-		[[nodiscard]] T operator[](const std::size_t i) const noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.size);
-			return _buffer.GetPointer()[i];
-		}
-		[[nodiscard]] T& operator[](const std::size_t i) noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.size);
-			return _buffer.GetPointer()[i];
-		}
+		[[nodiscard]] T operator[](const std::size_t i) const noexcept;
+		[[nodiscard]] T& operator[](const std::size_t i) noexcept;
 		// row-col access
-		[[nodiscard]] T operator()(const std::size_t i, const std::size_t j) const noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.nRows);
-			assert(j < _buffer.nCols);
-			return _buffer.GetPointer()[i + j * _buffer.nRows];
-		}
-		[[nodiscard]] T& operator()(const std::size_t i, const std::size_t j) noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.nRows);
-			assert(j < _buffer.nCols);
-			return _buffer.GetPointer()[i + j * _buffer.nRows];
-		}
+		[[nodiscard]] T operator()(const std::size_t i, const std::size_t j) const noexcept;
+		[[nodiscard]] T& operator()(const std::size_t i, const std::size_t j) noexcept;
 
 		// initializers
 		template<typename U>
@@ -121,21 +79,6 @@ namespace la
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
-		template<typename OStream>
-		[[nodiscard]] friend OStream& operator<<(OStream& os, const Matrix& m)
-		{
-			const auto mat = m.Get();
-
-			for (std::size_t i = 0; i < m.Rows(); ++i)
-			{
-				for (std::size_t j = 0; j < m.Cols(); ++j)
-					os << mat[i + j * m.Rows()] << ",";
-				os << "\n";
-			}
-
-			return os;
-		}
-
 		// Level-1 BLAS
 		[[nodiscard]] Matrix Add(const Matrix& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const MatrixOperation rhsOperation = MatrixOperation::None, const T alpha = T(1),
 								 const T beta = T(1)) noexcept;
@@ -152,7 +95,7 @@ namespace la
 
 		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const bool rowWise = true, const T alpha = T(1)) noexcept;
 		Matrix& AddEqualBroadcast(const Vector<T, ProviderT>& rhs, const Vector<T, ProviderT>& cache, const bool rowWise = true, const T alpha = T(1)) noexcept;
-		static void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha) noexcept;
+		static void KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
 
 		[[nodiscard]] Vector<T, ProviderT> RowWiseSum() const noexcept;
 		void RowWiseSum(Vector<T, ProviderT>& out) const noexcept;
@@ -217,6 +160,8 @@ namespace la
 	};
 
 	// static API
+	template<typename OStream, typename T, Provider ProviderT>
+	OStream& operator<<(OStream& os, const Matrix<T, ProviderT>& m);
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Matrix<T, ProviderT> Eye(const std::size_t nRows) noexcept;
 
@@ -248,6 +193,8 @@ namespace la
 
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Matrix<T, ProviderT> ZerosLike(const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr Matrix<T, ProviderT> EmptyLike(const Matrix<T, ProviderT>& rhs) noexcept;
 
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Matrix<T, ProviderT> Transpose(const Matrix<T, ProviderT>& A) noexcept;

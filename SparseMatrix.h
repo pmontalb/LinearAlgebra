@@ -52,21 +52,6 @@ namespace la
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
-		template<typename OStream>
-		[[nodiscard]] friend OStream& operator<<(OStream& os, const SparseMatrix& m)
-		{
-			const auto mat = m.Get();
-
-			for (std::size_t i = 0; i < m.Rows(); ++i)
-			{
-				for (std::size_t j = 0; j < m.Cols(); ++j)
-					os << mat[i + j * m.Rows()] << ",";
-				os << "\n";
-			}
-
-			return os;
-		}
-
 		// BLAS
 		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
@@ -81,6 +66,8 @@ namespace la
 	};
 
 	// static API
+	template<typename OStream, typename T, Provider ProviderT>
+	[[nodiscard]] OStream& operator<<(OStream& os, const SparseMatrix<T, ProviderT>& m);
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>

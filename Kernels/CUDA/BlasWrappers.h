@@ -139,6 +139,9 @@ namespace la::routines::cuda
 	[[nodiscard]] bool InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, TridiagonalMemoryTile<DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
 											  const MatrixOperation opB) noexcept;
 
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedTransposedKroneckerProduct(MemoryCube<DomainT>& T, const MemoryTile<DomainT>& x, const MemoryTile<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha);
+
 	REGISTER_TEMPLATE_3_1(extern, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_1(extern, AddEqual, MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_X_2(extern, AddEqualMatrix, MemoryTile, const MemoryTile, const MatrixOperation COMMA const MatrixOperation);
@@ -173,6 +176,7 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_FP_ONLY(extern, Transpose, MemoryTile, const MemoryTile,);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, BatchedTridiagonalSolver, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_1_FP_ONLY(extern, BatchedTransposedKroneckerProduct, MemoryCube, const MemoryTile, const MemoryTile,);
 }	 // namespace la::routines::cuda
 
 #else
@@ -416,7 +420,7 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool StridedThomasAlgorithm(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
+	[[nodiscard]] bool BatchedTridiagonalSolver(MemoryTile<DomainT>&, buffer::TridiagonalMemoryTile<ProviderT, DomainT>&, MemoryBuffer<DomainT>&,
 											  const MatrixOperation) noexcept
 	{
 		assert(false);

@@ -240,6 +240,21 @@ namespace la
 	}
 
 	// static API
+	template<typename OStream, typename T, Provider ProviderT>
+	[[nodiscard]] OStream& operator<<(OStream& os, const SparseMatrix<T, ProviderT>& m)
+	{
+		const auto mat = m.Get();
+
+		for (std::size_t i = 0; i < m.Rows(); ++i)
+		{
+			for (std::size_t j = 0; j < m.Cols(); ++j)
+				os << mat[i + j * m.Rows()] << ",";
+			os << "\n";
+		}
+
+		return os;
+	}
+
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{

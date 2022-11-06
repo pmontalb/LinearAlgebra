@@ -828,7 +828,6 @@ namespace la::routines::mkl
 		assert(false);
 	}
 
-
 	template<MathDomain DomainT>
 	inline void Transpose(MemoryTile<DomainT>&, const MemoryTile<DomainT>&) noexcept
 	{

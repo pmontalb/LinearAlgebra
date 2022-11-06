@@ -53,28 +53,8 @@ namespace la
 
 		[[nodiscard]] Matrix<T, ProviderT> AsMatrix() const noexcept;
 
-		[[nodiscard]] T operator[](const std::size_t i) const noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.size);
-			return _buffer.GetPointer()[i];
-		}
-		[[nodiscard]] T& operator[](const std::size_t i) noexcept
-		{
-			if constexpr (!OnHost<ProviderT>())
-			{
-				// you should never use this when on device,
-				// you need to write a kernel or use some predefined operation
-				std::abort();
-			}
-			assert(i < _buffer.size);
-			return _buffer.GetPointer()[i];
-		}
+		[[nodiscard]] T operator[](const std::size_t i) const noexcept;
+		[[nodiscard]] T& operator[](const std::size_t i) noexcept;
 
 		// initializers
 		template<typename U>
@@ -111,16 +91,6 @@ namespace la
 		[[nodiscard]] constexpr const auto& GetBuffer() const noexcept { return _buffer; }
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
-		template<typename OStream>
-		[[nodiscard]] friend OStream& operator<<(OStream& os, const Vector& v)
-		{
-			const auto vec = v.Get();
-			for (const auto& x : vec)
-				os << x << ",";
-
-			return os;
-		}
-
 		// operators
 		[[nodiscard]] Vector operator+(const Vector& rhs) const noexcept;
 		Vector& operator+=(const Vector& rhs) noexcept;
@@ -136,6 +106,8 @@ namespace la
 	};
 
 	// static API
+	template<typename OStream, typename T, Provider ProviderT>
+	OStream& operator<<(OStream& os, const Vector<T, ProviderT>& v);
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
 	template<typename T, Provider ProviderT>
@@ -152,6 +124,8 @@ namespace la
 	[[nodiscard]] Vector<T, ProviderT> operator%(const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
 	[[nodiscard]] constexpr Vector<T, ProviderT> ZerosLike(Vector<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr Vector<T, ProviderT> EmptyLike(Vector<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/Vector.tpp"

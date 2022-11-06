@@ -782,11 +782,13 @@ namespace la::routines::cuda
 		cusparseDnMatDescr_t cDescr;
 		cusparseCreateDnMat(&cDescr, C.nRows, C.nCols, C.leadingDimension, _C.GetPointer(), detail::CuSparseTraits<DomainT>::Type, cusparseOrder_t::CUSPARSE_ORDER_COL);
 
+		static constexpr auto noTranspose = cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE;
+		static constexpr auto multAlgo = cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1;
+
 		std::size_t bufferSize;
 		MemoryBuffer<DomainT> buf { 0x0, 0 };
-		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, &alpha,
-								reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1,
-								&bufferSize);
+		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
+								detail::CuSparseTraits<DomainT>::Type, multAlgo, &bufferSize);
 		if (bufferSize > 0)
 		{
 			buf.size = static_cast<unsigned>(bufferSize);
@@ -794,13 +796,14 @@ namespace la::routines::cuda
 				return false;
 		}
 
-		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE, &alpha,
-						 reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr, detail::CuSparseTraits<DomainT>::Type, cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1,
-						 buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
+						 detail::CuSparseTraits<DomainT>::Type, multAlgo, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
 			return false;
 		if (bufferSize > 0)
+		{
 			if (!Free(buf))
 				return false;
+		}
 
 		cusparseDestroyDnMat(aDescr);
 		cusparseDestroyDnMat(cDescr);
@@ -964,7 +967,7 @@ namespace la::routines::cuda
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool BatchedTridiagonalSolver(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-											  const MatrixOperation opA) noexcept
+												const MatrixOperation opA) noexcept
 	{
 		const auto& cuSparseHandle = detail::CusparseHandle();
 
@@ -1001,8 +1004,8 @@ namespace la::routines::cuda
 		}
 		else if constexpr (DomainT == MathDomain::Double)
 		{
-			if (cusparseDgtsv2StridedBatch(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols, out.leadingDimension,
-										   workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			if (cusparseDgtsv2StridedBatch(cuSparseHandle, out.nRows, lowerDiagonal.GetPointer(), A.diagonal.GetPointer(), upperDiagonal.GetPointer(), out.GetPointer(), out.nCols,
+										   out.leadingDimension, workBuffer.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
 				return false;
 		}
 		else
@@ -1063,6 +1066,66 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedTransposedKroneckerProduct(MemoryCube<DomainT>& T, const MemoryTile<DomainT>& x, const MemoryTile<DomainT>& y, const typename DomainTraits<DomainT>::Type alpha)
+	{
+		static constexpr auto nStreams = 32;
+		cudaStream_t streams[nStreams];
+
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cudaStreamCreate(&streams[i]) != cudaError_t::cudaSuccess)
+				return false;
+		}
+
+		const auto& handle = detail::CublasHandle();
+		const auto nCubesPerStream = (T.nCubes + nStreams) / nStreams;
+
+		std::size_t cubeStart = 0;
+		std::size_t cubeEnd = nCubesPerStream;
+
+		MemoryTile<DomainT> cache1 { T.pointer, T.nRows, T.nCols };
+		MemoryBuffer<DomainT> cache2 { x.pointer, x.nRows };
+		MemoryBuffer<DomainT> cache3 { y.pointer, y.nRows };
+
+		const auto tOffset = T.nRows * T.nCols * T.ElementarySize();
+		const auto xOffset = x.nRows * x.ElementarySize();
+		const auto yOffset = y.nRows * y.ElementarySize();
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cublasSetStream(handle, streams[i]) != cublasStatus_t::CUBLAS_STATUS_SUCCESS)
+				return false;
+			for (std::size_t j = cubeStart; j < cubeEnd; ++j)
+			{
+				if (!KroneckerProduct(cache1, cache2, cache3, alpha))
+					return false;
+
+				cache1.pointer += tOffset;
+				cache2.pointer += xOffset;
+				cache3.pointer += yOffset;
+			}
+
+			cubeStart = cubeEnd;
+			cubeEnd = std::min(cubeEnd + nCubesPerStream, static_cast<size_t>(T.nCubes));
+
+			if (cubeStart == T.nCubes)
+				break;
+		}
+
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cudaStreamDestroy(streams[i]) != cudaError_t::cudaSuccess)
+				return false;
+		}
+
+		// reset stream
+		if (cublasSetStream(handle, nullptr) != cublasStatus_t::CUBLAS_STATUS_SUCCESS)
+			return false;
+
+		return device::cuda::CheckForErrors();
+	}
+
 #ifdef __CUDACC__
 	REGISTER_TEMPLATE_3_1(, Add, MemoryBuffer, const MemoryBuffer, const MemoryBuffer, );
 	REGISTER_TEMPLATE_2_1(, AddEqual, MemoryBuffer, const MemoryBuffer, );
@@ -1098,6 +1161,6 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_2_FP_ONLY(, Transpose, MemoryTile, const MemoryTile);
 	REGISTER_TEMPLATE_3_FP_ONLY(, BatchedTridiagonalSolver, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, InterleavedThomasAlgorithm, MemoryTile, TridiagonalMemoryTile, MemoryBuffer, COMMA const MatrixOperation);
-
+	REGISTER_TEMPLATE_3_1_FP_ONLY(, BatchedTransposedKroneckerProduct, MemoryCube, const MemoryTile, const MemoryTile);
 #endif
 }	 // namespace la::routines::cuda

@@ -521,8 +521,7 @@ namespace la::routines::device
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
-	void LuSolve(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-				 const MatrixOperation opB) noexcept
+	void LuSolve(buffer::MemoryTile<ProviderT, DomainT>& out, const buffer::TridiagonalMemoryBuffer<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 

@@ -43,6 +43,7 @@ namespace la::detail
 	{
 		using MemoryBuffer = buffer::MemoryBuffer<ProviderT, DomainT>;
 		using MemoryTile = buffer::MemoryTile<ProviderT, DomainT>;
+		using MemoryCube = buffer::MemoryCube<ProviderT, DomainT>;
 
 		using SparseMemoryBuffer = buffer::SparseMemoryBuffer<ProviderT, DomainT>;
 		using SparseMemoryTile = buffer::SparseMemoryTile<ProviderT, DomainT>;
@@ -232,6 +233,16 @@ namespace la::detail
 			else
 				la::routines::device::KroneckerProduct(A, x, y, alpha);
 		}
+		static void BatchedTransposedKroneckerProduct(MemoryCube& A, const MemoryTile& x, const MemoryTile& y, const Type alpha) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+			{
+				for (std::size_t k = 0; k < A.nMatrices(); ++k)
+					KroneckerProduct(buffer::ExtractMatrixBufferFromCube(A, k), buffer::ExtractColumnBufferFromMatrix(x, k), buffer::ExtractColumnBufferFromMatrix(y, k), alpha);
+			}
+			else
+				la::routines::device::BatchedTransposedKroneckerProduct(A, x, y, alpha);
+		}
 
 		static void RowWiseSum(MemoryBuffer& x, const MemoryTile& A, MemoryBuffer& cache, const MatrixOperation aOperation) noexcept
 		{
@@ -256,6 +267,15 @@ namespace la::detail
 				la::routines::host::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
 			else
 				la::routines::device::SubMultiply(A, B, C, nRowsB, nColsB, nColsC, opB, opC, alpha, beta);
+		}
+
+		static void BatchedMultiply(MemoryCube& A, const MemoryCube& B, const MemoryCube& C, const std::size_t strideB, const std::size_t strideC, const MatrixOperation opB, const MatrixOperation opC,
+									const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+		{
+			if constexpr (OnHost<ProviderT>())
+				la::routines::host::BatchedMultiply(A, B, C, strideB, strideC, opB, opC, alpha, beta);
+			else
+				la::routines::host::BatchedMultiply(A, B, C, strideB, strideC, opB, opC, alpha, beta);
 		}
 
 		// Extra

@@ -1,6 +1,4 @@
 
-#include "Matrix.h"
-
 namespace la
 {
 	// constructors
@@ -32,6 +30,13 @@ namespace la
 	Matrix<T, ProviderT>::Matrix(Matrix&& rhs) noexcept : Base(std::move(rhs)), _buffer(rhs._buffer)
 	{
 		rhs._buffer = {};
+		SetUp(Cols());
+	}
+
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT>::Matrix(const la::buffer::MemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept
+		: Base(false), _buffer(nonOwningBuffer)
+	{
 		SetUp(Cols());
 	}
 
@@ -114,10 +119,8 @@ namespace la
 		_columns.clear();
 		_columns.reserve(nCols);
 		for (std::size_t i = 0; i < nCols; i++)
-		{
-			const std::size_t colShift = i * Rows() * _buffer.ElementarySize();
-			_columns.emplace_back(la::buffer::MemoryBuffer<ProviderT, Domain>{ _buffer.pointer + colShift, _buffer.nRows });
-		}
+			_columns.emplace_back(la::buffer::MemoryBuffer<ProviderT, Domain>{ _buffer.pointer + i * Rows() * _buffer.ElementarySize(), _buffer.nRows });
+
 		assert(_columns.size() == nCols);
 	}
 
@@ -133,17 +136,17 @@ namespace la
 		return Base::Get(_buffer);
 	}
 	template<typename T, Provider ProviderT>
-	std::vector<T> Matrix<T, ProviderT>::Get(std::size_t column) const noexcept
+	std::vector<T> Matrix<T, ProviderT>::Get(const std::size_t column) const noexcept
 	{
 		return _columns[column].Get();
 	}
 	template<typename T, Provider ProviderT>
-	const Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) const noexcept
+	const Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(const std::size_t column) const noexcept
 	{
 		return _columns[column];
 	}
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(std::size_t column) noexcept
+	Vector<T, ProviderT>& Matrix<T, ProviderT>::Column(const std::size_t column) noexcept
 	{
 		return _columns[column];
 	}
@@ -151,6 +154,57 @@ namespace la
 	[[nodiscard]] Vector<T, ProviderT> Matrix<T, ProviderT>::AsVector() noexcept
 	{
 		return Vector<T, ProviderT>(_buffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::operator[](const std::size_t i) const noexcept
+	{
+		if constexpr (!OnHost<ProviderT>())
+		{
+			// you should never use this when on device,
+			// you need to write a kernel or use some predefined operation
+			std::abort();
+		}
+		assert(i < _buffer.size);
+		return _buffer.GetPointer()[i];
+	}
+	template<typename T, Provider ProviderT>
+	T& Matrix<T, ProviderT>::operator[](const std::size_t i) noexcept
+	{
+		if constexpr (!OnHost<ProviderT>())
+		{
+			// you should never use this when on device,
+			// you need to write a kernel or use some predefined operation
+			std::abort();
+		}
+		assert(i < _buffer.size);
+		return _buffer.GetPointer()[i];
+	}
+	template<typename T, Provider ProviderT>
+	T Matrix<T, ProviderT>::operator()(const std::size_t i, const std::size_t j) const noexcept
+	{
+		if constexpr (!OnHost<ProviderT>())
+		{
+			// you should never use this when on device,
+			// you need to write a kernel or use some predefined operation
+			std::abort();
+		}
+		assert(i < _buffer.nRows);
+		assert(j < _buffer.nCols);
+		return _buffer.GetPointer()[i + j * _buffer.nRows];
+	}
+	template<typename T, Provider ProviderT>
+	T& Matrix<T, ProviderT>::operator()(const std::size_t i, const std::size_t j) noexcept
+	{
+		if constexpr (!OnHost<ProviderT>())
+		{
+			// you should never use this when on device,
+			// you need to write a kernel or use some predefined operation
+			std::abort();
+		}
+		assert(i < _buffer.nRows);
+		assert(j < _buffer.nCols);
+		return _buffer.GetPointer()[i + j * _buffer.nRows];
 	}
 
 	// initializers
@@ -633,6 +687,22 @@ namespace la
 	}
 
 	// static API
+	template<typename OStream, typename T, Provider ProviderT>
+	OStream& operator<<(OStream& os, const Matrix<T, ProviderT>& m)
+	{
+		const auto mat = m.Get();
+
+		for (std::size_t i = 0; i < m.Rows(); ++i)
+		{
+			for (std::size_t j = 0; j < m.Cols(); ++j)
+				os << mat[i + j * m.Rows()] << ",";
+			os << "\n";
+		}
+
+		return os;
+	}
+
+
 	template<typename T, Provider ProviderT>
 	constexpr Matrix<T, ProviderT> Eye(const std::size_t nRows) noexcept
 	{
@@ -730,6 +800,11 @@ namespace la
 	constexpr Matrix<T, ProviderT> ZerosLike(const Matrix<T, ProviderT>& rhs) noexcept
 	{
 		return Matrix<T, ProviderT>(rhs.Rows(), rhs.Cols(), T(0));
+	}
+	template<typename T, Provider ProviderT>
+	constexpr Matrix<T, ProviderT> EmptyLike(const Matrix<T, ProviderT>& rhs) noexcept
+	{
+		return Matrix<T, ProviderT>(rhs.Rows(), rhs.Cols());
 	}
 
 	template<typename T, Provider ProviderT>
