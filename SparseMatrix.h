@@ -33,6 +33,7 @@ namespace la
 		SparseMatrix(SparseMatrix&& rhs) noexcept;
 		SparseMatrix& operator=(const SparseMatrix& rhs) noexcept;
 		SparseMatrix& operator=(SparseMatrix&& rhs) noexcept;
+		SparseMatrix(const la::buffer::SparseMemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept;
 		~SparseMatrix() noexcept;
 
 		// initializers

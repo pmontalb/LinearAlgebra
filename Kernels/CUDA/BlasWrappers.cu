@@ -369,17 +369,17 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool BatchedDot(MemoryTile<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryTile<DomainT>& C, const std::size_t strideB, const std::size_t strideC,
-									   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	[[nodiscard]] bool BatchedDot(MemoryTile<DomainT>& A, const MemoryCube<DomainT>& B, const MemoryTile<DomainT>& C, const std::size_t strideB, const std::size_t strideC, const MatrixOperation opB,
+								  const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		const auto& handle = detail::CublasHandle();
 
 		if constexpr (DomainT == MathDomain::Float)
-			cublasSgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(),
-									  B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta, A.GetPointer(), 1, A.nRows, B.nCubes);
+			cublasSgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(), B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta,
+									  A.GetPointer(), 1, A.nRows, B.nCubes);
 		else if constexpr (DomainT == MathDomain::Double)
-			cublasDgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(),
-									  B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta, A.GetPointer(), 1, A.nRows, B.nCubes);
+			cublasDgemvStridedBatched(handle, cublasOperation[static_cast<unsigned>(opB)], B.nRows, B.nCols, &alpha, B.GetPointer(), B.leadingDimension, strideB, C.GetPointer(), 1, strideC, &beta,
+									  A.GetPointer(), 1, A.nRows, B.nCubes);
 		else
 			StaticAssertFail<DomainT>();
 
@@ -784,6 +784,65 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedSparseDot(MemoryTile<DomainT>& y, const SparseMemoryCube<DomainT>& A, const MemoryTile<DomainT>& x, const std::size_t strideRowsA, const std::size_t strideValuesA,
+										const std::size_t strideX, const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha,
+										const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static constexpr auto nStreams = 32;
+		cudaStream_t streams[nStreams];
+
+		// create streams
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cudaStreamCreate(&streams[i]) != cudaError_t::cudaSuccess)
+				return false;
+		}
+
+		const auto nCubesPerStream = (A.nCubes + nStreams) / nStreams;
+
+		std::size_t cubeStart = 0;
+		std::size_t cubeEnd = nCubesPerStream;
+
+		const auto& cusparseHandle = detail::CusparseHandle();
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cusparseSetStream(cusparseHandle, streams[i]) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+				return false;
+			for (std::size_t j = cubeStart; j < cubeEnd; ++j)
+			{
+				auto _y = buffer::ExtractColumnBufferFromMatrix(y, j);
+				const auto _x = buffer::ExtractColumnBufferFromMatrix(x, j);
+				auto _a = buffer::ExtractSparseMatrixBufferFromCube(A, j);
+				if (!AllocateCsrHandle(_a))
+					return false;
+				if (!SparseDot(_y, _a, _x, opA, alpha, beta))
+					return false;
+				if (!FreeCsrHandle(_a))
+					return false;
+			}
+
+			cubeStart = cubeEnd;
+			cubeEnd = std::min(cubeEnd + nCubesPerStream, A.nCubes);
+
+			if (cubeStart == A.nCubes)
+				break;
+		}
+
+		// destroy streams
+		for (std::size_t i = 0; i < nStreams; i++)
+		{
+			if (cudaStreamDestroy(streams[i]) != cudaError_t::cudaSuccess)
+				return false;
+		}
+
+		// reset stream
+		if (cusparseSetStream(cusparseHandle, nullptr) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+
+		device::cuda::Synchronize();
+		return device::cuda::CheckForErrors();
+	}
 
 	template<MathDomain DomainT>
 	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>& A, const SparseMemoryTile<DomainT>& B, const MemoryTile<DomainT>& C, const MatrixOperation opB,
@@ -812,6 +871,58 @@ namespace la::routines::cuda
 			if (!Alloc(buf))
 				return false;
 		}
+
+		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
+						 detail::CuSparseTraits<DomainT>::Type, multAlgo, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
+			return false;
+		if (bufferSize > 0)
+		{
+			if (!Free(buf))
+				return false;
+		}
+
+		cusparseDestroyDnMat(aDescr);
+		cusparseDestroyDnMat(cDescr);
+
+		return device::cuda::CheckForErrors();
+	}
+
+	template<MathDomain DomainT>
+	[[nodiscard]] bool BatchedSparseMultiply(MemoryCube<DomainT>& A, const SparseMemoryCube<DomainT>& B, const MemoryCube<DomainT>& C, const std::size_t strideRowsB, const std::size_t strideValuesB,
+											 const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+											 const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		const auto& cuSparseHandle = detail::CusparseHandle();
+
+		cusparseDnMatDescr_t aDescr;
+		cusparseCreateDnMat(&aDescr, A.nRows, A.nCols, A.leadingDimension, A.GetPointer(), detail::CuSparseTraits<DomainT>::Type, cusparseOrder_t::CUSPARSE_ORDER_COL);
+		cusparseDnMatSetStridedBatch(aDescr, A.nCubes, A.nRows * A.nCols);
+
+		// NOLINTNEXTLINE
+		auto _C = const_cast<MemoryCube<DomainT>&>(C);
+		cusparseDnMatDescr_t cDescr;
+		cusparseCreateDnMat(&cDescr, C.nRows, C.nCols, C.leadingDimension, _C.GetPointer(), detail::CuSparseTraits<DomainT>::Type, cusparseOrder_t::CUSPARSE_ORDER_COL);
+		cusparseDnMatSetStridedBatch(cDescr, C.nCubes, strideC);
+
+		static constexpr auto noTranspose = cusparseOperation_t::CUSPARSE_OPERATION_NON_TRANSPOSE;
+		static constexpr auto multAlgo = cusparseSpMMAlg_t::CUSPARSE_SPMM_CSR_ALG1;
+
+		cusparseCsrSetStridedBatch(reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), B.nCubes, strideRowsB, strideValuesB);
+
+		std::size_t bufferSize;
+		MemoryBuffer<DomainT> buf { 0x0, 0 };
+		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
+								detail::CuSparseTraits<DomainT>::Type, multAlgo, &bufferSize);
+		if (bufferSize > 0)
+		{
+			buf.size = static_cast<unsigned>(bufferSize);
+			if (!Alloc(buf))
+				return false;
+		}
+
+		// TODO: useful?
+		cusparseSpMM_preprocess(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
+								detail::CuSparseTraits<DomainT>::Type, multAlgo, buf.GetPointer());
 
 		if (cusparseSpMM(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(B.thirdPartyHandle), cDescr, &beta, aDescr,
 						 detail::CuSparseTraits<DomainT>::Type, multAlgo, buf.GetPointer()) != cusparseStatus_t::CUSPARSE_STATUS_SUCCESS)
@@ -1171,7 +1282,11 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_FP_ONLY(, FreeCsrHandle, SparseMemoryTile, );
 	REGISTER_TEMPLATE_2_1_FP_ONLY(, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedSparseDot, MemoryTile, const SparseMemoryCube, const MemoryTile,
+									const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, BatchedSparseMultiply, MemoryCube, const SparseMemoryCube, const MemoryCube,
+									const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Dot, MemoryBuffer, const TridiagonalMemoryBuffer, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(, Multiply, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, const MatrixOperation);

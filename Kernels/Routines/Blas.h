@@ -165,8 +165,7 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void BatchedDot(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryCube<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C, const std::size_t strideB,
-								const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
-								const typename DomainTraits<DomainT>::Type beta) noexcept
+						   const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -209,7 +208,7 @@ namespace la::routines::device
 		assert(x.pointer != 0);
 		assert(y.pointer != 0);
 
-//		INVOKE_PROVIDER_FUNCTION(BatchedTransposedKroneckerProduct, T, x, y, alpha);
+		//		INVOKE_PROVIDER_FUNCTION(BatchedTransposedKroneckerProduct, T, x, y, alpha);
 		for (std::size_t n = 0; n < T.nCubes; ++n)
 		{
 			auto t = ExtractMatrixBufferFromCube(T, n);
@@ -476,6 +475,22 @@ namespace la::routines::device
 
 		INVOKE_PROVIDER_FUNCTION(SparseDot, y, A, x, opA, alpha, beta);
 	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void BatchedSparseDot(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
+									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									  const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(B.pointer != 0);
+		assert(C.pointer != 0);
+		assert(A.nRows == B.nRows);
+		assert(A.nCols == C.nCols);
+		assert(B.nCols == C.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(BatchedSparseDot, A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
+	}
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
@@ -491,6 +506,22 @@ namespace la::routines::device
 		assert(B.nCols == C.nRows);
 
 		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, opB, alpha, beta);
+	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void BatchedSparseMultiply(buffer::MemoryCube<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryCube<ProviderT, DomainT>& C,
+									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									  const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+
+		assert(A.pointer != 0);
+		assert(B.pointer != 0);
+		assert(C.pointer != 0);
+		assert(A.nRows == B.nRows);
+		assert(A.nCols == C.nCols);
+		assert(B.nCols == C.nRows);
+
+		INVOKE_PROVIDER_FUNCTION(BatchedSparseMultiply, A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 	}
 
 	// Tridiagonal BLAS
@@ -549,7 +580,7 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	void BatchedTridiagonalSolver(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-								const MatrixOperation opB) noexcept
+								  const MatrixOperation opB) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -558,7 +589,7 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	void InterleavedThomasAlgorithm(buffer::MemoryTile<ProviderT, DomainT>& out, buffer::TridiagonalMemoryTile<ProviderT, DomainT>& A, buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer,
-								const MatrixOperation opB) noexcept
+									const MatrixOperation opB) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 

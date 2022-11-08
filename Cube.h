@@ -4,7 +4,6 @@
 #include "Impl/Buffer.h"
 #include "Vector.h"
 #include "Matrix.h"
-#include "SparseMatrix.h"
 
 #include "Buffers/MemoryCube.h"
 
@@ -81,6 +80,9 @@ namespace la
 
 		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Vector<T, ProviderT>& rhs) const noexcept;
 		void BatchedDot(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& rhs) const noexcept;
+
+		Cube operator*(const Cube& rhs) const noexcept;
+		Matrix<T, ProviderT> operator*(const Matrix<T, ProviderT>& rhs) const noexcept;
 
 		// random
 		Cube& RandomUniform(const unsigned seed = 1234) noexcept;

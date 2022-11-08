@@ -371,6 +371,18 @@ namespace la
 		return Base::Sum(_buffer);
 	}
 
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> Cube<T, ProviderT>::operator*(const Cube& rhs) const noexcept
+	{
+		return BatchedMultiply(rhs);
+	}
+	template<typename T, Provider ProviderT>
+	Matrix<T, ProviderT> Cube<T, ProviderT>::operator*(const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		return BatchedDot(rhs);
+	}
+
 	// static API
 	template<typename OStream, typename T, Provider ProviderT>
 	[[nodiscard]] OStream& operator<<(OStream& os, const Cube<T, ProviderT>& c)
