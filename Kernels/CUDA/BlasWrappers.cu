@@ -812,8 +812,8 @@ namespace la::routines::cuda
 			for (std::size_t j = cubeStart; j < cubeEnd; ++j)
 			{
 				auto _y = buffer::ExtractColumnBufferFromMatrix(y, j);
-				const auto _x = buffer::ExtractColumnBufferFromMatrix(x, j);
-				auto _a = buffer::ExtractSparseMatrixBufferFromCube(A, j);
+				const auto _x = buffer::ExtractColumnBufferFromMatrix(x, strideX > 0 ? j : 0);
+				auto _a = buffer::ExtractSparseMatrixBufferFromCube(A, strideValuesA > 0 ? j : 0);
 				if (!AllocateCsrHandle(_a))
 					return false;
 				if (!SparseDot(_y, _a, _x, opA, alpha, beta))

@@ -5,7 +5,8 @@
 int main()
 {
 	using Real = float;
-	static constexpr auto Provider = la::defaultProvider;
+//	static constexpr auto Provider = la::defaultProvider;
+	static constexpr auto Provider = la::Provider::Mkl;
 
 	static constexpr auto M = 3;
 	static constexpr auto N = 10;

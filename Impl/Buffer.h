@@ -418,7 +418,7 @@ namespace la::detail
 							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
-				la::routines::host::BatchedMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
+				la::routines::host::BatchedSparseDot(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 			else
 				la::routines::device::BatchedSparseDot(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 		}
@@ -433,7 +433,7 @@ namespace la::detail
 									const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
-				la::routines::host::BatchedMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
+				la::routines::host::BatchedSparseMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 			else
 				la::routines::device::BatchedSparseMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 		}

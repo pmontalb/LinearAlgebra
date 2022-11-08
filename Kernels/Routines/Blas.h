@@ -509,7 +509,7 @@ namespace la::routines::device
 	}
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void BatchedSparseMultiply(buffer::MemoryCube<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryCube<ProviderT, DomainT>& C,
-									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC,const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
 									  const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());

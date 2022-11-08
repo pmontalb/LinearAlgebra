@@ -572,6 +572,24 @@ namespace la::routines::host
 		else
 			StaticAssertFail<ProviderT>();
 	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void BatchedSparseDot(buffer::MemoryTile<ProviderT, DomainT>& y, const buffer::SparseMemoryCube<ProviderT, DomainT>& A, const buffer::MemoryTile<ProviderT, DomainT>& x,
+								 const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideX, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+								 const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		// no host provider supports this, revert to a simple for loop
+		for (std::size_t k = 0; k < A.nCubes; ++k)
+		{
+			auto _y = buffer::ExtractColumnBufferFromMatrix(y, k);
+			const auto _x = buffer::ExtractColumnBufferFromMatrix(x, strideX > 0 ? k : 0);
+			auto _a = buffer::ExtractSparseMatrixBufferFromCube(A, strideRows * strideValues > 0 ? k : 0);
+			AllocateCsrHandle(_a);
+			SparseDot(_y, _a, _x, opB, alpha, beta);
+			FreeCsrHandle(_a);
+		}
+	}
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
@@ -590,6 +608,24 @@ namespace la::routines::host
 			la::routines::mkl::SparseMultiply(A, B, C, opB, alpha, beta);
 		else
 			StaticAssertFail<ProviderT>();
+	}
+	template<Provider ProviderT, MathDomain DomainT>
+	inline void BatchedSparseMultiply(buffer::MemoryCube<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryCube<ProviderT, DomainT>& C,
+									  const std::size_t /*strideRows*/, const std::size_t strideValues, const std::size_t strideC,const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									  const typename DomainTraits<DomainT>::Type beta) noexcept
+	{
+		static_assert(OnHost<ProviderT>());
+
+		// no host provider supports this, revert to a simple for loop
+		for (std::size_t k = 0; k < A.nCubes; ++k)
+		{
+			auto _a = buffer::ExtractMatrixBufferFromCube(A, k);
+			auto _c = buffer::ExtractMatrixBufferFromCube(C, strideC > 0 ? k : 0);
+			auto _b = buffer::ExtractSparseMatrixBufferFromCube(B, strideValues > 0 ? k : 0);
+			AllocateCsrHandle(_b);
+			SparseMultiply(_a, _b, _c, opB, alpha, beta);
+			FreeCsrHandle(_b);
+		}
 	}
 
 	template<Provider ProviderT, MathDomain DomainT>
