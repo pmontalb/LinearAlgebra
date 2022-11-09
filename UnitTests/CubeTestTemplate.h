@@ -6,6 +6,8 @@
 #include "Cube.h"
 #include "Traits.h"
 
+#include "IgnoreWarning.h"
+
 template<typename ProviderT>
 class CubeTests: public ::testing::Test
 {
@@ -92,8 +94,11 @@ TYPED_TEST_P(CubeTests, Linspace)
 	la::Cube<float, Provider> v = la::LinSpace<float, Provider>(0.0f, 1.0f, 10, 10, 2);
 
 	auto _v = v.Get();
+	__START_IGNORING_WARNINGS__
+	__IGNORE_WARNING__("-Wnull-dereference")
 	ASSERT_TRUE(std::fabs(_v[0] - 0.0f) <= 1e-7f);
 	ASSERT_TRUE(std::fabs(_v[_v.size() - 1] - 1.0f) <= 1e-7f);
+	__STOP_IGNORING_WARNINGS__
 }
 
 TYPED_TEST_P(CubeTests, RandomUniform)
@@ -248,6 +253,33 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 		ASSERT_EQ(A.Matrices(), A4.Matrices());
 		ASSERT_TRUE(this->AreEqual(A, A4, 1e-8f));
 	}
+	{
+		la::Cube<double, Provider> T1(4, 3, 1);
+		T1.RandomGaussian();
+
+		la::Cube<double, Provider> T2(3, 5, 1);
+		T2.RandomGaussian();
+
+		auto A = T1.BatchedMultiply(T2);
+
+		auto A2 = T1.GetMatrix(0) * T2.GetMatrix(0);
+		ASSERT_EQ(A.Rows(), A2.Rows());
+		ASSERT_EQ(A.Cols(), A2.Cols());
+		ASSERT_EQ(A.Matrices(), 1);
+		ASSERT_TRUE(this->AreEqual(A, A2, 1e-15));
+
+		auto A3 = T1.BatchedMultiply(T2.GetMatrix(0));
+		ASSERT_EQ(A.Rows(), A2.Rows());
+		ASSERT_EQ(A.Cols(), A2.Cols());
+		ASSERT_EQ(A.Matrices(), A3.Matrices());
+		ASSERT_TRUE(this->AreEqual(A, A3, 1e-15));
+
+		auto A4 = la::BatchedMultiply(T1.GetMatrix(0), T2);
+		ASSERT_EQ(A.Rows(), A4.Rows());
+		ASSERT_EQ(A.Cols(), A4.Cols());
+		ASSERT_EQ(A.Matrices(), A4.Matrices());
+		ASSERT_TRUE(this->AreEqual(A, A4, 1e-15));
+	}
 
 	// multiple batches (has to be the same # of matrices as lhs)
 	{
@@ -262,7 +294,22 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 		for (std::size_t k = 0; k < T1.Matrices(); ++k)
 		{
 			const auto A2 = T1.GetMatrix(k) * T2.GetMatrix(k);
-			ASSERT_TRUE(this->AreEqual(A.GetMatrix(k), A2, 1.2e-7f));
+			ASSERT_TRUE(this->AreEqual(A.GetMatrix(k), A2, 2.39e-7f));
+		}
+	}
+	{
+		la::Cube<double, Provider> T1(4, 3, 5);
+		T1.RandomGaussian();
+
+		la::Cube<double, Provider> T2(3, 5, T1.Matrices());
+		T2.RandomGaussian();
+
+		auto A = T1.BatchedMultiply(T2);
+		ASSERT_EQ(A.Matrices(), T1.Matrices());
+		for (std::size_t k = 0; k < T1.Matrices(); ++k)
+		{
+			const auto A2 = T1.GetMatrix(k) * T2.GetMatrix(k);
+			ASSERT_TRUE(this->AreEqual(A.GetMatrix(k), A2, 1e-15));
 		}
 	}
 }
@@ -293,6 +340,27 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 
 		// no case of a single matrix dot multiple vectors, as that's just gemm
 	}
+	{
+		la::Cube<double, Provider> T1(4, 3, 1);
+		T1.RandomGaussian();
+
+		la::Matrix<double, Provider> T2(3, 1);
+		T2.RandomGaussian();
+
+		auto A = T1.BatchedDot(T2);
+
+		auto A2 = T1.GetMatrix(0) * T2.Column(0);
+		ASSERT_EQ(A.Rows(), A2.Size());
+		ASSERT_EQ(A.Cols(), 1);
+		ASSERT_TRUE(this->AreEqual(A, A2, 1e-15));
+
+		auto A3 = T1.BatchedDot(T2.Column(0));
+		ASSERT_EQ(A.Rows(), A3.Rows());
+		ASSERT_EQ(A.Cols(), A3.Cols());
+		ASSERT_TRUE(this->AreEqual(A, A3, 1e-15));
+
+		// no case of a single matrix dot multiple vectors, as that's just gemm
+	}
 
 	// multiple batches (has to be the same # of columns as lhs)
 	{
@@ -308,6 +376,21 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 		{
 			const auto A2 = T1.GetMatrix(k) * T2.Column(k);
 			ASSERT_TRUE(this->AreEqual(A.Column(k), A2, 1.2e-7f));
+		}
+	}
+	{
+		la::Cube<double, Provider> T1(4, 3, 5);
+		T1.RandomGaussian();
+
+		la::Matrix<double, Provider> T2(3, T1.Matrices());
+		T2.RandomGaussian();
+
+		auto A = T1.BatchedDot(T2);
+		ASSERT_EQ(A.Cols(), T1.Matrices());
+		for (std::size_t k = 0; k < T1.Matrices(); ++k)
+		{
+			const auto A2 = T1.GetMatrix(k) * T2.Column(k);
+			ASSERT_TRUE(this->AreEqual(A.Column(k), A2, 1e-15));
 		}
 	}
 }

@@ -149,8 +149,8 @@ TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 		auto x4 = m.Dot(v, la::MatrixOperation::Transpose);
 		auto x5 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
 		auto x6 = m.AsSparse().Dot(v, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x4, x5, 3.56e-15));
-		ASSERT_TRUE(this->AreEqual(x4, x6, 3.56e-15));
+		ASSERT_TRUE(this->AreEqual(x4, x5, 7.11e-15));
+		ASSERT_TRUE(this->AreEqual(x4, x6, 7.11e-15));
 	}
 }
 
@@ -244,7 +244,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, ThomasAlgorithm)
 		auto x = solver.Solve(m2);
 		auto zero = m1 * x;
 		zero -= m2;
-		ASSERT_LT(zero.AbsoluteMaximum(), 2.07e-14);
+		ASSERT_LT(zero.AbsoluteMaximum(), 2.6e-14);
 	}
 }
 
