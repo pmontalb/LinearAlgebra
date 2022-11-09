@@ -115,3 +115,17 @@ create_test(
 	SYSTEM_DEPENDENCIES GTest::gtest_main
 	PUBLIC_COMPILE_DEFINITIONS LA_USE_CUDA
 )
+
+create_test(
+	NAME MklSparseCubeTests
+	SOURCES MklSparseCubeTests.cpp
+	SYSTEM_DEPENDENCIES MKL::MKL GTest::gtest_main
+	PUBLIC_COMPILE_DEFINITIONS LA_USE_MKL
+)
+create_test(
+	NAME CudaSparseCubeTests
+	SOURCES CudaSparseCubeTests.cpp
+	DEPENDENCIES cudaWrappers
+	SYSTEM_DEPENDENCIES GTest::gtest_main
+	PUBLIC_COMPILE_DEFINITIONS LA_USE_CUDA
+)

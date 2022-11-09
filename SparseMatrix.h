@@ -56,10 +56,22 @@ namespace la
 		// BLAS
 		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
+		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
+		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 
 		[[nodiscard]] Matrix<T, ProviderT> Multiply(const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 									  const T beta = T(0)) const noexcept;
 		void Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+					  const T beta = T(0)) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+													const T beta = T(0)) const noexcept;
+		void Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+					  const T beta = T(0)) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+													const T beta = T(0)) const noexcept;
+		void Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 					  const T beta = T(0)) const noexcept;
 
 	private:

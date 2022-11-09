@@ -5,8 +5,8 @@
 #include "Buffers/MemoryCube.h"
 #include "Buffers/MemoryTile.h"
 #include "Buffers/SparseMemoryBuffer.h"
-#include "Buffers/SparseMemoryTile.h"
 #include "Buffers/SparseMemoryCube.h"
+#include "Buffers/SparseMemoryTile.h"
 #include "Buffers/TridiagonalMemoryBuffer.h"
 #include "Buffers/TridiagonalMemoryTile.h"
 
@@ -114,17 +114,18 @@ namespace la::routines::cuda
 	[[nodiscard]] bool SparseAddEqual(MemoryBuffer<DomainT>&, const SparseMemoryBuffer<DomainT>&, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-								 const typename DomainTraits<DomainT>::Type) noexcept;
+	[[nodiscard]] bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, MemoryBuffer<DomainT>&, const MatrixOperation,
+								 const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept;
 	template<MathDomain DomainT>
-	[[nodiscard]] bool BatchedSparseDot(MemoryTile<DomainT>&, const SparseMemoryCube<DomainT>&, const MemoryTile<DomainT>&, const std::size_t, const std::size_t, const std::size_t, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-										const typename DomainTraits<DomainT>::Type) noexcept;
+	[[nodiscard]] bool BatchedSparseDot(MemoryTile<DomainT>&, const SparseMemoryCube<DomainT>&, const MemoryTile<DomainT>&, const std::size_t, const std::size_t, const std::size_t,
+										const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
-	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-									  const typename DomainTraits<DomainT>::Type) noexcept;
+	[[nodiscard]] bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, MemoryBuffer<DomainT>&, const bool, const MatrixOperation,
+									  const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept;
 	template<MathDomain DomainT>
-	[[nodiscard]] bool BatchedSparseMultiply(MemoryCube<DomainT>&, const SparseMemoryCube<DomainT>&, const MemoryCube<DomainT>&, const std::size_t, const std::size_t, const std::size_t, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
+	[[nodiscard]] bool BatchedSparseMultiply(MemoryCube<DomainT>&, const SparseMemoryCube<DomainT>&, const MemoryCube<DomainT>&, MemoryBuffer<DomainT>&, const bool, const std::size_t,
+											 const std::size_t, const std::size_t, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
 											 const typename DomainTraits<DomainT>::Type) noexcept;
 
 	template<MathDomain DomainT>
@@ -181,10 +182,12 @@ namespace la::routines::cuda
 	REGISTER_TEMPLATE_FP_ONLY(extern, AllocateCsrHandle, SparseMemoryTile, );
 	REGISTER_TEMPLATE_FP_ONLY(extern, FreeCsrHandle, SparseMemoryTile, );
 	REGISTER_TEMPLATE_2_1_FP_ONLY(extern, SparseAddEqual, MemoryBuffer, const SparseMemoryBuffer, );
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedSparseDot, MemoryTile, const SparseMemoryCube, const MemoryTile, const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, const MatrixOperation);
-	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedSparseMultiply, MemoryCube, const SparseMemoryCube, const MemoryCube, const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_4_X_2_FP_ONLY(extern, SparseDot, MemoryBuffer, const SparseMemoryTile, const MemoryBuffer, MemoryBuffer, COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, BatchedSparseDot, MemoryTile, const SparseMemoryCube, const MemoryTile,
+									const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_4_X_2_FP_ONLY(extern, SparseMultiply, MemoryTile, const SparseMemoryTile, const MemoryTile, MemoryBuffer, COMMA const bool COMMA const MatrixOperation);
+	REGISTER_TEMPLATE_4_X_2_FP_ONLY(extern, BatchedSparseMultiply, MemoryCube, const SparseMemoryCube, const MemoryCube, MemoryBuffer,
+									COMMA const bool COMMA const std::size_t COMMA const std::size_t COMMA const std::size_t COMMA const MatrixOperation);
 	REGISTER_TEMPLATE_3_FP_ONLY(extern, SparseQrSolve, const SparseMemoryTile, const MemoryTile, MemoryTile, );
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Dot, MemoryBuffer, const TridiagonalMemoryBuffer, const MemoryBuffer, const MatrixOperation);
 	REGISTER_TEMPLATE_3_X_2_FP_ONLY(extern, Multiply, MemoryTile, const TridiagonalMemoryBuffer, const MemoryTile, const MatrixOperation);
@@ -382,16 +385,31 @@ namespace la::routines::cuda
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] inline bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-										const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] inline bool SparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation,
+										const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		assert(false);
+		return false;
+	}
+	template<MathDomain DomainT>
+	[[nodiscard]] inline bool BatchedSparseDot(MemoryBuffer<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryBuffer<DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&, const MatrixOperation,
+											   const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 		return false;
 	}
 
 	template<MathDomain DomainT>
-	[[nodiscard]] inline bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
-											 const typename DomainTraits<DomainT>::Type) noexcept
+	[[nodiscard]] inline bool SparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&, const bool,
+											 const MatrixOperation, const typename DomainTraits<DomainT>::Type, const typename DomainTraits<DomainT>::Type) noexcept
+	{
+		assert(false);
+		return false;
+	}
+	template<MathDomain DomainT>
+	[[nodiscard]] inline bool BatchedSparseMultiply(MemoryTile<DomainT>&, const SparseMemoryTile<DomainT>&, const MemoryTile<DomainT>&, buffer::MemoryBuffer<ProviderT, DomainT>&, const bool,
+													const std::size_t, const std::size_t, const std::size_t, const MatrixOperation, const typename DomainTraits<DomainT>::Type,
+													const typename DomainTraits<DomainT>::Type) noexcept
 	{
 		assert(false);
 		return false;

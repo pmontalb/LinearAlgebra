@@ -99,7 +99,7 @@ namespace la
 	Matrix<T, ProviderT>::Matrix(const Vector<T, ProviderT>& rhs, const std::size_t startOffset, const std::size_t nRows, const std::size_t nCols) noexcept : Base(false), _buffer(0x0, nRows, nCols)
 	{
 		assert(startOffset + nRows * nCols <= rhs.Size());
-		_buffer.pointer = rhs._buffer.pointer + startOffset * rhs._buffer.ElementarySize();
+		_buffer.pointer = rhs.GetBuffer().pointer + startOffset * rhs.GetBuffer().ElementarySize();
 		SetUp(nCols);
 	}
 	template<typename T, Provider ProviderT>
@@ -213,7 +213,7 @@ namespace la
 	constexpr Matrix<T, ProviderT>& Matrix<T, ProviderT>::CopyFrom(U&& rhs) noexcept
 	{
 		if constexpr (std::is_base_of_v<detail::Buffer<ProviderT, Domain>, std::decay_t<U>>)
-			Base::CopyFrom(_buffer, rhs._buffer);
+			Base::CopyFrom(_buffer, rhs.GetBuffer());
 		else
 			Base::CopyFrom(_buffer, rhs);
 		return *this;
@@ -323,7 +323,7 @@ namespace la
 			assert(Cols() == out.Size());
 		}
 
-		Base::Dot(out._buffer, _buffer, rhs._buffer, lhsOperation, alpha, beta);
+		Base::Dot(out.GetBuffer(), _buffer, rhs.GetBuffer(), lhsOperation, alpha, beta);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -343,9 +343,9 @@ namespace la
 		assert((rowWise && ones.Size() == Rows()) || (!rowWise && ones.Size() == Cols()));
 
 		if (rowWise)
-			Base::KroneckerProduct(_buffer, ones._buffer, rhs._buffer, alpha);
+			Base::KroneckerProduct(_buffer, ones.GetBuffer(), rhs.GetBuffer(), alpha);
 		else
-			Base::KroneckerProduct(_buffer, rhs._buffer, ones._buffer, alpha);
+			Base::KroneckerProduct(_buffer, rhs.GetBuffer(), ones.GetBuffer(), alpha);
 
 		return *this;
 	}
@@ -353,7 +353,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::KroneckerProduct(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs, const T alpha) noexcept
 	{
-		Base::KroneckerProduct(out._buffer, lhs._buffer, rhs._buffer, alpha);
+		Base::KroneckerProduct(out.GetBuffer(), lhs.GetBuffer(), rhs.GetBuffer(), alpha);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -373,7 +373,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::RowWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
 	{
-		Base::RowWiseSum(out._buffer, _buffer, cache._buffer, MatrixOperation::None);
+		Base::RowWiseSum(out.GetBuffer(), _buffer, cache.GetBuffer(), MatrixOperation::None);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -393,7 +393,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseSum(Vector<T, ProviderT>& out, Vector<T, ProviderT>& cache) const noexcept
 	{
-		Base::RowWiseSum(out._buffer, _buffer, cache._buffer, MatrixOperation::Transpose);
+		Base::RowWiseSum(out.GetBuffer(), _buffer, cache.GetBuffer(), MatrixOperation::Transpose);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -401,7 +401,7 @@ namespace la
 	{
 		assert(Cols() == alpha.Size());
 
-		Base::ScaleColumns(_buffer, alpha._buffer);
+		Base::ScaleColumns(_buffer, alpha.GetBuffer());
 	}
 
 	// Level-3 BLAS
@@ -468,8 +468,8 @@ namespace la
 										   const T alpha, const T beta) const noexcept
 	{
 		auto shiftedLhsBuffer = _buffer;
-		auto shiftedRhsBuffer = rhs._buffer;
-		auto shiftedOutBuffer = out._buffer;
+		auto shiftedRhsBuffer = rhs.GetBuffer();
+		auto shiftedOutBuffer = out.GetBuffer();
 		if (rhsOperation == MatrixOperation::Transpose)
 		{
 			shiftedRhsBuffer.nRows = rhs.Cols();
@@ -602,7 +602,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseArgAbsMinimum(Vector<int, ProviderT>& out) const noexcept
 	{
-		Base::ColumnWiseArgAbsMinimum(out._buffer, _buffer);
+		Base::ColumnWiseArgAbsMinimum(out.GetBuffer(), _buffer);
 	}
 
 	template<typename T, Provider ProviderT>
@@ -615,7 +615,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::ColumnWiseArgAbsMaximum(Vector<int, ProviderT>& out) const noexcept
 	{
-		Base::ColumnWiseArgAbsMaximum(out._buffer, _buffer);
+		Base::ColumnWiseArgAbsMaximum(out.GetBuffer(), _buffer);
 	}
 
 	// operators

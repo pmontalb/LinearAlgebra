@@ -47,31 +47,31 @@ namespace la
 		[[nodiscard]] static bool LuFactorization(Matrix<T, ProviderT>& A, Vector<int, ProviderT>& pivot)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::LuFactorization(A._buffer, pivot._buffer);
+				return la::routines::host::LuFactorization(A.GetBuffer(), pivot.GetBuffer());
 			else
-				return la::routines::device::LuFactorization(A._buffer, pivot._buffer);
+				return la::routines::device::LuFactorization(A.GetBuffer(), pivot.GetBuffer());
 		}
 		[[nodiscard]] static bool LuSolve(const Matrix<T, ProviderT>& luFactorization, Matrix<T, ProviderT>& rhs, const Vector<int, ProviderT>& pivot, MatrixOperation opA)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::LuSolve(luFactorization._buffer, rhs._buffer, pivot._buffer, opA);
+				return la::routines::host::LuSolve(luFactorization.GetBuffer(), rhs.GetBuffer(), pivot.GetBuffer(), opA);
 			else
-				return la::routines::device::LuSolve(luFactorization._buffer, rhs._buffer, pivot._buffer, opA);
+				return la::routines::device::LuSolve(luFactorization.GetBuffer(), rhs.GetBuffer(), pivot.GetBuffer(), opA);
 		}
 
 		[[nodiscard]] bool QrFactorization(Matrix<T, ProviderT>& A, Vector<T, ProviderT>& tau)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::QrFactorization(A._buffer, tau._buffer, _workBuffer);
+				return la::routines::host::QrFactorization(A.GetBuffer(), tau.GetBuffer(), _workBuffer);
 			else
-				return la::routines::device::QrFactorization(A._buffer, tau._buffer, _workBuffer);
+				return la::routines::device::QrFactorization(A.GetBuffer(), tau.GetBuffer(), _workBuffer);
 		}
 		[[nodiscard]] bool QrSolve(const Matrix<T, ProviderT>& qrFactorization, Matrix<T, ProviderT>& rhs, const Vector<T, ProviderT>& tau, MatrixOperation opA)
 		{
 			if constexpr (OnHost<ProviderT>())
-				return la::routines::host::QrSolve(qrFactorization._buffer, rhs._buffer, tau._buffer, _workBuffer, opA);
+				return la::routines::host::QrSolve(qrFactorization.GetBuffer(), rhs.GetBuffer(), tau.GetBuffer(), _workBuffer, opA);
 			else
-				return la::routines::device::QrSolve(qrFactorization._buffer, rhs._buffer, tau._buffer, _workBuffer, opA);
+				return la::routines::device::QrSolve(qrFactorization.GetBuffer(), rhs.GetBuffer(), tau.GetBuffer(), _workBuffer, opA);
 		}
 
 	private:

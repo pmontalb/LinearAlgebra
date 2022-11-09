@@ -144,8 +144,9 @@ namespace la::routines::device
 
 	// y = alpha * A * x + beta * y
 	template<Provider ProviderT, MathDomain DomainT>
-	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x, const MatrixOperation opA,
-					const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+	inline void Dot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x,
+					const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha,
+					const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -463,7 +464,8 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseDot(buffer::MemoryBuffer<ProviderT, DomainT>& y, const buffer::SparseMemoryTile<ProviderT, DomainT>& A, const buffer::MemoryBuffer<ProviderT, DomainT>& x,
-						  const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+						  buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const MatrixOperation opA, const typename DomainTraits<DomainT>::Type alpha,
+						  const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -473,12 +475,12 @@ namespace la::routines::device
 		assert(A.nRows == y.size);
 		assert(A.nCols == x.size);
 
-		INVOKE_PROVIDER_FUNCTION(SparseDot, y, A, x, opA, alpha, beta);
+		INVOKE_PROVIDER_FUNCTION(SparseDot, y, A, x, workBuffer, opA, alpha, beta);
 	}
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void BatchedSparseDot(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
-									  const typename DomainTraits<DomainT>::Type beta) noexcept
+								 const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+								 const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -494,7 +496,8 @@ namespace la::routines::device
 
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void SparseMultiply(buffer::MemoryTile<ProviderT, DomainT>& A, const buffer::SparseMemoryTile<ProviderT, DomainT>& B, const buffer::MemoryTile<ProviderT, DomainT>& C,
-							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+							   buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const bool preprocess, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+							   const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -505,12 +508,12 @@ namespace la::routines::device
 		assert(A.nCols == C.nCols);
 		assert(B.nCols == C.nRows);
 
-		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, opB, alpha, beta);
+		INVOKE_PROVIDER_FUNCTION(SparseMultiply, A, B, C, workBuffer, preprocess, opB, alpha, beta);
 	}
 	template<Provider ProviderT, MathDomain DomainT>
 	inline void BatchedSparseMultiply(buffer::MemoryCube<ProviderT, DomainT>& A, const buffer::SparseMemoryCube<ProviderT, DomainT>& B, const buffer::MemoryCube<ProviderT, DomainT>& C,
-									  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC,const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
-									  const typename DomainTraits<DomainT>::Type beta) noexcept
+									  buffer::MemoryBuffer<ProviderT, DomainT>& workBuffer, const bool preprocess, const std::size_t strideRows, const std::size_t strideValues,
+									  const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
 
@@ -521,7 +524,7 @@ namespace la::routines::device
 		assert(A.nCols == C.nCols);
 		assert(B.nCols == C.nRows);
 
-		INVOKE_PROVIDER_FUNCTION(BatchedSparseMultiply, A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
+		INVOKE_PROVIDER_FUNCTION(BatchedSparseMultiply, A, B, C, workBuffer, preprocess, strideRows, strideValues, strideC, opB, alpha, beta);
 	}
 
 	// Tridiagonal BLAS

@@ -72,7 +72,6 @@ namespace la
 		tmpValues.CopyFrom(values);
 
 		auto tmp = buffer::ExtractSparseMatrixBufferFromCube(_buffer, 0);
-		tmp.size /= Matrices();
 		this->AllocateCsrHandle(tmp);
 		_buffer.thirdPartyHandle = tmp.thirdPartyHandle;
 
@@ -189,10 +188,10 @@ namespace la
 		// sparsity pattern is homogenous
 		assert(NonZeroes() % Matrices() == 0);
 		const auto nonZerosPerMatrix = NonZeroes() / Matrices();
-		const auto matrixSize = nonZerosPerMatrix * _buffer.ElementarySize();
 		for (std::size_t i = 0; i < nMatrices; i++)
-			_matrices.emplace_back(la::buffer::SparseMemoryTile<ProviderT, Domain> { _buffer.pointer + i * matrixSize, nonZerosPerMatrix, _buffer.nonZeroColumnIndices + i * matrixSize,
-																					 _buffer.nNonZeroRows + i * (Rows() + 1) * _buffer.ElementarySize(), _buffer.nRows, _buffer.nCols,
+			_matrices.emplace_back(la::buffer::SparseMemoryTile<ProviderT, Domain> { _buffer.pointer + i * nonZerosPerMatrix * _buffer.ElementarySize(), nonZerosPerMatrix,
+																					 _buffer.nonZeroColumnIndices + i * nonZerosPerMatrix * sizeof(int),
+																					 _buffer.nNonZeroRows + i * (Rows() + 1) * sizeof(int), _buffer.nRows, _buffer.nCols,
 																					 _buffer.leadingDimension });
 
 		assert(_matrices.size() == nMatrices);
@@ -217,44 +216,6 @@ namespace la
 	const SparseMatrix<T, ProviderT>& SparseCube<T, ProviderT>::GetMatrix(const std::size_t matrix) const noexcept
 	{
 		return _matrices[matrix];
-	}
-
-	template<typename T, Provider ProviderT>
-	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Cube<T, ProviderT>& rhs) const noexcept
-	{
-		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
-		BatchedMultiply(out, rhs);
-		return out;
-	}
-
-	template<typename T, Provider ProviderT>
-	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs) const noexcept
-	{
-		assert(out.Rows() == Rows());
-		assert(Cols() == rhs.Rows());
-		assert(out.Cols() == rhs.Cols());
-		assert(rhs.Matrices() == Matrices());
-
-		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), Rows() + 1, NonZeroes() / Matrices(), rhs.Rows() * rhs.Cols(), MatrixOperation::None, T(1), T(0));
-	}
-
-	template<typename T, Provider ProviderT>
-	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Matrix<T, ProviderT>& rhs) const noexcept
-	{
-		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
-		BatchedMultiply(out, rhs);
-		return out;
-	}
-
-	template<typename T, Provider ProviderT>
-	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept
-	{
-		assert(out.Rows() == Rows());
-		assert(Cols() == rhs.Rows());
-		assert(out.Cols() == rhs.Cols());
-		assert(rhs.Matrices() == Matrices());
-
-		Base::BatchedMultiply(out.GetBuffer(), _buffer, buffer::MemoryCube<ProviderT, Domain> { rhs.GetBuffer() }, Rows() + 1, NonZeroes() / Matrices(), 0, MatrixOperation::None, T(1), T(0));
 	}
 
 	template<typename T, Provider ProviderT>
@@ -287,7 +248,94 @@ namespace la
 		assert(out.Rows() == Rows());
 		assert(out.Cols() == Matrices());
 
-		Base::BatchedDot(out.GetBuffer(), _buffer,buffer::MemoryTile<ProviderT, Domain>{ rhs.GetBuffer() }, Rows() + 1, NonZeroes() / Matrices(), 0, MatrixOperation::None, T(1), T(0));
+		Base::BatchedDot(out.GetBuffer(), _buffer, buffer::MemoryTile<ProviderT, Domain> { rhs.GetBuffer() }, Rows() + 1, NonZeroes() / Matrices(), 0, MatrixOperation::None, T(1), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Cube<T, ProviderT>& rhs) const noexcept
+	{
+		Vector<T, ProviderT> workBuffer;
+		return BatchedMultiply(rhs, workBuffer);
+	}
+
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs) const noexcept
+	{
+		Vector<T, ProviderT> workBuffer;
+		BatchedMultiply(out, rhs, workBuffer, false);
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		Vector<T, ProviderT> workBuffer;
+		return BatchedMultiply(rhs, workBuffer, false);
+	}
+
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept
+	{
+		Vector<T, ProviderT> workBuffer;
+		BatchedMultiply(out, rhs, workBuffer, false);
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept
+	{
+		return BatchedMultiply(rhs, workBuffer, false);
+	}
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept
+	{
+		BatchedMultiply(out, rhs, workBuffer, false);
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept
+	{
+		return BatchedMultiply(rhs, workBuffer, false);
+	}
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept
+	{
+		BatchedMultiply(out, rhs, workBuffer, false);
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept
+	{
+		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
+		BatchedMultiply(out, rhs, workBuffer, preprocess);
+		return out;
+	}
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept
+	{
+		assert(out.Rows() == Rows());
+		assert(Cols() == rhs.Rows());
+		assert(out.Cols() == rhs.Cols());
+		assert(rhs.Matrices() == Matrices());
+
+		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), workBuffer.GetBuffer(), preprocess, Rows() + 1, NonZeroes() / Matrices(), rhs.Rows() * rhs.Cols(), MatrixOperation::None, T(1), T(0));
+	}
+
+	template<typename T, Provider ProviderT>
+	Cube<T, ProviderT> SparseCube<T, ProviderT>::BatchedMultiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept
+	{
+		Cube<T, ProviderT> out(Rows(), rhs.Cols(), Matrices());
+		BatchedMultiply(out, rhs, workBuffer, preprocess);
+		return out;
+	}
+	template<typename T, Provider ProviderT>
+	void SparseCube<T, ProviderT>::BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept
+	{
+		assert(out.Rows() == Rows());
+		assert(Cols() == rhs.Rows());
+		assert(out.Cols() == rhs.Cols());
+		assert(rhs.Matrices() == Matrices());
+
+		Base::BatchedMultiply(out.GetBuffer(), _buffer, buffer::MemoryCube<ProviderT, Domain> { rhs.GetBuffer() }, workBuffer.GetBuffer(), preprocess, Rows() + 1, NonZeroes() / Matrices(), 0,
+							  MatrixOperation::None, T(1), T(0));
 	}
 
 	template<typename T, Provider ProviderT>

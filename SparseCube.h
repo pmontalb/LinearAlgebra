@@ -45,17 +45,29 @@ namespace la
 		[[nodiscard]] constexpr auto& GetBuffer() noexcept { return _buffer; }
 
 		// BLAS
+		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Matrix<T, ProviderT>& rhs) const noexcept;
+		void BatchedDot(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept;
+
+		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Vector<T, ProviderT>& rhs) const noexcept;
+		void BatchedDot(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& rhs) const noexcept;
+
 		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Cube<T, ProviderT>& rhs) const noexcept;
 		void BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs) const noexcept;
 
 		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Matrix<T, ProviderT>& rhs) const noexcept;
 		void BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept;
 
-		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Matrix<T, ProviderT>& rhs) const noexcept;
-		void BatchedDot(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept;
+		void BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept;
 
-		[[nodiscard]] Matrix<T, ProviderT> BatchedDot(const Vector<T, ProviderT>& rhs) const noexcept;
-		void BatchedDot(Matrix<T, ProviderT>& out, const Vector<T, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept;
+		void BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer) const noexcept;
+
+		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept;
+		void BatchedMultiply(Cube<T, ProviderT>& out, const Cube<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept;
+
+		[[nodiscard]] Cube<T, ProviderT> BatchedMultiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept;
+		void BatchedMultiply(Cube<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess) const noexcept;
 
 		Cube<T, ProviderT> operator*(const Cube<T, ProviderT>& rhs) const noexcept;
 		Matrix<T, ProviderT> operator*(const Matrix<T, ProviderT>& rhs) const noexcept;

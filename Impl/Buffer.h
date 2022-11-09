@@ -407,35 +407,39 @@ namespace la::detail
 			else
 				la::routines::device::FreeCsrHandle(A);
 		}
-		static void Dot(MemoryBuffer& out, const SparseMemoryTile& lhs, const MemoryBuffer& rhs, const MatrixOperation lhsOperation, const Type alpha, const Type beta) noexcept
+		static void Dot(MemoryBuffer& out, const SparseMemoryTile& lhs, const MemoryBuffer& rhs, MemoryBuffer& workBuffer, const MatrixOperation lhsOperation, const Type alpha,
+						const Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
 			else
-				la::routines::device::SparseDot(out, lhs, rhs, lhsOperation, alpha, beta);
+				la::routines::device::SparseDot(out, lhs, rhs, workBuffer, lhsOperation, alpha, beta);
 		}
-		static void BatchedDot(MemoryTile& A, const SparseMemoryCube& B, const MemoryTile& C,  const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB,
-							   const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+
+		static void BatchedDot(MemoryTile& A, const SparseMemoryCube& B, const MemoryTile& C, const std::size_t strideRows, const std::size_t strideValues,
+							   const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::BatchedSparseDot(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 			else
 				la::routines::device::BatchedSparseDot(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 		}
-		static void Multiply(MemoryTile& A, const SparseMemoryTile& B, const MemoryTile& C, const MatrixOperation opB, const Type alpha, const Type beta)
+		static void Multiply(MemoryTile& A, const SparseMemoryTile& B, const MemoryTile& C, MemoryBuffer& workBuffer, const bool preprocess, const MatrixOperation opB, const Type alpha,
+							 const Type beta)
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::SparseMultiply(A, B, C, opB, alpha, beta);
 			else
-				la::routines::device::SparseMultiply(A, B, C, opB, alpha, beta);
+				la::routines::device::SparseMultiply(A, B, C, workBuffer, preprocess, opB, alpha, beta);
 		}
-		static void BatchedMultiply(MemoryCube& A, const SparseMemoryCube& B, const MemoryCube& C, const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB,
-									const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+		static void BatchedMultiply(MemoryCube& A, const SparseMemoryCube& B, const MemoryCube& C, MemoryBuffer& workBuffer, const bool preprocess, const std::size_t strideRows,
+									const std::size_t strideValues, const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha,
+									const typename DomainTraits<DomainT>::Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::BatchedSparseMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
 			else
-				la::routines::device::BatchedSparseMultiply(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);
+				la::routines::device::BatchedSparseMultiply(A, B, C, workBuffer, preprocess, strideRows, strideValues, strideC, opB, alpha, beta);
 		}
 
 		// Tridiagonal BLAS

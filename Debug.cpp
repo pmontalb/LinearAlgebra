@@ -6,11 +6,12 @@ int main()
 {
 	using Real = float;
 //	static constexpr auto Provider = la::defaultProvider;
-	static constexpr auto Provider = la::Provider::Mkl;
+		static constexpr auto Provider = la::Provider::Mkl;
+//	static constexpr auto Provider = la::Provider::cuBlas;
 
 	static constexpr auto M = 3;
 	static constexpr auto N = 10;
-	using sm = la::SparseMatrix<float, Provider>;
+	using sm = la::SparseMatrix<Real, Provider>;
 	std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 	for (std::size_t m = 0; m < M; ++m)
 	{
@@ -28,18 +29,20 @@ int main()
 	auto sc = la::SparseCube<Real, Provider>(triples, N, N);
 	std::cout << sc << std::endl;
 
-	la::Cube<float, Provider> C(N, N, M);
+	la::Cube<Real, Provider> C(N, N, M);
 	C.RandomGaussian();
 
 	const auto m = sc * C;
 	for (std::size_t k = 0; k < C.Matrices(); ++k)
 	{
 		const auto m2 = sc.GetMatrix(k) * C.GetMatrix(k);
+//		std::cout << m.GetMatrix(k) << std::endl;
+//		std::cout << m2 << std::endl;
 		const auto err = m2 - m.GetMatrix(k);
-//		std::cout << "k=" << k << std::endl << err << std::endl;
+				std::cout << "k=" << k << std::endl << err << std::endl;
 	}
 
-	la::Matrix<float, Provider> u(N, M);
+	la::Matrix<Real, Provider> u(N, M);
 	u.RandomGaussian();
 
 	const auto m2 = sc * u;

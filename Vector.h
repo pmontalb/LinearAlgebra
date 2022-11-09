@@ -23,19 +23,6 @@ namespace la
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
-
-		template<typename U, Provider P>
-		friend class Matrix;
-
-		template<typename U, Provider P>
-		friend class IDenseSolver;
-
-		template<typename U, Provider P>
-		friend class SparseVector;
-
-		template<typename U, Provider P>
-		friend class SparseMatrix;
-
 	public:
 		// constructors
 		Vector() = default;

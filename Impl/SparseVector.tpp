@@ -125,7 +125,7 @@ namespace la
 	{
 		assert(rhs.Size() == _denseSize);
 		Vector<T, ProviderT> ret(rhs);
-		Base::AddEqual(ret._buffer, _buffer, alpha);
+		Base::AddEqual(ret.GetBuffer(), _buffer, alpha);
 		return ret;
 	}
 

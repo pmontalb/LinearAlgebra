@@ -27,6 +27,6 @@ namespace la::buffer
 		assert(matrix < rhs.nCubes);
 		const auto nonZerosPerCube =  rhs.size / rhs.nCubes;
 		return SparseMemoryTile<ProviderT, DomainT>{ rhs.pointer + matrix * nonZerosPerCube * rhs.ElementarySize(),
-													  nonZerosPerCube, rhs.nonZeroColumnIndices + matrix * nonZerosPerCube * rhs.ElementarySize(), rhs.nNonZeroRows + (rhs.nRows + 1) * matrix * rhs.ElementarySize(), rhs.nRows, rhs.nCols, rhs.leadingDimension };
+													  nonZerosPerCube, rhs.nonZeroColumnIndices + matrix * nonZerosPerCube * sizeof(int), rhs.nNonZeroRows + (rhs.nRows + 1) * matrix * sizeof(int), rhs.nRows, rhs.nCols, rhs.leadingDimension };
 	}
 }	 // namespace la::buffer
