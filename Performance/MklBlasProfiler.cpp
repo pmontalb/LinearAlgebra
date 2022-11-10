@@ -3,13 +3,6 @@
 
 int main(int argc, char** argv)
 {
-	std::string outPath;
-	if (argc == 2)
-		outPath = argv[1];
-	else
-		outPath = "/tmp/mklblas";
-	Run<la::Provider::Mkl>(outPath);
+	Main<la::Provider::Mkl>(argc, argv);
+	return 0;
 }
-
-
-

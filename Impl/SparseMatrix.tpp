@@ -205,22 +205,17 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> SparseMatrix<T, ProviderT>::Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
 	{
+		Vector<T, ProviderT> ret(Rows());
 		Vector<T, ProviderT> workBuffer;
-		return Dot(rhs, workBuffer, lhsOperation, alpha, beta);
+		Dot(ret, rhs, workBuffer, lhsOperation, alpha, beta);
+
+		return ret;
 	}
 	template<typename T, Provider ProviderT>
 	void SparseMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
 	{
 		Vector<T, ProviderT> workBuffer;
 		Dot(out, rhs, workBuffer, lhsOperation, alpha, beta);
-	}
-
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> SparseMatrix<T, ProviderT>::Dot(const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
-	{
-		Vector<T, ProviderT> ret(Rows());
-		Dot(ret, rhs, workBuffer, lhsOperation, alpha, beta);
-		return ret;
 	}
 
 	template<typename T, Provider ProviderT>

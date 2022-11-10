@@ -13,98 +13,241 @@ inline void Serialize(const nlohmann::json& j, const std::string& filePath) noex
 	os << j << std::endl;
 }
 
-template<la::Provider ProviderT>
+enum class Task
+{
+	None,
+	Dot,
+	Multiply,
+	SparseDot,
+	SparseMultiply,
+	BatchedDot,
+	BatchedMultiply,
+	BatchedSparseDot,
+	BatchedSparseMultiply,
+	TridiagonalDot,
+	TridiagonalMultiply,
+	LuSolve,
+	QrSolve,
+	TridiagonalSolve,
+	COUNT
+};
+
+static constexpr const char* ToString(const Task task)
+{
+	switch (task)
+	{
+		case Task::None:
+			return "None";
+		case Task::Dot:
+			return "Dot";
+		case Task::Multiply:
+			return "Multiply";
+		case Task::SparseDot:
+			return "SparseDot";
+		case Task::SparseMultiply:
+			return "SparseMultiply";
+		case Task::BatchedDot:
+			return "BatchedDot";
+		case Task::BatchedMultiply:
+			return "BatchedMultiply";
+		case Task::BatchedSparseDot:
+			return "BatchedSparseDot";
+		case Task::BatchedSparseMultiply:
+			return "BatchedSparseMultiply";
+		case Task::TridiagonalDot:
+			return "TridiagonalDot";
+		case Task::TridiagonalMultiply:
+			return "TridiagonalMultiply";
+		case Task::LuSolve:
+			return "LuSolve";
+		case Task::QrSolve:
+			return "QrSolve";
+		case Task::TridiagonalSolve:
+			return "TridiagonalSolve";
+		default:
+			return "?";
+	}
+}
+
+static constexpr const char* ToString(const la::MathDomain domain)
+{
+	switch (domain)
+	{
+		case la::MathDomain::Null:
+			return "Null";
+		case la::MathDomain::Int:
+			return "Int";
+		case la::MathDomain::Float:
+			return "Float";
+		case la::MathDomain::Double:
+			return "Double";
+		case la::MathDomain::UnsignedChar:
+			return "UnsignedChar";
+		default:
+			return "?";
+	}
+}
+
+static inline Task GetTask(const std::string& taskStr) noexcept
+{
+	for (auto task = 0; task < static_cast<int>(Task::COUNT); ++task)
+		if (taskStr == ToString(static_cast<Task>(task)))
+			return static_cast<Task>(task);
+
+	std::cerr << "task=" << taskStr << " is unsupported" << std::endl;
+	std::exit(1);
+}
+
+static inline la::MathDomain GetMathDomain(const std::string& domainStr) noexcept
+{
+	if (domainStr == "float" || domainStr == "f" || domainStr == "single" || domainStr == "s")
+		return la::MathDomain::Float;
+	if (domainStr == "double" || domainStr == "d")
+		return la::MathDomain::Double;
+
+	std::cerr << "domain=" << domainStr << " is unsupported" << std::endl;
+	std::exit(1);
+}
+
+static constexpr std::array<std::size_t, 10> GetSizes(const Task task)
+{
+	switch (task)
+	{
+		case Task::Dot:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::Multiply:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::SparseDot:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::SparseMultiply:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::BatchedDot:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::BatchedMultiply:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::BatchedSparseDot:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::BatchedSparseMultiply:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::TridiagonalDot:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::TridiagonalMultiply:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::LuSolve:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::QrSolve:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		case Task::TridiagonalSolve:
+			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+		default:
+			return {};
+	}
+}
+
+template<const Task TaskT, typename T, la::Provider ProviderT>
+decltype(auto) GetProfiler(const la::perf::Config& config)
+{
+	if constexpr (TaskT == Task::Dot)
+		return la::perf::MatrixVectorDot<T, ProviderT>(config);
+	else if constexpr (TaskT == Task::Multiply)
+		return la::perf::MatrixMultiply<T, ProviderT>(config);
+	else if constexpr (TaskT == Task::SparseDot)
+		return la::perf::SparseMatrixVectorDot<T, ProviderT>(config);
+	else if constexpr (TaskT == Task::SparseMultiply)
+		return la::perf::SparseMatrixMultiply<T, ProviderT>(config);
+	else if constexpr (TaskT == Task::BatchedDot)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::BatchedMultiply)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::BatchedSparseDot)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::BatchedSparseMultiply)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::TridiagonalDot)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::TridiagonalMultiply)
+		// TODO
+		std::exit(1);
+	else if constexpr (TaskT == Task::LuSolve)
+		return la::perf::DenseSolver<T, ProviderT, la::LuDenseSolver<T, ProviderT>>(config);
+	else if constexpr (TaskT == Task::QrSolve)
+		return la::perf::DenseSolver<T, ProviderT, la::QrDenseSolver<T, ProviderT>>(config);
+	else if constexpr (TaskT == Task::TridiagonalSolve)
+		// TODO
+		std::exit(1);
+	else
+	{
+		std::exit(1);
+	}
+}
+
+template<la::MathDomain DomainT, la::Provider ProviderT, Task TaskT>
 void Run(std::string outPath)
 {
-	std::size_t N[] = { 10, 20, 50, 100, 200, 500, }; //1000, 2000 };
-
 	la::perf::Config config;
 	config.nIterations = 100;
 	config.nIterationsPerCycle = 1;
 	config.nWarmUpIterations = 1;
 
-	for (auto n: N)
+	using Real = typename la::DomainTraits<DomainT>::Type;
+	const auto sizes = GetSizes(TaskT);
+	for (auto size : sizes)
 	{
-		config.N = n;
+		config.N = size;
 
-		std::cout << "N=" << n << " | running gemv<float>... ";
-		{
-			std::string filePath = outPath + ".gemv." + std::to_string(n) + ".float.json";
-			la::perf::MatrixVectorDot<float, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running gemv<double>... ";
-		{
-			std::string filePath = outPath + ".gemv." + std::to_string(n) + ".double.json";
-			la::perf::MatrixVectorDot<double, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running gemm<float>... ";
-		{
-			std::string filePath = outPath + ".gemm." + std::to_string(n) + ".float.json";
-			la::perf::MatrixMultiply<float, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running gemm<double>... ";
-		{
-			std::string filePath = outPath + ".gemm." + std::to_string(n) + ".double.json";
-			la::perf::MatrixMultiply<double, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running Tgemm<float>... ";
-		{
-			std::string filePath = outPath + ".tgemm." + std::to_string(n) + ".float.json";
-			la::perf::MatrixTransposeMultiply<float, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running Tgemm<double>... ";
-		{
-			std::string filePath = outPath + ".tgemm." + std::to_string(n) + ".double.json";
-			la::perf::MatrixTransposeMultiply<double, ProviderT> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running lu<float>... ";
-		{
-			std::string filePath = outPath + ".lu." + std::to_string(n) + ".float.json";
-			la::perf::DenseSolver<float, ProviderT, la::LuDenseSolver<float, ProviderT>> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running lu<double>... ";
-		{
-			std::string filePath = outPath + ".lu." + std::to_string(n) + ".double.json";
-			la::perf::DenseSolver<double, ProviderT, la::LuDenseSolver<double, ProviderT>> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running qr<float>... ";
-		{
-			std::string filePath = outPath + ".qr." + std::to_string(n) + ".float.json";
-			la::perf::DenseSolver<float, ProviderT, la::QrDenseSolver<float, ProviderT>> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
-
-		std::cout << "N=" << n << " | running qr<double>... ";
-		{
-			std::string filePath = outPath + ".qr." + std::to_string(n) + ".double.json";
-			la::perf::DenseSolver<double, ProviderT, la::QrDenseSolver<double, ProviderT>> profiler(config);
-			profiler.Profile();
-			Serialize(profiler.ToJson(), filePath);
-		}
+		std::string filePath = outPath + "." + ToString(TaskT) + "." + std::to_string(size) + "." + ToString(DomainT) + ".json";
+		auto profiler = GetProfiler<TaskT, Real, ProviderT>(config);
+		profiler.Profile();
+		Serialize(profiler.ToJson(), filePath);
 	}
+}
+
+template<la::Provider ProviderT>
+void Main(int argc, char** argv)
+{
+	if (argc < 4)
+		std::exit(1);
+
+	const std::string outPath = argv[1];
+	const auto task = GetTask(argv[2]);
+
+#define TASK_RUNNER(TASK)                                                                                                                                                                              \
+	if (GetMathDomain(argv[3]) == la::MathDomain::Float)                                                                                                                                               \
+		Run<la::MathDomain::Float, ProviderT, TASK>(outPath);                                                                                                                                          \
+	else if (GetMathDomain(argv[3]) == la::MathDomain::Double)                                                                                                                                         \
+		Run<la::MathDomain::Double, ProviderT, TASK>(outPath);                                                                                                                                         \
+	else                                                                                                                                                                                               \
+		std::exit(1);
+
+#define CASE_RUNNER(TASK)                                                                                                                                                                              \
+	case TASK:                                                                                                                                                                                         \
+		TASK_RUNNER(TASK);                                                                                                                                                                             \
+		break
+
+	switch (task)
+	{
+		CASE_RUNNER(Task::Dot);
+		CASE_RUNNER(Task::Multiply);
+		CASE_RUNNER(Task::SparseDot);
+		CASE_RUNNER(Task::SparseMultiply);
+		//		CASE_RUNNER(Task::BatchedDot);
+		//		CASE_RUNNER(Task::BatchedMultiply);
+		//		CASE_RUNNER(Task::BatchedSparseDot);
+		//		CASE_RUNNER(Task::BatchedSparseMultiply);
+		//		CASE_RUNNER(Task::TridiagonalDot);
+		//		CASE_RUNNER(Task::TridiagonalMultiply);
+		CASE_RUNNER(Task::LuSolve);
+		CASE_RUNNER(Task::QrSolve);
+			//		CASE_RUNNER(Task::TridiagonalSolve);
+		default:
+			std::cerr << "task=" << ToString(task) << " not implemented" << std::endl;
+			std::exit(1);
+	}
+
+	std::exit(0);
 }

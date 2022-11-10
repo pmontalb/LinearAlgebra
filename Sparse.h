@@ -48,7 +48,7 @@ namespace la
 	SETTER(gpu, Provider::cuBlas)
 
 	// chosen at cmake time
-	SETTER(std, defaultProvider)
+	SETTER(def, defaultProvider)
 }
 
 #undef SETTER
