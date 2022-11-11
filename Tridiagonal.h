@@ -2,12 +2,13 @@
 #pragma once
 
 #include "TridiagonalMatrix.h"
+#include "TridiagonalMatrixCollection.h"
 
 #define SETTER(NAMESPACE, ENUM)                                                                                                                                                                        \
 	namespace NAMESPACE                                                                                                                                                                                \
 	{                                                                                                                                                                                                  \
 		template<typename T>                                                                                                                                                                           \
-		using TridiagonalMatrix = la::TridiagonalMatrix<T, ENUM>;                                                                                                                            \
+		using TridiagonalMatrix = la::TridiagonalMatrix<T, ENUM>;                                                                                                                                      \
                                                                                                                                                                                                        \
 		/* STL-like */                                                                                                                                                                                 \
 		template<typename T>                                                                                                                                                                           \
@@ -18,6 +19,19 @@
 		using TridiagonalMatrixX = TridiagonalMatrix<T>;                                                                                                                                               \
 		using TridiagonalMatrixXd = TridiagonalMatrix<double>;                                                                                                                                         \
 		using TridiagonalMatrixXf = TridiagonalMatrix<float>;                                                                                                                                          \
+                                                                                                                                                                                                       \
+		template<typename T>                                                                                                                                                                           \
+		using StridedTridiagonalMatrices = la::StridedTridiagonalMatrices<T, ENUM>;                                                                                                                    \
+                                                                                                                                                                                                       \
+		/* STL-like */                                                                                                                                                                                 \
+		template<typename T>                                                                                                                                                                           \
+		using strided_tridiagonal_matrices = StridedTridiagonalMatrices<T>;                                                                                                                            \
+                                                                                                                                                                                                       \
+		/* Eigen-like */                                                                                                                                                                               \
+		template<typename T>                                                                                                                                                                           \
+		using StridedTridiagonalMatricesX = StridedTridiagonalMatrices<T>;                                                                                                                             \
+		using StridedTridiagonalMatricesXd = StridedTridiagonalMatrices<double>;                                                                                                                       \
+		using StridedTridiagonalMatricesXf = StridedTridiagonalMatrices<float>;                                                                                                                        \
 	}
 
 // typedefs
@@ -35,6 +49,6 @@ namespace la
 
 	// chosen at cmake time
 	SETTER(def, defaultProvider)
-}
+}	 // namespace la
 
 #undef SETTER

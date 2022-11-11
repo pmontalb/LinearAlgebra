@@ -99,7 +99,7 @@ namespace la
 		if (!needAlloc && (_buffer.size != rhs.Size() || _buffer.nRows != rhs._buffer.nRows))
 		{
 			needAlloc = true;
-			~SparseMatrix();
+			this->~SparseMatrix();
 		}
 
 		if (needAlloc)
@@ -135,8 +135,7 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
-	SparseMatrix<T, ProviderT>::SparseMatrix(const la::buffer::SparseMemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept
-		: Base(false), _buffer(nonOwningBuffer)
+	SparseMatrix<T, ProviderT>::SparseMatrix(const la::buffer::SparseMemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept : Base(false), _buffer(nonOwningBuffer)
 	{
 		this->AllocateCsrHandle(_buffer);
 	}
@@ -219,7 +218,8 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
-	void SparseMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
+	void SparseMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const T alpha,
+										 const T beta) const noexcept
 	{
 		if (lhsOperation == MatrixOperation::None)
 		{
@@ -258,20 +258,20 @@ namespace la
 
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const T alpha,
-												const T beta) const noexcept
+															  const T beta) const noexcept
 	{
 		return Multiply(rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 	template<typename T, Provider ProviderT>
 	void SparseMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const T alpha,
-				  const T beta) const noexcept
+											  const T beta) const noexcept
 	{
 		Multiply(out, rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation, const T alpha,
-												const T beta) const noexcept
+	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation,
+															  const T alpha, const T beta) const noexcept
 	{
 		std::size_t nRows = 0;
 		if (lhsOperation == MatrixOperation::None)
@@ -285,8 +285,8 @@ namespace la
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	void SparseMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation, const T alpha,
-				  const T beta) const noexcept
+	void SparseMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation,
+											  const T alpha, const T beta) const noexcept
 	{
 		Base::Multiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), workBuffer.GetBuffer(), preprocess, lhsOperation, alpha, beta);
 	}

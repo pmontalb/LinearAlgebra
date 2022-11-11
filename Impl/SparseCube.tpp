@@ -125,7 +125,7 @@ namespace la
 	{
 		// need to deallocate as we're taking over the rhs memory
 		if (_buffer.pointer != 0x0)
-			~SparseCube();
+			this->~SparseCube();
 
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;
@@ -143,7 +143,7 @@ namespace la
 		if (!needAlloc && _buffer.size != rhs.Size())
 		{
 			needAlloc = true;
-			~SparseCube();
+			this->~SparseCube();
 		}
 
 		_buffer.size = rhs.Size();
@@ -191,8 +191,7 @@ namespace la
 		for (std::size_t i = 0; i < nMatrices; i++)
 			_matrices.emplace_back(la::buffer::SparseMemoryTile<ProviderT, Domain> { _buffer.pointer + i * nonZerosPerMatrix * _buffer.ElementarySize(), nonZerosPerMatrix,
 																					 _buffer.nonZeroColumnIndices + i * nonZerosPerMatrix * sizeof(int),
-																					 _buffer.nNonZeroRows + i * (Rows() + 1) * sizeof(int), _buffer.nRows, _buffer.nCols,
-																					 _buffer.leadingDimension });
+																					 _buffer.nNonZeroRows + i * (Rows() + 1) * sizeof(int), _buffer.nRows, _buffer.nCols, _buffer.leadingDimension });
 
 		assert(_matrices.size() == nMatrices);
 	}
@@ -316,7 +315,8 @@ namespace la
 		assert(out.Cols() == rhs.Cols());
 		assert(rhs.Matrices() == Matrices());
 
-		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), workBuffer.GetBuffer(), preprocess, Rows() + 1, NonZeroes() / Matrices(), rhs.Rows() * rhs.Cols(), MatrixOperation::None, T(1), T(0));
+		Base::BatchedMultiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), workBuffer.GetBuffer(), preprocess, Rows() + 1, NonZeroes() / Matrices(), rhs.Rows() * rhs.Cols(), MatrixOperation::None, T(1),
+							  T(0));
 	}
 
 	template<typename T, Provider ProviderT>

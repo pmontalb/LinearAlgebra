@@ -28,7 +28,10 @@ enum class Task
 	TridiagonalMultiply,
 	LuSolve,
 	QrSolve,
-	TridiagonalSolve,
+	SparseSolve,
+	TridiagonalSolveThomas,
+	TridiagonalSolveLu,
+	BatchedTridiagonalSolve,
 	COUNT
 };
 
@@ -62,8 +65,14 @@ static constexpr const char* ToString(const Task task)
 			return "LuSolve";
 		case Task::QrSolve:
 			return "QrSolve";
-		case Task::TridiagonalSolve:
-			return "TridiagonalSolve";
+		case Task::SparseSolve:
+			return "SparseSolve";
+		case Task::TridiagonalSolveThomas:
+			return "TridiagonalSolveThomas";
+		case Task::TridiagonalSolveLu:
+			return "TridiagonalSolveLu";
+		case Task::BatchedTridiagonalSolve:
+			return "BatchedTridiagonalSolve";
 		default:
 			return "?";
 	}
@@ -122,13 +131,13 @@ static constexpr std::array<std::size_t, 10> GetSizes(const Task task)
 		case Task::SparseMultiply:
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
 		case Task::BatchedDot:
-			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+			return { { 10, 20, 50, 100, 200, 250, 300, 350, 450, 500 } };
 		case Task::BatchedMultiply:
-			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+			return { { 10, 20, 50, 75, 100, 150, 200, 250, 300, 350 } };
 		case Task::BatchedSparseDot:
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
 		case Task::BatchedSparseMultiply:
-			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
+			return { { 10, 20, 50, 75, 100, 150, 200, 250, 300, 350 } };
 		case Task::TridiagonalDot:
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
 		case Task::TridiagonalMultiply:
@@ -137,7 +146,11 @@ static constexpr std::array<std::size_t, 10> GetSizes(const Task task)
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
 		case Task::QrSolve:
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
-		case Task::TridiagonalSolve:
+		case Task::SparseSolve:
+			return { { 10, 20, 25, 30, 35, 40, 45, 50, 55, 60 } };
+		case Task::TridiagonalSolveThomas:
+		case Task::TridiagonalSolveLu:
+		case Task::BatchedTridiagonalSolve:
 			return { { 10, 20, 50, 100, 200, 500, 750, 1000, 1500, 2000 } };
 		default:
 			return {};
@@ -156,30 +169,48 @@ decltype(auto) GetProfiler(const la::perf::Config& config)
 	else if constexpr (TaskT == Task::SparseMultiply)
 		return la::perf::SparseMatrixMultiply<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::BatchedDot)
-		// TODO
-		std::exit(1);
+		return la::perf::CubeVectorDot<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::BatchedMultiply)
-		// TODO
-		std::exit(1);
+		return la::perf::CubeMultiply<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::BatchedSparseDot)
-		// TODO
-		std::exit(1);
+		return la::perf::SparseCubeVectorDot<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::BatchedSparseMultiply)
-		// TODO
-		std::exit(1);
+		return la::perf::SparseCubeMultiply<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::TridiagonalDot)
-		// TODO
-		std::exit(1);
+		return la::perf::TridiagonalMatrixVectorDot<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::TridiagonalMultiply)
-		// TODO
-		std::exit(1);
+		return la::perf::TridiagonalMatrixMultiply<T, ProviderT>(config);
 	else if constexpr (TaskT == Task::LuSolve)
 		return la::perf::DenseSolver<T, ProviderT, la::LuDenseSolver<T, ProviderT>>(config);
 	else if constexpr (TaskT == Task::QrSolve)
 		return la::perf::DenseSolver<T, ProviderT, la::QrDenseSolver<T, ProviderT>>(config);
-	else if constexpr (TaskT == Task::TridiagonalSolve)
-		// TODO
-		std::exit(1);
+	else if constexpr (TaskT == Task::SparseSolve)
+	{
+		if constexpr (ProviderT == la::Provider::Mkl)
+#ifdef LA_USE_MKL
+			return la::perf::SparseSolver<T, ProviderT, la::PardisoLuSparseSolver<T, ProviderT>>(config);
+#else
+			StaticAssertFail<ProviderT>();
+#endif
+		else if constexpr (ProviderT == la::Provider::cuBlas)
+#ifdef LA_USE_CUDA
+			return la::perf::SparseSolver<T, ProviderT, la::QrSparseSolver<T, ProviderT>>(config);
+#else
+			StaticAssertFail<ProviderT>();
+#endif
+		else
+			StaticAssertFail<ProviderT>();
+	}
+	else if constexpr (TaskT == Task::TridiagonalSolveThomas)
+		return la::perf::TridiagonalSolver<T, ProviderT, la::ThomasTridiagonalSolver<T, ProviderT>>(config);
+	else if constexpr (TaskT == Task::TridiagonalSolveLu)
+		return la::perf::TridiagonalSolver<T, ProviderT, la::LuTridiagonalSolver<T, ProviderT>>(config);
+	else if constexpr (TaskT == Task::BatchedTridiagonalSolve)
+#ifdef LA_USE_CUDA
+		return la::perf::BatchedTridiagonalSolver<T, ProviderT>(config);
+#else
+		StaticAssertFail<ProviderT>();
+#endif
 	else
 	{
 		std::exit(1);
@@ -235,15 +266,20 @@ void Main(int argc, char** argv)
 		CASE_RUNNER(Task::Multiply);
 		CASE_RUNNER(Task::SparseDot);
 		CASE_RUNNER(Task::SparseMultiply);
-		//		CASE_RUNNER(Task::BatchedDot);
-		//		CASE_RUNNER(Task::BatchedMultiply);
-		//		CASE_RUNNER(Task::BatchedSparseDot);
-		//		CASE_RUNNER(Task::BatchedSparseMultiply);
-		//		CASE_RUNNER(Task::TridiagonalDot);
-		//		CASE_RUNNER(Task::TridiagonalMultiply);
+		CASE_RUNNER(Task::BatchedDot);
+		CASE_RUNNER(Task::BatchedMultiply);
+		CASE_RUNNER(Task::BatchedSparseDot);
+		CASE_RUNNER(Task::BatchedSparseMultiply);
+		CASE_RUNNER(Task::TridiagonalDot);
+		CASE_RUNNER(Task::TridiagonalMultiply);
 		CASE_RUNNER(Task::LuSolve);
 		CASE_RUNNER(Task::QrSolve);
-			//		CASE_RUNNER(Task::TridiagonalSolve);
+		CASE_RUNNER(Task::SparseSolve);
+		CASE_RUNNER(Task::TridiagonalSolveThomas);
+		CASE_RUNNER(Task::TridiagonalSolveLu);
+#ifdef LA_USE_CUDA
+		CASE_RUNNER(Task::BatchedTridiagonalSolve);
+#endif
 		default:
 			std::cerr << "task=" << ToString(task) << " not implemented" << std::endl;
 			std::exit(1);

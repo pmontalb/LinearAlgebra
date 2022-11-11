@@ -57,7 +57,7 @@ namespace la
 		if (!needAlloc && _buffer.size != rhs.Size())
 		{
 			needAlloc = true;
-			~SparseVector();
+			this->~SparseVector();
 		}
 
 		_buffer.size = rhs.Size();
@@ -79,7 +79,7 @@ namespace la
 	{
 		// need to deallocate as we're taking over the rhs memory
 		if (_buffer.pointer != 0x0)
-			~SparseVector();
+			this->~SparseVector();
 
 		Base::operator=(std::move(rhs));
 		_buffer = rhs._buffer;

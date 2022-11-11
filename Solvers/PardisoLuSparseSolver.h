@@ -28,6 +28,7 @@ namespace la
 
 		bool Precompute(const SparseMatrix<T, ProviderT>& A) noexcept override
 		{
+			assert(!A.Empty());
 			_matrixBuffer = A.GetBuffer();
 			TearDown();
 			_permutations = Vector<int, ProviderT>(A.Rows(), 0);
@@ -38,6 +39,8 @@ namespace la
 		using ISparseSolver<T, ProviderT>::Solve;
 		bool Solve(Matrix<T, ProviderT>& x, const Matrix<T, ProviderT>& b) noexcept override
 		{
+			assert(!x.Empty());
+			assert(!b.Empty());
 			// factorization hasn't been computed
 			if (_pardisoParameters[0] == 0)
 				return false;

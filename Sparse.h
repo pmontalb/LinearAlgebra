@@ -1,37 +1,51 @@
 
 #pragma once
 
-#include "SparseVector.h"
+#include "SparseCube.h"
 #include "SparseMatrix.h"
+#include "SparseVector.h"
 
 #define SETTER(NAMESPACE, ENUM)                                                                                                                                                                        \
 	namespace NAMESPACE                                                                                                                                                                                \
 	{                                                                                                                                                                                                  \
 		template<typename T>                                                                                                                                                                           \
-		using SparseVector = la::SparseVector<T, ENUM>;                                                                                                                                                  \
+		using SparseVector = la::SparseVector<T, ENUM>;                                                                                                                                                \
                                                                                                                                                                                                        \
 		/* STL-like */                                                                                                                                                                                 \
 		template<typename T>                                                                                                                                                                           \
-		using sparse_vector = SparseVector<T>;                                                                                                                                                                      \
+		using sparse_vector = SparseVector<T>;                                                                                                                                                         \
                                                                                                                                                                                                        \
 		/* Eigen-like */                                                                                                                                                                               \
 		template<typename T>                                                                                                                                                                           \
-		using SparseVectorX = SparseVector<T>;                                                                                                                                                                     \
-		using SparseVectorXd = SparseVector<double>;                                                                                                                                                               \
-		using SparseVectorXf = SparseVector<float>;                                                                                                                                                                \
+		using SparseVectorX = SparseVector<T>;                                                                                                                                                         \
+		using SparseVectorXd = SparseVector<double>;                                                                                                                                                   \
+		using SparseVectorXf = SparseVector<float>;                                                                                                                                                    \
                                                                                                                                                                                                        \
 		template<typename T>                                                                                                                                                                           \
-		using SparseMatrix = la::SparseMatrix<T, ENUM>;                                                                                                                                                  \
+		using SparseMatrix = la::SparseMatrix<T, ENUM>;                                                                                                                                                \
                                                                                                                                                                                                        \
 		/* STL-like */                                                                                                                                                                                 \
 		template<typename T>                                                                                                                                                                           \
-		using sparse_matrix = SparseMatrix<T>;                                                                                                                                                                      \
+		using sparse_matrix = SparseMatrix<T>;                                                                                                                                                         \
                                                                                                                                                                                                        \
 		/* Eigen-like */                                                                                                                                                                               \
 		template<typename T>                                                                                                                                                                           \
-		using SparseMatrixX = SparseMatrix<T>;                                                                                                                                                                     \
-		using SparseMatrixXd = SparseMatrix<double>;                                                                                                                                                               \
-		using SparseMatrixXf = SparseMatrix<float>;                                                                                                                                                                \
+		using SparseMatrixX = SparseMatrix<T>;                                                                                                                                                         \
+		using SparseMatrixXd = SparseMatrix<double>;                                                                                                                                                   \
+		using SparseMatrixXf = SparseMatrix<float>;                                                                                                                                                    \
+                                                                                                                                                                                                       \
+		template<typename T>                                                                                                                                                                           \
+		using SparseCube = la::SparseCube<T, ENUM>;                                                                                                                                                    \
+                                                                                                                                                                                                       \
+		/* STL-like */                                                                                                                                                                                 \
+		template<typename T>                                                                                                                                                                           \
+		using sparse_cube = SparseCube<T>;                                                                                                                                                             \
+                                                                                                                                                                                                       \
+		/* Eigen-like */                                                                                                                                                                               \
+		template<typename T>                                                                                                                                                                           \
+		using SparseCubeX = SparseCube<T>;                                                                                                                                                             \
+		using SparseCubeXd = SparseCube<double>;                                                                                                                                                       \
+		using SparseCubeXf = SparseCube<float>;                                                                                                                                                        \
 	}
 
 // typedefs
@@ -49,6 +63,6 @@ namespace la
 
 	// chosen at cmake time
 	SETTER(def, defaultProvider)
-}
+}	 // namespace la
 
 #undef SETTER
