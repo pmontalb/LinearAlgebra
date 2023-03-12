@@ -5,6 +5,9 @@
 
 #include "Buffers/MemoryBuffer.h"
 
+#include "Npy++.h"
+#include <filesystem>
+
 namespace la
 {
 	template<typename T, Provider ProviderT>
@@ -23,6 +26,7 @@ namespace la
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
+
 	public:
 		// constructors
 		Vector() = default;
@@ -87,6 +91,10 @@ namespace la
 		Vector& operator%=(const Vector& rhs) noexcept;
 		[[nodiscard]] Vector operator*(const T& rhs) const noexcept;
 		Vector& operator*=(const T& rhs) noexcept;
+
+		// Serialization
+		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = false, const std::string& mode = "w") noexcept;
+		void FromBinaryFile(const std::filesystem::path& file, const bool compressed = false, const bool useMemoryMapping = true) noexcept;
 
 	private:
 		la::buffer::MemoryBuffer<ProviderT, Domain> _buffer = { 0x0, 0 };

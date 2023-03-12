@@ -22,6 +22,7 @@ namespace la
 	{
 		using Base = detail::Buffer<ProviderT, DomainTypeTraits<T>::Domain>;
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
+
 	public:
 		// constructors
 		Matrix() = default;
@@ -143,6 +144,10 @@ namespace la
 		[[nodiscard]] Matrix operator*(const T& rhs) const noexcept;
 		Matrix& operator*=(const T& rhs) noexcept;
 		[[nodiscard]] Vector<T, ProviderT> operator*(const Vector<T, ProviderT>& rhs) const noexcept;
+
+		// Serialization
+		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = false, const std::string& mode = "w") noexcept;
+		void FromBinaryFile(const std::filesystem::path& file, const bool compressed = false, const bool useMemoryMapping = true) noexcept;
 
 	private:
 		void SetUp(const std::size_t nCols) noexcept;

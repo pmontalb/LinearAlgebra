@@ -2,8 +2,8 @@
 #pragma once
 
 #include "Impl/Buffer.h"
-#include "Vector.h"
 #include "Matrix.h"
+#include "Vector.h"
 
 #include "Buffers/MemoryCube.h"
 
@@ -96,6 +96,10 @@ namespace la
 		[[nodiscard]] T Minimum() const noexcept;
 		[[nodiscard]] T Maximum() const noexcept;
 		[[nodiscard]] T Sum() const noexcept;
+
+		// Serialization
+		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = true, const std::string& mode = "w") noexcept;
+		void FromBinaryFile(const std::filesystem::path& file, const bool compressed = true, const bool useMemoryMapping = true) noexcept;
 
 	private:
 		void SetUp(const std::size_t nMatrices) noexcept;

@@ -8,51 +8,53 @@ set_property(CACHE LINEAR_ALGEBRA_PROVIDER PROPERTY STRINGS MKL OpenBlas cuBlas 
 
 if (LINEAR_ALGEBRA_PROVIDER STREQUAL "TEST" OR LINEAR_ALGEBRA_PROVIDER STREQUAL "cuBlas")
 	set(LANGUAGES_USE_CUDA ON)
-endif()
+endif ()
 
 include(${CMAKE_SOURCE_DIR}/cmake/All.cmake)
+
+add_library(LinearAlgebra INTERFACE)
 
 if (LINEAR_ALGEBRA_PROVIDER STREQUAL "TEST")
 	set(MKL_INTERFACE lp64)
 	find_package(MKL REQUIRED)
 	set(LA_DEPENDENCIES MKL::MKL)
 
-#	set(BLA_VENDOR Generic)
-#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/blas)
-#	set(BLAS_LIBDIR /usr/lib/x86_64-linux-gnu/blas)
-#	find_package(BLAS REQUIRED)
-#	find_package(LAPACK REQUIRED)
-#	set(BLAS_LAPACK_INCLUDES ${BLAS_INCLUDE_DIR} ${LAPACK_INCLUDE_DIR})
-#	set(BLAS_LAPACK_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
-#	set(BLAS_LIBRARIES "")
-#	set(LAPACK_LIBRARIES "")
+	#	set(BLA_VENDOR Generic)
+	#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/blas)
+	#	set(BLAS_LIBDIR /usr/lib/x86_64-linux-gnu/blas)
+	#	find_package(BLAS REQUIRED)
+	#	find_package(LAPACK REQUIRED)
+	#	set(BLAS_LAPACK_INCLUDES ${BLAS_INCLUDE_DIR} ${LAPACK_INCLUDE_DIR})
+	#	set(BLAS_LAPACK_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
+	#	set(BLAS_LIBRARIES "")
+	#	set(LAPACK_LIBRARIES "")
 
 	set(BLA_VENDOR OpenBLAS)
 	find_package(BLAS REQUIRED)
 	find_package(LAPACK REQUIRED)
 
-#	set(BLA_VENDOR ATLAS)
-#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/atlas)
-#	set(BLAS_LIBDIR /usr/lib/x86_64-linux-gnu/atlas)
-#	find_package(BLAS REQUIRED)
-#	set(LAPACK_DIR /usr/include/x86_64-linux-gnu/atlas)
-#	set(LAPACK_LIBDIR /usr/lib/x86_64-linux-gnu/atlas)
-#	find_package(LAPACK REQUIRED)
-#	set(ATLAS_INCLUDES ${BLAS_INCLUDE_DIR} ${LAPACK_INCLUDE_DIR})
-#	set(ATLAS_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
+	#	set(BLA_VENDOR ATLAS)
+	#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/atlas)
+	#	set(BLAS_LIBDIR /usr/lib/x86_64-linux-gnu/atlas)
+	#	find_package(BLAS REQUIRED)
+	#	set(LAPACK_DIR /usr/include/x86_64-linux-gnu/atlas)
+	#	set(LAPACK_LIBDIR /usr/lib/x86_64-linux-gnu/atlas)
+	#	find_package(LAPACK REQUIRED)
+	#	set(ATLAS_INCLUDES ${BLAS_INCLUDE_DIR} ${LAPACK_INCLUDE_DIR})
+	#	set(ATLAS_LIBRARIES ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "MKL")
 	message("Selected MKL Linear Algebra Provider")
 
 	find_package(MKL REQUIRED)
-	add_compile_definitions(LA_USE_MKL)
+	target_compile_definitions(LinearAlgebra PUBLIC LA_USE_MKL)
 	set(LA_DEPENDENCIES MKL::MKL)
-#elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "Blas")
-#	message("Selected Generic Blas Linear Algebra Provider")
-#
-#	find_package(BLAS REQUIRED)
-#	find_package(LAPACK REQUIRED)
-#	add_compile_definitions(LA_USE_LAPACK_BLAS)
-#	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK)
+	#elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "Blas")
+	#	message("Selected Generic Blas Linear Algebra Provider")
+	#
+	#	find_package(BLAS REQUIRED)
+	#	find_package(LAPACK REQUIRED)
+	#	target_compile_definitions(LinearAlgebra PUBLIC LA_USE_LAPACK_BLAS)
+	#	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK)
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "OpenBlas")
 	message("Selected OpenBLAS Linear Algebra Provider")
 
@@ -60,41 +62,46 @@ elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "OpenBlas")
 	set(BLAS_DIR /usr/include/x86_64-linux-gnu)
 	find_package(BLAS REQUIRED)
 	find_package(LAPACK REQUIRED)
-	add_compile_definitions(LA_USE_OPEN_BLAS)
+	target_compile_definitions(LinearAlgebra PUBLIC LA_USE_OPEN_BLAS)
 	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK -llapacke)
-#elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "ATLAS")
-#	message("Selected ATLAS Linear Algebra Provider")
-#
-#	set(BLA_VENDOR ATLAS)
-#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/atlas)
-#	find_package(BLAS REQUIRED)
-#	find_package(LAPACK REQUIRED)
-#	add_compile_definitions(LA_USE_ATLAS)
-#	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK)
+	#elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "ATLAS")
+	#	message("Selected ATLAS Linear Algebra Provider")
+	#
+	#	set(BLA_VENDOR ATLAS)
+	#	set(BLAS_DIR /usr/include/x86_64-linux-gnu/atlas)
+	#	find_package(BLAS REQUIRED)
+	#	find_package(LAPACK REQUIRED)
+	#	target_compile_definitions(LinearAlgebra PUBLIC LA_USE_ATLAS)
+	#	set(LA_DEPENDENCIES BLAS::BLAS LAPACK::LAPACK)
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "cuBlas")
 	message("Selected CUDA Linear Algebra Provider")
-	add_compile_definitions(LA_USE_CUDA)
+	target_compile_definitions(LinearAlgebra PUBLIC LA_USE_CUDA)
 elseif (LINEAR_ALGEBRA_PROVIDER STREQUAL "clBlas")
 	message(FATAL_ERROR "not impl")
-endif()
+endif ()
 
 if (LINEAR_ALGEBRA_PROVIDER STREQUAL "TEST" OR LINEAR_ALGEBRA_PROVIDER STREQUAL "cuBlas")
 	add_subdirectory(Kernels)
-endif()
+endif ()
 
-add_subdirectory(UnitTests)
+add_subdirectory(NpyCpp EXCLUDE_FROM_ALL)
+target_link_libraries(LinearAlgebra INTERFACE ${LA_DEPENDENCIES} Npy++)
 
 # only compile performance test if this is the current project
 if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
 	add_subdirectory(Profiler ${CMAKE_BINARY_DIR}/LinearAlgebra/Profiler EXCLUDE_FROM_ALL)
 	add_subdirectory(Performance)
-endif()
+endif ()
+
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+	add_subdirectory(UnitTests)
+endif ()
 
 create_executable(
-	NAME debug
-	SOURCES Debug.cpp
-	DEPENDENCIES cudaWrappers
-	SYSTEM_DEPENDENCIES MKL::MKL
-	PUBLIC_COMPILE_DEFINITIONS  LA_USE_CUDA LA_USE_MKL
+		NAME debug
+		SOURCES Debug.cpp
+		DEPENDENCIES cudaWrappers LinearAlgebra
+		SYSTEM_DEPENDENCIES MKL::MKL
+		PUBLIC_COMPILE_DEFINITIONS LA_USE_CUDA LA_USE_MKL
 )
 

@@ -45,7 +45,7 @@ TYPED_TEST_P(VectorTests, Allocation)
 TYPED_TEST_P(VectorTests, Copy)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v1(10, 1.2345f);
 	la::Vector<float, Provider> v2(v1);
 	ASSERT_TRUE(this->AreEqual(v1, v2));
@@ -78,7 +78,7 @@ TYPED_TEST_P(VectorTests, BracketOperator)
 TYPED_TEST_P(VectorTests, LinSpace)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	auto v = la::LinSpace<float, Provider>(0.0, 1.0, 10);
 
 	auto _v = v.Get();
@@ -89,7 +89,7 @@ TYPED_TEST_P(VectorTests, LinSpace)
 TYPED_TEST_P(VectorTests, RandomUniform)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	auto v = la::RandomUniform<float, Provider>(10ul, 1234u);
 
 	auto _v = v.Get();
@@ -100,7 +100,7 @@ TYPED_TEST_P(VectorTests, RandomUniform)
 TYPED_TEST_P(VectorTests, RandomGaussian)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	auto v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 	std::cout << v << std::endl;
 }
@@ -108,7 +108,7 @@ TYPED_TEST_P(VectorTests, RandomGaussian)
 TYPED_TEST_P(VectorTests, RandomShuffle)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
 	auto _v1 = v.Get();
@@ -137,7 +137,7 @@ TYPED_TEST_P(VectorTests, RandomShuffle)
 TYPED_TEST_P(VectorTests, RandomShufflePair)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	auto u = la::RandomGaussian<float, Provider>(10ul, 1234u);
 	auto v = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
@@ -197,7 +197,7 @@ TYPED_TEST_P(VectorTests, RandomShufflePair)
 TYPED_TEST_P(VectorTests, EuclideanNorm)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	auto u = la::RandomGaussian<float, Provider>(10ul, 1234u);
 
 	auto _u = u.Get();
@@ -212,7 +212,7 @@ TYPED_TEST_P(VectorTests, EuclideanNorm)
 TYPED_TEST_P(VectorTests, Add)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
 
 	auto _v1 = v1.Get();
@@ -268,7 +268,7 @@ TYPED_TEST_P(VectorTests, Add)
 TYPED_TEST_P(VectorTests, Reciprocal)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(1.0, 2.0, 100);
 
 	auto _v1 = v1.Get();
@@ -283,7 +283,7 @@ TYPED_TEST_P(VectorTests, Reciprocal)
 TYPED_TEST_P(VectorTests, Scale)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
 
 	auto _v1 = v1.Get();
@@ -298,7 +298,7 @@ TYPED_TEST_P(VectorTests, Scale)
 TYPED_TEST_P(VectorTests, ElementWiseProduct)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	
+
 	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100);
 	auto _v1 = v1.Get();
 
@@ -360,6 +360,38 @@ TYPED_TEST_P(VectorTests, MinMax)
 	ASSERT_EQ(absMaxIdx, std::distance(_v1.begin(), absMaxIdxCpu));
 }
 
+TYPED_TEST_P(VectorTests, Serialization)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Vector<float, Provider> v1 = la::RandomGaussian<float, Provider>(10);
+	std::cout << v1 << std::endl;
+	v1.ToBinaryFile("v1.npy");
+
+	la::Vector<float, Provider> v2(15, 0.78f);
+	v2.FromBinaryFile("v1.npy");
+	std::cout << v2 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v1, v2));
+
+	la::Vector<double, Provider> v3 = la::RandomGaussian<double, Provider>(10);
+	std::cout << v3 << std::endl;
+	v3.ToBinaryFile("v3.npz", true);
+
+	la::Vector<double, Provider> v4(15, 0.78);
+	v4.FromBinaryFile("v3.npz", true);
+	std::cout << v4 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v3, v4));
+
+	la::Vector<int, Provider> v5 = la::LinSpace<int, Provider>(1, 100, 10ul);
+	std::cout << v5 << std::endl;
+	v5.ToBinaryFile("v5.npy");
+
+	la::Vector<int, Provider> v6(15, 42);
+	v6.FromBinaryFile("v5.npy");
+	std::cout << v6 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v5, v6));
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(VectorTests,
 							Allocation,
@@ -376,6 +408,7 @@ REGISTER_TYPED_TEST_SUITE_P(VectorTests,
 							Scale,
 							ElementWiseProduct,
 							Sum,
-							MinMax
+							MinMax,
+							Serialization
 							);
 // clang-format on

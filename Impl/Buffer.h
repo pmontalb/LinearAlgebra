@@ -416,8 +416,8 @@ namespace la::detail
 				la::routines::device::SparseDot(out, lhs, rhs, workBuffer, lhsOperation, alpha, beta);
 		}
 
-		static void BatchedDot(MemoryTile& A, const SparseMemoryCube& B, const MemoryTile& C, const std::size_t strideRows, const std::size_t strideValues,
-							   const std::size_t strideC, const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
+		static void BatchedDot(MemoryTile& A, const SparseMemoryCube& B, const MemoryTile& C, const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideC,
+							   const MatrixOperation opB, const typename DomainTraits<DomainT>::Type alpha, const typename DomainTraits<DomainT>::Type beta) noexcept
 		{
 			if constexpr (OnHost<ProviderT>())
 				la::routines::host::BatchedSparseDot(A, B, C, strideRows, strideValues, strideC, opB, alpha, beta);

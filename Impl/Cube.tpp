@@ -383,6 +383,29 @@ namespace la
 		return BatchedDot(rhs);
 	}
 
+	// serialization
+	template<typename T, Provider ProviderT>
+	void Cube<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	{
+		const auto cube = Get();
+		if (!compressed)
+			npypp::Save(file.c_str(), cube, { Rows(), Cols(), Matrices() }, mode);
+		else
+			npypp::SaveCompressed(file.c_str(), cube, { Rows(), Cols(), Matrices() }, mode);
+	}
+	template<typename T, Provider ProviderT>
+	void Cube<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed, const bool useMemoryMapping) noexcept
+	{
+		npypp::MultiDimensionalArray<T> cube;
+		if (!compressed)
+			cube = npypp::LoadFull<T>(file.c_str(), useMemoryMapping);
+		else
+			cube = npypp::LoadCompressedFull<T>(file.c_str()).begin()->second;
+
+		assert(cube.shape.size() == 3);
+		*this = Cube<T, ProviderT>(cube.data, cube.shape[0], cube.shape[1], cube.shape[2]);
+	}
+
 	// static API
 	template<typename OStream, typename T, Provider ProviderT>
 	[[nodiscard]] OStream& operator<<(OStream& os, const Cube<T, ProviderT>& c)

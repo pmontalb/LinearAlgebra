@@ -26,7 +26,7 @@ public:
 			return false;
 		for (std::size_t i = 0; i < lhs.Size(); ++i)
 		{
-			if (std::abs(_lhs[i] - _rhs[i]) > tolerance)
+			if (std::abs(_lhs[i] - _rhs[i]) > static_cast<decltype(_lhs[i])>(tolerance))
 			{
 				std::cout << "i=" << i << " | lhs=" << _lhs[i] << " | rhs=" << _rhs[i] << " | diff=" << std::abs(_lhs[i] - _rhs[i]) << std::endl;
 				return false;
@@ -395,6 +395,38 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 	}
 }
 
+TYPED_TEST_P(CubeTests, Serialization)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Cube<float, Provider> v1 = la::RandomGaussian<float, Provider>(10ul, 21ul, 3ul);
+	std::cout << v1 << std::endl;
+	v1.ToBinaryFile("c1.npy");
+
+	la::Cube<float, Provider> v2(15, 4, 3, 0.78f);
+	v2.FromBinaryFile("c1.npy");
+	std::cout << v2 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v1, v2, Traits<float>::tolerance));
+
+	la::Cube<double, Provider> v3 = la::RandomGaussian<double, Provider>(10ul, 7ul, 2ul);
+	std::cout << v3 << std::endl;
+	v3.ToBinaryFile("c3.npz", true);
+
+	la::Cube<double, Provider> v4(15, 13, 7, 0.78);
+	v4.FromBinaryFile("c3.npz", true);
+	std::cout << v4 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v3, v4, Traits<double>::tolerance));
+
+	la::Cube<int, Provider> v5 = la::LinSpace<int, Provider>(1, 100, 10ul, 13ul, 10ul);
+	std::cout << v5 << std::endl;
+	v5.ToBinaryFile("c5.npy");
+
+	la::Cube<int, Provider> v6(15, 42, 23);
+	v6.FromBinaryFile("c5.npy");
+	std::cout << v6 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v5, v6, 0));
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(CubeTests,
 							Allocation,
@@ -408,6 +440,7 @@ REGISTER_TYPED_TEST_SUITE_P(CubeTests,
 							KroneckerProduct,
 							CubeWiseSum,
 							BatchedMultiply,
-							BatchedDot
+							BatchedDot,
+							Serialization
 );
 // clang-format on

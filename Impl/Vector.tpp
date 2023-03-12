@@ -1,6 +1,9 @@
 
 #include "Matrix.h"
 
+#include <iomanip>
+#include <ostream>
+
 namespace la
 {
 	// constructors
@@ -58,13 +61,12 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT>::Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept
-		: Base(false), _buffer(nonOwningBuffer)
+	Vector<T, ProviderT>::Vector(const la::buffer::MemoryBuffer<ProviderT, Domain>& nonOwningBuffer) noexcept : Base(false), _buffer(nonOwningBuffer)
 	{
 	}
 
 	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT>::Vector(const std::vector<T>& rhs) noexcept: Vector(rhs.size())
+	Vector<T, ProviderT>::Vector(const std::vector<T>& rhs) noexcept : Vector(rhs.size())
 	{
 		CopyFrom(rhs);
 	}
@@ -84,11 +86,11 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> Vector<T, ProviderT>::AsMatrix() const noexcept
 	{
-		return Matrix<T, ProviderT>{ *this, 0, Size(), 1 };
+		return Matrix<T, ProviderT> { *this, 0, Size(), 1 };
 	}
 
 	template<typename T, Provider ProviderT>
-	T  Vector<T, ProviderT>::operator[](const std::size_t i) const noexcept
+	T Vector<T, ProviderT>::operator[](const std::size_t i) const noexcept
 	{
 		if constexpr (!OnHost<ProviderT>())
 		{
@@ -100,7 +102,7 @@ namespace la
 		return _buffer.GetPointer()[i];
 	}
 	template<typename T, Provider ProviderT>
-	T&  Vector<T, ProviderT>::operator[](const std::size_t i) noexcept
+	T& Vector<T, ProviderT>::operator[](const std::size_t i) noexcept
 	{
 		if constexpr (!OnHost<ProviderT>())
 		{
@@ -294,6 +296,30 @@ namespace la
 	{
 		Scale(rhs);
 		return *this;
+	}
+
+	// serialization
+	template<typename T, Provider ProviderT>
+	void Vector<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	{
+		const auto v = Get();
+		if (!compressed)
+			npypp::Save(file.c_str(), v, { v.size() }, mode);
+		else
+			npypp::SaveCompressed(file.c_str(), v, { v.size() }, mode);
+	}
+
+	template<typename T, Provider ProviderT>
+	void Vector<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed, const bool useMemoryMapping) noexcept
+	{
+		npypp::MultiDimensionalArray<T> v;
+		if (!compressed)
+			v = npypp::LoadFull<T>(file.c_str(), useMemoryMapping);
+		else
+			v = npypp::LoadCompressedFull<T>(file.c_str()).begin()->second;
+
+		assert(v.shape.size() == 1);
+		*this = Vector<T, ProviderT>(v.data);
 	}
 
 	// static API

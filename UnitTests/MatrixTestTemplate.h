@@ -4,9 +4,9 @@
 #include <gtest/gtest.h>
 
 #include "Matrix.h"
-#include "Traits.h"
-#include "Solvers/QrDenseSolver.h"
 #include "Solvers/LuDenseSolver.h"
+#include "Solvers/QrDenseSolver.h"
+#include "Traits.h"
 
 #include "IgnoreWarning.h"
 
@@ -339,7 +339,7 @@ TYPED_TEST_P(MatrixTests, Add)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
 	la::Matrix<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100, 20);
-	
+
 	auto _v1 = v1.Get();
 
 	la::Matrix<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Rows(), v1.Cols(), 1234);
@@ -416,7 +416,8 @@ TYPED_TEST_P(MatrixTests, AddMatrix)
 	auto _m4 = m4.Get();
 
 	for (std::size_t i = 0; i < m1.Size(); ++i)
-		ASSERT_NEAR(_m4[i] , 2.0f * _m1[i] + 3.0f * _m2[i], 5e-7) << i << "; " << "m4=" << _m4[i] << "; m1=" << _m1[i] << "; m2=" << _m2[i];
+		ASSERT_NEAR(_m4[i], 2.0f * _m1[i] + 3.0f * _m2[i], 5e-7) << i << "; "
+																 << "m4=" << _m4[i] << "; m1=" << _m1[i] << "; m2=" << _m2[i];
 }
 
 TYPED_TEST_P(MatrixTests, BroadcastAdd)
@@ -674,13 +675,13 @@ TYPED_TEST_P(MatrixTests, TransposeMultiply)
 	la::Matrix<float, Provider> A(64, 128);
 	A.RandomUniform();
 
-	la::Matrix<float, Provider> B(64, 32);	   // for A^T * B
+	la::Matrix<float, Provider> B(64, 32);	  // for A^T * B
 	B.RandomUniform();
 
-	la::Matrix<float, Provider> C(16, 128);	// for A * C^T
+	la::Matrix<float, Provider> C(16, 128);	   // for A * C^T
 	C.RandomUniform();
 
-	la::Matrix<float, Provider> D(32, 64);	   // for A^T * D^T
+	la::Matrix<float, Provider> D(32, 64);	  // for A^T * D^T
 	D.RandomUniform();
 
 	auto ATB = A.Multiply(B, la::MatrixOperation::Transpose, la::MatrixOperation::None);
@@ -766,6 +767,38 @@ TYPED_TEST_P(MatrixTests, Transpose)
 	ASSERT_TRUE(this->AreEqual(identity, A));
 }
 
+TYPED_TEST_P(MatrixTests, Serialization)
+{
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+
+	la::Matrix<float, Provider> v1 = la::RandomGaussian<float, Provider>(10ul, 21ul);
+	std::cout << v1 << std::endl;
+	v1.ToBinaryFile("m1.npy");
+
+	la::Matrix<float, Provider> v2(15, 4, 0.78f);
+	v2.FromBinaryFile("m1.npy");
+	std::cout << v2 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v1, v2));
+
+	la::Matrix<double, Provider> v3 = la::RandomGaussian<double, Provider>(10ul, 7ul);
+	std::cout << v3 << std::endl;
+	v3.ToBinaryFile("m3.npz", true);
+
+	la::Matrix<double, Provider> v4(15, 13, 0.78);
+	v4.FromBinaryFile("m3.npz", true);
+	std::cout << v4 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v3, v4));
+
+	la::Matrix<int, Provider> v5 = la::LinSpace<int, Provider>(1, 100, 10ul, 13ul);
+	std::cout << v5 << std::endl;
+	v5.ToBinaryFile("m5.npy");
+
+	la::Matrix<int, Provider> v6(15, 42);
+	v6.FromBinaryFile("m5.npy");
+	std::cout << v6 << std::endl;
+	ASSERT_TRUE(this->AreEqual(v5, v6));
+}
+
 // solvers
 TYPED_TEST_P(MatrixTests, LuSolver)
 {
@@ -849,6 +882,7 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							SubMultiply,
 							TransposeMultiply,
                             Transpose,
+							Serialization,
 							LuSolver,
 							QrSolver
 );

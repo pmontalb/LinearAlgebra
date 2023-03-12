@@ -1,4 +1,7 @@
 
+#include <iomanip>
+#include <ostream>
+
 namespace la
 {
 	// constructors
@@ -34,8 +37,7 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT>::Matrix(const la::buffer::MemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept
-		: Base(false), _buffer(nonOwningBuffer)
+	Matrix<T, ProviderT>::Matrix(const la::buffer::MemoryTile<ProviderT, Domain>& nonOwningBuffer) noexcept : Base(false), _buffer(nonOwningBuffer)
 	{
 		SetUp(Cols());
 	}
@@ -119,7 +121,7 @@ namespace la
 		_columns.clear();
 		_columns.reserve(nCols);
 		for (std::size_t i = 0; i < nCols; i++)
-			_columns.emplace_back(la::buffer::MemoryBuffer<ProviderT, Domain>{ _buffer.pointer + i * Rows() * _buffer.ElementarySize(), _buffer.nRows });
+			_columns.emplace_back(la::buffer::MemoryBuffer<ProviderT, Domain> { _buffer.pointer + i * Rows() * _buffer.ElementarySize(), _buffer.nRows });
 
 		assert(_columns.size() == nCols);
 	}
@@ -267,7 +269,7 @@ namespace la
 
 	// Level-1 BLAS
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> Matrix<T, ProviderT>::Add(const Matrix& rhs,  const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) noexcept
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::Add(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) noexcept
 	{
 		Matrix ret(*this);
 		ret.AddEqual(rhs, lhsOperation, rhsOperation, alpha, beta);
@@ -407,16 +409,15 @@ namespace la
 	// Level-3 BLAS
 	// A = alpha * B * C + beta * A
 	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> Matrix<T, ProviderT>::Multiply(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
-														const T alpha, const T beta) const noexcept
+	Matrix<T, ProviderT> Matrix<T, ProviderT>::Multiply(const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
 	{
-		std::size_t nRows = 0;
+		std::size_t nRows;
 		if (lhsOperation == MatrixOperation::None)
 			nRows = Rows();
 		else
 			nRows = Cols();
 
-		std::size_t nCols = 0;
+		std::size_t nCols;
 		if (rhsOperation == MatrixOperation::None)
 			nCols = rhs.Cols();
 		else
@@ -428,8 +429,7 @@ namespace la
 		return ret;
 	}
 	template<typename T, Provider ProviderT>
-	void Matrix<T, ProviderT>::Multiply(Matrix& out, const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
-										const T alpha, const T beta) const noexcept
+	void Matrix<T, ProviderT>::Multiply(Matrix& out, const Matrix& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
 	{
 		std::size_t nRowsEnd;
 		std::size_t nColsEnd;
@@ -454,8 +454,7 @@ namespace la
 	}
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> Matrix<T, ProviderT>::SubMultiply(const Matrix& rhs, const size_t rowStart, const size_t colStart, const size_t nRows, const size_t nCols, const size_t colRhsStart,
-														   const size_t nColsRhs, const MatrixOperation lhsOperation,
-														   const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
+														   const size_t nColsRhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
 	{
 		Matrix<T, ProviderT> ret(Rows(), Cols(), 0.0);
 		SubMultiply(ret, rhs, rowStart, colStart, nRows, nCols, colRhsStart, nColsRhs, lhsOperation, rhsOperation, alpha, beta);
@@ -464,8 +463,7 @@ namespace la
 	}
 	template<typename T, Provider ProviderT>
 	void Matrix<T, ProviderT>::SubMultiply(Matrix& out, const Matrix& rhs, const size_t rowStart, const size_t colStart, const size_t nRows, const size_t nCols, const size_t colRhsStart,
-										   const size_t nColsRhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
-										   const T alpha, const T beta) const noexcept
+										   const size_t nColsRhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const T alpha, const T beta) const noexcept
 	{
 		auto shiftedLhsBuffer = _buffer;
 		auto shiftedRhsBuffer = rhs.GetBuffer();
@@ -490,7 +488,7 @@ namespace la
 		assert(colStart <= (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
 		assert(nCols + colStart <= (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
 		assert(colRhsStart <= (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
-		assert(colRhsStart + nColsRhs <=  (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
+		assert(colRhsStart + nColsRhs <= (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
 
 		std::size_t rowOffset;
 		std::size_t colOffset;
@@ -686,6 +684,28 @@ namespace la
 		return ret;
 	}
 
+	// serialization
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	{
+		const auto m = Get();
+		if (!compressed)
+			npypp::Save(file.c_str(), m, { Rows(), Cols() }, mode);
+		else
+			npypp::SaveCompressed(file.c_str(), m, { Rows(), Cols() }, mode);
+	}
+	template<typename T, Provider ProviderT>
+	void Matrix<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed, const bool useMemoryMapping) noexcept
+	{
+		npypp::MultiDimensionalArray<T> m;
+		if (!compressed)
+			m = npypp::LoadFull<T>(file.c_str(), useMemoryMapping);
+		else
+			m = npypp::LoadCompressedFull<T>(file.c_str()).begin()->second;
+
+		assert(m.shape.size() == 2);
+		*this = Matrix<T, ProviderT>(m.data, m.shape[0], m.shape[1]);
+	}
 	// static API
 	template<typename OStream, typename T, Provider ProviderT>
 	OStream& operator<<(OStream& os, const Matrix<T, ProviderT>& m)

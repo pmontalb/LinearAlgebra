@@ -4,11 +4,11 @@
 #endif
 
 #include "VectorTestTemplate.h"
-#include "IgnoreWarning.h"
 
 using MklType = std::integral_constant<int, static_cast<int>(la::Provider::Mkl)>;
 
 #ifdef __clang__
+	#include "IgnoreWarning.h"
 __START_IGNORING_WARNINGS__
 __IGNORE_WARNING__("-Wused-but-marked-unused")
 #endif
