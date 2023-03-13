@@ -14,6 +14,8 @@ namespace la
 	template<typename T, Provider ProviderT>
 	class QrSparseSolver final: public ISparseSolver<T, ProviderT>
 	{
+		static_assert(ProviderT == la::Provider::cuBlas, "Only cuBlas QR sparse solver is supported at the moment");
+
 	public:
 		bool Precompute(const SparseMatrix<T, ProviderT>& A) noexcept override
 		{

@@ -43,6 +43,7 @@ namespace la
 		[[nodiscard]] std::vector<T> Get() const noexcept;
 
 		[[nodiscard]] Matrix<T, ProviderT> AsMatrix() const noexcept;
+		[[nodiscard]] Matrix<T, ProviderT> AsMatrix() noexcept { return static_cast<const Vector<T, ProviderT>*>(this)->AsMatrix(); }
 
 		[[nodiscard]] T operator[](const std::size_t i) const noexcept;
 		[[nodiscard]] T& operator[](const std::size_t i) noexcept;

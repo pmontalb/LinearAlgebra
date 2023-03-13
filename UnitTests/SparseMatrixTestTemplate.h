@@ -50,6 +50,8 @@ TYPED_TEST_P(SparseMatrixTests, FromKeyValueTriple)
 		triples.emplace_back(0, 1, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
 		{
+			if (i % 2)
+				continue;
 			triples.emplace_back(i, i - 1, 1.1f * static_cast<float>(i));
 			triples.emplace_back(i, i, 1.0f * static_cast<float>(i));
 			triples.emplace_back(i, i + 1, 1.2f * static_cast<float>(i));

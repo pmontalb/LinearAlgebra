@@ -22,6 +22,13 @@ namespace la
 			std::size_t colIndex;
 			T value;
 			SparseKeyValueTriple(const std::size_t rowIndex_, const std::size_t colIndex_, const T value_) noexcept : rowIndex(rowIndex_), colIndex(colIndex_), value(value_) {}
+
+			bool operator<(const SparseKeyValueTriple& rhs) const noexcept
+			{
+				if (rowIndex != rhs.rowIndex)
+					return rowIndex < rhs.rowIndex;
+				return colIndex < rhs.colIndex;
+			}
 		};
 
 		// constructors
@@ -57,6 +64,10 @@ namespace la
 		[[nodiscard]] Vector<T, ProviderT> Dot(const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, ProviderT>& out, const Vector<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1), const T beta = T(0)) const noexcept;
+		// WARNING: the functions below require the same sparsity pattern
+		[[nodiscard]] SparseMatrix Add(const SparseMatrix& rhs, const T alpha = T(1)) noexcept;
+		SparseMatrix& AddEqual(const SparseMatrix& rhs, const T alpha = T(1)) noexcept;
+		SparseMatrix& Scale(const T alpha) noexcept;
 
 		[[nodiscard]] Matrix<T, ProviderT> Multiply(const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 									  const T beta = T(0)) const noexcept;
@@ -81,9 +92,13 @@ namespace la
 	template<typename OStream, typename T, Provider ProviderT>
 	[[nodiscard]] OStream& operator<<(OStream& os, const SparseMatrix<T, ProviderT>& m);
 	template<typename T, Provider ProviderT>
+	[[nodiscard]] constexpr SparseMatrix<T, ProviderT> SparseEye(const std::size_t nRows) noexcept;
+	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT> operator+(const SparseMatrix<T, ProviderT>& lhs, const SparseMatrix<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/SparseMatrix.tpp"

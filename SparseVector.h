@@ -45,6 +45,10 @@ namespace la
 
 		// BLAS
 		[[nodiscard]] Vector<T, ProviderT> Add(const Vector<T, ProviderT>& rhs, const T alpha = T(1)) const noexcept;
+		// WARNING: the functions below require the same sparsity pattern
+		[[nodiscard]] SparseVector Add(const SparseVector& rhs, const T alpha = T(1)) noexcept;
+		SparseVector& AddEqual(const SparseVector& rhs, const T alpha = T(1)) noexcept;
+		SparseVector& Scale(const T alpha) noexcept;
 
 		// Utilities
 		[[nodiscard]] constexpr auto Size() const noexcept { return _denseSize; }
@@ -77,6 +81,8 @@ namespace la
 	Vector<T, ProviderT> operator-(const SparseVector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept;
 	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const SparseVector<T, ProviderT>& rhs) noexcept;
+	template<typename T, Provider ProviderT>
+	SparseVector<T, ProviderT> operator+(const SparseVector<T, ProviderT>& lhs, const SparseVector<T, ProviderT>& rhs) noexcept;
 }	 // namespace la
 
 #include "Impl/SparseVector.tpp"

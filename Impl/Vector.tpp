@@ -86,7 +86,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> Vector<T, ProviderT>::AsMatrix() const noexcept
 	{
-		return Matrix<T, ProviderT> { *this, 0, Size(), 1 };
+		return Matrix<T, ProviderT> { la::buffer::MemoryTile<ProviderT, Domain> { _buffer.pointer, Size(), 1 } };
 	}
 
 	template<typename T, Provider ProviderT>

@@ -130,6 +130,27 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	SparseVector<T, ProviderT> SparseVector<T, ProviderT>::Add(const SparseVector& rhs, const T alpha) noexcept
+	{
+		SparseVector ret(*this);
+		ret.AddEqual(rhs, alpha);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	SparseVector<T, ProviderT>& SparseVector<T, ProviderT>::AddEqual(const SparseVector& rhs, const T alpha) noexcept
+	{
+		Base::AddEqual(_buffer, rhs._buffer, alpha);
+		return *this;
+	}
+	template<typename T, Provider ProviderT>
+	SparseVector<T, ProviderT>& SparseVector<T, ProviderT>::Scale(const T alpha) noexcept
+	{
+		Base::Scale(_buffer, alpha);
+		return *this;
+	}
+
+	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator+(const SparseVector<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{
 		return lhs.Add(rhs);
@@ -150,6 +171,11 @@ namespace la
 	Vector<T, ProviderT> operator-(const Vector<T, ProviderT>& lhs, const SparseVector<T, ProviderT>& rhs) noexcept
 	{
 		return rhs.Add(lhs, T(-1));
+	}
+	template<typename T, Provider ProviderT>
+	SparseVector<T, ProviderT> operator+(const SparseVector<T, ProviderT>& lhs, const SparseVector<T, ProviderT>& rhs) noexcept
+	{
+		return lhs.Add(rhs);
 	}
 
 }	 // namespace la

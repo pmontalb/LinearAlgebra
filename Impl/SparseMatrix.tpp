@@ -7,6 +7,8 @@ namespace la
 	template<typename T, Provider ProviderT>
 	SparseMatrix<T, ProviderT>::SparseMatrix(std::vector<SparseKeyValueTriple>& keyValueTriples, const std::size_t nRows, const std::size_t nCols) noexcept : Base(true)
 	{
+		assert(std::is_sorted(keyValueTriples.begin(), keyValueTriples.end()));
+
 		_buffer.nRows = nRows;
 		_buffer.nCols = nCols;
 		_buffer.size = keyValueTriples.size();
@@ -14,24 +16,26 @@ namespace la
 		std::vector<T> values(keyValueTriples.size());
 		std::vector<int> nonZeroColumnIndices(keyValueTriples.size());
 		std::vector<int> nNonZeroRows(nRows + 1, 0);
-		__START_IGNORING_WARNINGS__
-		__IGNORE_WARNING__("-Wnull-dereference")
-		nNonZeroRows[0] = 0;
-		__STOP_IGNORING_WARNINGS__
 
+		std::size_t previousRow;
 		std::size_t lastRow = 0;
 		for (std::size_t i = 0; i < keyValueTriples.size(); ++i)
 		{
 			values[i] = keyValueTriples[i].value;
 			nonZeroColumnIndices[i] = static_cast<int>(keyValueTriples[i].colIndex);
 			if (i > 0 && lastRow != keyValueTriples[i].rowIndex)
-				nNonZeroRows[1 + lastRow] += nNonZeroRows[lastRow];
-			assert(keyValueTriples[i].rowIndex >= lastRow);
-			lastRow = keyValueTriples[i].rowIndex;
+			{
+				previousRow = lastRow;
+				lastRow = keyValueTriples[i].rowIndex;
+
+				assert(previousRow < lastRow);
+				const auto nnz = nNonZeroRows[1 + previousRow];
+				for (std::size_t j = previousRow + 1; j < lastRow; ++j)
+					nNonZeroRows[1 + j] = nnz;
+				nNonZeroRows[1 + lastRow] += nNonZeroRows[1 + previousRow];
+			}
 			++nNonZeroRows[1 + lastRow];
 		}
-		// populate last entry
-		nNonZeroRows[1 + lastRow] += nNonZeroRows[lastRow];
 		// populate remaining part
 		std::fill(nNonZeroRows.begin() + 2 + static_cast<long>(lastRow), nNonZeroRows.end(), nNonZeroRows[1 + lastRow]);
 		assert(static_cast<std::size_t>(nNonZeroRows.back()) == NonZeroes());
@@ -105,21 +109,36 @@ namespace la
 		if (needAlloc)
 		{
 			this->Alloc(_buffer);
-			this->Alloc(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.nonZeroColumnIndices, _buffer.size });
-			this->Alloc(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.nNonZeroRows, _buffer.nRows + 1 });
+			{
+				buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nonZeroColumnIndices, _buffer.size };
+				this->Alloc(buf);
+			}
+			{
+				buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nNonZeroRows, _buffer.nRows + 1 };
+				this->Alloc(buf);
+			}
 			this->AllocateCsrHandle(_buffer);
 		}
 
 		// copy values
-		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, Domain> { _buffer.pointer, _buffer.size }, buffer::MemoryBuffer<ProviderT, Domain> { rhs._buffer.pointer, rhs._buffer.size });
+		{
+			buffer::MemoryBuffer<ProviderT, Domain> buf { _buffer.pointer, _buffer.size };
+			Base::CopyFrom(buf, buffer::MemoryBuffer<ProviderT, Domain> { rhs._buffer.pointer, rhs._buffer.size });
+		}
 
 		// nonZeroColumnIndices copy
-		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.nonZeroColumnIndices, _buffer.size },
-					   buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.nonZeroColumnIndices, rhs._buffer.size });
+		{
+			buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nonZeroColumnIndices, _buffer.size };
+			Base::CopyFrom(buf, buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.nonZeroColumnIndices, rhs._buffer.size });
+		}
 
 		// nNonZeroRows copy
-		Base::CopyFrom(buffer::MemoryBuffer<ProviderT, MathDomain::Int> { _buffer.nNonZeroRows, _buffer.nRows + 1 },
-					   buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.nNonZeroRows, rhs._buffer.nRows + 1 });
+		{
+			buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nNonZeroRows, _buffer.nRows + 1 };
+			Base::CopyFrom(buf, buffer::MemoryBuffer<ProviderT, MathDomain::Int> { rhs._buffer.nNonZeroRows, rhs._buffer.nRows + 1 });
+		}
+
+		return *this;
 	}
 	template<typename T, Provider ProviderT>
 	SparseMatrix<T, ProviderT>& SparseMatrix<T, ProviderT>::operator=(SparseMatrix&& rhs) noexcept
@@ -238,7 +257,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha, const T beta) const noexcept
 	{
-		std::size_t nRows = 0;
+		std::size_t nRows;
 		if (lhsOperation == MatrixOperation::None)
 			nRows = Rows();
 		else
@@ -273,7 +292,7 @@ namespace la
 	Matrix<T, ProviderT> SparseMatrix<T, ProviderT>::Multiply(const Matrix<T, ProviderT>& rhs, Vector<T, ProviderT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation,
 															  const T alpha, const T beta) const noexcept
 	{
-		std::size_t nRows = 0;
+		std::size_t nRows;
 		if (lhsOperation == MatrixOperation::None)
 			nRows = Rows();
 		else
@@ -290,6 +309,28 @@ namespace la
 	{
 		Base::Multiply(out.GetBuffer(), _buffer, rhs.GetBuffer(), workBuffer.GetBuffer(), preprocess, lhsOperation, alpha, beta);
 	}
+
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT> SparseMatrix<T, ProviderT>::Add(const SparseMatrix& rhs, const T alpha) noexcept
+	{
+		SparseMatrix ret(*this);
+		ret.AddEqual(rhs, alpha);
+
+		return ret;
+	}
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT>& SparseMatrix<T, ProviderT>::AddEqual(const SparseMatrix& rhs, const T alpha) noexcept
+	{
+		Base::AddEqual(_buffer, rhs._buffer, alpha);
+		return *this;
+	}
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT>& SparseMatrix<T, ProviderT>::Scale(const T alpha) noexcept
+	{
+		Base::Scale(_buffer, alpha);
+		return *this;
+	}
+
 	// static API
 	template<typename OStream, typename T, Provider ProviderT>
 	[[nodiscard]] OStream& operator<<(OStream& os, const SparseMatrix<T, ProviderT>& m)
@@ -307,6 +348,17 @@ namespace la
 	}
 
 	template<typename T, Provider ProviderT>
+	constexpr SparseMatrix<T, ProviderT> SparseEye(const std::size_t nRows) noexcept
+	{
+		std::vector<typename SparseMatrix<T, ProviderT>::SparseKeyValueTriple> triples;
+		triples.reserve(nRows);
+		for (std::size_t i = 0; i < triples.size(); ++i)
+			triples.emplace_back(i, i, T(1));
+
+		return SparseMatrix<T, ProviderT>(triples, nRows, nRows);
+	}
+
+	template<typename T, Provider ProviderT>
 	Vector<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Vector<T, ProviderT>& rhs) noexcept
 	{
 		return lhs.Dot(rhs);
@@ -315,5 +367,10 @@ namespace la
 	Matrix<T, ProviderT> operator*(const SparseMatrix<T, ProviderT>& lhs, const Matrix<T, ProviderT>& rhs) noexcept
 	{
 		return lhs.Multiply(rhs);
+	}
+	template<typename T, Provider ProviderT>
+	SparseMatrix<T, ProviderT> operator+(const SparseMatrix<T, ProviderT>& lhs, const SparseMatrix<T, ProviderT>& rhs) noexcept
+	{
+		return lhs.Add(rhs);
 	}
 }	 // namespace la
