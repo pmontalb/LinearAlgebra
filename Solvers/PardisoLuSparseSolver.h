@@ -54,33 +54,33 @@ namespace la
 			std::memset(_pardisoHandle, 0, std::size(_pardisoHandle));
 
 			// www.intel.com/content/www/us/en/develop/documentation/onemkl-developer-reference-c/top/sparse-solver-routines/onemkl-pardiso-parallel-direct-sparse-solver-iface/pardiso-iparm-parameter.html
-			_pardisoParameters[0] = 1;	   // Do not use the default configuration
-			_pardisoParameters[1] = 2;	   // use Metis for the ordering
-			_pardisoParameters[2] = 0;	   // Reserved. Set to zero
-			_pardisoParameters[3] = 0;	   // No iterative-direct algorithm
-			_pardisoParameters[4] = 0;	   // No user fill-in reducing permutation
-			_pardisoParameters[5] = 0;	   // Write solution into x, b is left unchanged
-			_pardisoParameters[6] = 0;	   // Output: Number of iterative refinement steps performed
-			_pardisoParameters[7] = 2;	   // Max numbers of iterative refinement steps (use 0 for automatically performing 2 iters)
-			_pardisoParameters[8] = 0;	   // Default checks are used to determine when to stop the iterative refinements
-			_pardisoParameters[9] = 13;	   // Perturb the pivot elements with 1E-13
-			_pardisoParameters[10] = 1;	   // Enable scaling for non-symmetric matrices by default
-			_pardisoParameters[11] = 0;	   // Do not transpose A
-			_pardisoParameters[12] = 1;	   // Enable matching for non-symmetric matrices by default
-			_pardisoParameters[13] = 0;	   // Output: Number of perturbed pivots
-			_pardisoParameters[14] = 0;	   // Output: Peak memory on symbolic factorization
-			_pardisoParameters[15] = 0;	   // Output: Permanent memory on symbolic factorization
-			_pardisoParameters[16] = 0;	   // Output: Size of factors/Peak memory on numerical factorization and solution
-			_pardisoParameters[17] = 1;	   // Input/Output: Disable reporting - Report the number of non-zero elements in the factors
-			_pardisoParameters[18] = 1;	   // Input/Output: Disable reporting - Report number of floating point operations that are necessary to factor the matrix A
-			_pardisoParameters[19] = 0;	   // Output: Numbers of CG Iterations
-			_pardisoParameters[20] = 0;	   // Apply 1x1 diagonal pivoting during the factorization process.
-			_pardisoParameters[21] = 0;	   // Output: Number of positive eigenvalues
-			_pardisoParameters[22] = 0;	   // Output: Number of negative eigenvalues
-			_pardisoParameters[23] = 0;	   // Two-level factorization algorithm
-			_pardisoParameters[24] = 0;	   // Parallel algorithm for the solve step.
-			_pardisoParameters[25] = 0;	   // Reserved. Set to zero
-			_pardisoParameters[26] = 0;	   // No matrix checker
+			_pardisoParameters[0] = 1;		   // Do not use the default configuration
+			_pardisoParameters[1] = 0;		   // use minimum degree algorithm for the ordering
+			_pardisoParameters[2] = 0;		   // Reserved. Set to zero
+			_pardisoParameters[3] = 0;		   // No iterative-direct algorithm
+			_pardisoParameters[4] = 0;		   // No user fill-in reducing permutation
+			_pardisoParameters[5] = 0;		   // Write solution into x, b is left unchanged
+			_pardisoParameters[6] = 0;		   // Output: Number of iterative refinement steps performed
+			_pardisoParameters[7] = 2;		   // Max numbers of iterative refinement steps (use 0 for automatically performing 2 iters)
+			_pardisoParameters[8] = 0;		   // Default checks are used to determine when to stop the iterative refinements
+			_pardisoParameters[9] = 13;		   // Perturb the pivot elements with 1E-13
+			_pardisoParameters[10] = 1;		   // Enable scaling for non-symmetric matrices by default
+			_pardisoParameters[11] = 0;		   // Do not transpose A
+			_pardisoParameters[12] = 1;		   // Enable matching for non-symmetric matrices by default
+			_pardisoParameters[13] = 0;		   // Output: Number of perturbed pivots
+			_pardisoParameters[14] = 0;		   // Output: Peak memory on symbolic factorization
+			_pardisoParameters[15] = 0;		   // Output: Permanent memory on symbolic factorization
+			_pardisoParameters[16] = 0;		   // Output: Size of factors/Peak memory on numerical factorization and solution
+			_pardisoParameters[17] = 1;		   // Input/Output: Disable reporting - Report the number of non-zero elements in the factors
+			_pardisoParameters[18] = 1;		   // Input/Output: Disable reporting - Report number of floating point operations that are necessary to factor the matrix A
+			_pardisoParameters[19] = 0;		   // Output: Numbers of CG Iterations
+			_pardisoParameters[20] = 0;		   // Apply 1x1 diagonal pivoting during the factorization process.
+			_pardisoParameters[21] = 0;		   // Output: Number of positive eigenvalues
+			_pardisoParameters[22] = 0;		   // Output: Number of negative eigenvalues
+			_pardisoParameters[23] = 0;		   // Two-level factorization algorithm
+			_pardisoParameters[24] = 0;		   // Parallel algorithm for the solve step.
+			_pardisoParameters[25] = 0;		   // Reserved. Set to zero
+			_pardisoParameters[26] = 0;		   // No matrix checker
 			if constexpr (std::is_same_v<T, float>)
 				_pardisoParameters[27] = 1;	   // Single precision
 			else if constexpr (std::is_same_v<T, double>)

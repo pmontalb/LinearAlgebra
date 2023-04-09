@@ -10,6 +10,8 @@
 
 #include "IgnoreWarning.h"
 
+#include <filesystem>
+
 template<typename ProviderT>
 class MatrixTests: public ::testing::Test
 {
@@ -826,6 +828,27 @@ TYPED_TEST_P(MatrixTests, LuSolver)
 	ASSERT_TRUE(this->AreEqual(bCheck, b2, 3.58e-7f));
 }
 
+TYPED_TEST_P(MatrixTests, LuSolverTestCase)
+{
+	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
+	const auto filePath = path.parent_path().string() + "/Data/";
+
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A;
+	A.FromBinaryFile(filePath + "InvertibleMatrixFloat.npy");
+
+	la::LuDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Vector<float, Provider> b;
+	b.FromBinaryFile(filePath + "OnesFloat.npy");
+	const auto sol = solver.Solve(b.AsMatrix());
+	const auto _sol = sol.Get();
+
+	for (const auto& x : _sol)
+		EXPECT_NEAR(x, 1.0, 2.4e-6);
+}
+
 TYPED_TEST_P(MatrixTests, QrSolver)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
@@ -850,6 +873,27 @@ TYPED_TEST_P(MatrixTests, QrSolver)
 	auto bCheck = A * b;
 	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
 	ASSERT_TRUE(this->AreEqual(bCheck, b2, 4.2e-7f));
+}
+
+TYPED_TEST_P(MatrixTests, QrSolverTestCase)
+{
+	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
+	const auto filePath = path.parent_path().string() + "/Data/";
+
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A;
+	A.FromBinaryFile(filePath + "InvertibleMatrixFloat.npy");
+
+	la::QrDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Vector<float, Provider> b;
+	b.FromBinaryFile(filePath + "OnesFloat.npy");
+	const auto sol = solver.Solve(b.AsMatrix());
+	const auto _sol = sol.Get();
+
+	for (const auto& x : _sol)
+		EXPECT_NEAR(x, 1.0, 1.7e-6);
 }
 
 // clang-format off
@@ -884,6 +928,8 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
                             Transpose,
 							Serialization,
 							LuSolver,
-							QrSolver
+							LuSolverTestCase,
+							QrSolver,
+							QrSolverTestCase
 );
 // clang-format on

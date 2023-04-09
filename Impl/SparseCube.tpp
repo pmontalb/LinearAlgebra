@@ -37,7 +37,7 @@ namespace la
 				if (i > 0 && lastRow != keyValueTriples[k][i].rowIndex)
 				{
 					previousRow = lastRow;
-					lastRow = keyValueTriples[i].rowIndex;
+					lastRow = keyValueTriples[k][i].rowIndex;
 
 					assert(previousRow < lastRow);
 					const auto nnz = nNonZeroRows[1 + previousRow + k * (nRows + 1)];
