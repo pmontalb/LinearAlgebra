@@ -385,7 +385,7 @@ namespace la
 
 	// serialization
 	template<typename T, Provider ProviderT>
-	void Cube<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	void Cube<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) const noexcept
 	{
 		const auto cube = Get();
 		if (!compressed)

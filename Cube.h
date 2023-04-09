@@ -98,7 +98,7 @@ namespace la
 		[[nodiscard]] T Sum() const noexcept;
 
 		// Serialization
-		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = true, const std::string& mode = "w") noexcept;
+		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = true, const std::string& mode = "w") const noexcept;
 		void FromBinaryFile(const std::filesystem::path& file, const bool compressed = true, const bool useMemoryMapping = true) noexcept;
 
 	private:

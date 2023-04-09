@@ -28,19 +28,25 @@ namespace la
 		{
 			nNonZeroRows[0 + k * (nRows + 1)] = 0;
 
+			std::size_t previousRow;
 			std::size_t lastRow = 0;
 			for (std::size_t i = 0; i < keyValueTriples[k].size(); ++i)
 			{
 				values.push_back(keyValueTriples[k][i].value);
 				nonZeroColumnIndices.push_back(static_cast<int>(keyValueTriples[k][i].colIndex));
 				if (i > 0 && lastRow != keyValueTriples[k][i].rowIndex)
-					nNonZeroRows[1 + lastRow + k * (nRows + 1)] += nNonZeroRows[lastRow + k * (nRows + 1)];
-				assert(keyValueTriples[k][i].rowIndex >= lastRow);
-				lastRow = keyValueTriples[k][i].rowIndex;
+				{
+					previousRow = lastRow;
+					lastRow = keyValueTriples[i].rowIndex;
+
+					assert(previousRow < lastRow);
+					const auto nnz = nNonZeroRows[1 + previousRow + k * (nRows + 1)];
+					for (std::size_t j = previousRow + 1; j < lastRow; ++j)
+						nNonZeroRows[1 + j] = nnz;
+					nNonZeroRows[1 + lastRow + k * (nRows + 1)] += nNonZeroRows[1 + previousRow + k * (nRows + 1)];
+				}
 				++nNonZeroRows[1 + lastRow + k * (nRows + 1)];
 			}
-			// populate last entry
-			nNonZeroRows[1 + lastRow + k * (nRows + 1)] += nNonZeroRows[lastRow + k * (nRows + 1)];
 			// populate remaining part
 			for (std::size_t j = 2 + lastRow + k * (nRows + 1); j < (k + 1) * (nRows + 1); ++j)
 				nNonZeroRows[j] = nNonZeroRows[1 + lastRow + k * (nRows + 1)];

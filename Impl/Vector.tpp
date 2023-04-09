@@ -300,7 +300,7 @@ namespace la
 
 	// serialization
 	template<typename T, Provider ProviderT>
-	void Vector<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	void Vector<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) const noexcept
 	{
 		const auto v = Get();
 		if (!compressed)

@@ -146,7 +146,7 @@ namespace la
 		[[nodiscard]] Vector<T, ProviderT> operator*(const Vector<T, ProviderT>& rhs) const noexcept;
 
 		// Serialization
-		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = false, const std::string& mode = "w") noexcept;
+		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = false, const std::string& mode = "w") const noexcept;
 		void FromBinaryFile(const std::filesystem::path& file, const bool compressed = false, const bool useMemoryMapping = true) noexcept;
 
 	private:

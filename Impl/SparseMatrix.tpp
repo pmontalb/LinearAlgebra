@@ -108,14 +108,20 @@ namespace la
 
 		if (needAlloc)
 		{
+			_buffer.size = rhs._buffer.size;
+			_buffer.nRows = rhs._buffer.nRows;
+			_buffer.nCols = rhs._buffer.nCols;
+
 			this->Alloc(_buffer);
 			{
 				buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nonZeroColumnIndices, _buffer.size };
 				this->Alloc(buf);
+				_buffer.nonZeroColumnIndices = buf.pointer;
 			}
 			{
 				buffer::MemoryBuffer<ProviderT, MathDomain::Int> buf { _buffer.nNonZeroRows, _buffer.nRows + 1 };
 				this->Alloc(buf);
+				_buffer.nNonZeroRows = buf.pointer;
 			}
 			this->AllocateCsrHandle(_buffer);
 		}
@@ -352,7 +358,7 @@ namespace la
 	{
 		std::vector<typename SparseMatrix<T, ProviderT>::SparseKeyValueTriple> triples;
 		triples.reserve(nRows);
-		for (std::size_t i = 0; i < triples.size(); ++i)
+		for (std::size_t i = 0; i < nRows; ++i)
 			triples.emplace_back(i, i, T(1));
 
 		return SparseMatrix<T, ProviderT>(triples, nRows, nRows);

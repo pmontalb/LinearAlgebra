@@ -686,7 +686,7 @@ namespace la
 
 	// serialization
 	template<typename T, Provider ProviderT>
-	void Matrix<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) noexcept
+	void Matrix<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) const noexcept
 	{
 		const auto m = Get();
 		if (!compressed)
