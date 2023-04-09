@@ -849,6 +849,27 @@ TYPED_TEST_P(MatrixTests, LuSolverTestCase)
 		EXPECT_NEAR(x, 1.0, 2.4e-6);
 }
 
+TYPED_TEST_P(MatrixTests, LuSolverTestCaseBigger)
+{
+	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
+	const auto filePath = path.parent_path().string() + "/Data/";
+
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A;
+	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
+
+	la::LuDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Vector<float, Provider> b;
+	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
+	const auto sol = solver.Solve(b.AsMatrix());
+	const auto _sol = sol.Get();
+
+	for (const auto& x : _sol)
+		EXPECT_NEAR(x, 1.0, 9e-5);
+}
+
 TYPED_TEST_P(MatrixTests, QrSolver)
 {
 	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
@@ -896,6 +917,27 @@ TYPED_TEST_P(MatrixTests, QrSolverTestCase)
 		EXPECT_NEAR(x, 1.0, 1.7e-6);
 }
 
+TYPED_TEST_P(MatrixTests, QrSolverTestCaseBigger)
+{
+	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
+	const auto filePath = path.parent_path().string() + "/Data/";
+
+	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	la::Matrix<float, Provider> A;
+	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
+
+	la::QrDenseSolver<float, Provider> solver;
+	solver.Precompute(A);
+
+	la::Vector<float, Provider> b;
+	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
+	const auto sol = solver.Solve(b.AsMatrix());
+	const auto _sol = sol.Get();
+
+	for (const auto& x : _sol)
+		EXPECT_NEAR(x, 1.0, 1.7e-5);
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Allocation,
@@ -929,7 +971,9 @@ REGISTER_TYPED_TEST_SUITE_P(MatrixTests,
 							Serialization,
 							LuSolver,
 							LuSolverTestCase,
+							LuSolverTestCaseBigger,
 							QrSolver,
-							QrSolverTestCase
+							QrSolverTestCase,
+							QrSolverTestCaseBigger
 );
 // clang-format on

@@ -112,5 +112,40 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCase)
 	const auto sol = sparseSolver.Solve(b.AsMatrix());
 
 	for (const auto& x : sol.Get())
+		EXPECT_NEAR(x, 1.0, 9e-6);
+}
+
+TEST_F(PardisoSolverTests, SparseLuSolverTestCaseBigger)
+{
+	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
+	const auto filePath = path.parent_path().string() + "/Data/";
+
+	static constexpr auto Provider = la::Provider::Mkl;
+	la::Matrix<float, Provider> A;
+	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
+
+	const auto _A = A.Get();
+	std::vector<typename la::SparseMatrix<float, Provider>::SparseKeyValueTriple> triples;
+	for (std::size_t i = 0; i < A.Rows(); ++i)
+	{
+		for (std::size_t j = 0; j < A.Cols(); ++j)
+		{
+			if (std::abs(_A[i + j * A.Rows()]) > 1e-7f)
+				triples.emplace_back(i, j, _A[i + j * A.Rows()]);
+		}
+	}
+
+	la::SparseMatrix<float, Provider> spA(triples, A.Rows(), A.Cols());
+	ASSERT_FLOAT_EQ((spA.AsDense() - A).AbsoluteMaximum(), 0.0f);
+
+	la::PardisoLuSparseSolver<float, Provider> sparseSolver;
+	ASSERT_TRUE(sparseSolver.Precompute(spA));
+
+	la::Vector<float, Provider> b;
+	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
+
+	const auto sol = sparseSolver.Solve(b.AsMatrix());
+
+	for (const auto& x : sol.Get())
 		EXPECT_NEAR(x, 1.0, 1.7e-6);
 }

@@ -61,9 +61,15 @@ namespace la
 			_pardisoParameters[4] = 0;		   // No user fill-in reducing permutation
 			_pardisoParameters[5] = 0;		   // Write solution into x, b is left unchanged
 			_pardisoParameters[6] = 0;		   // Output: Number of iterative refinement steps performed
-			_pardisoParameters[7] = 2;		   // Max numbers of iterative refinement steps (use 0 for automatically performing 2 iters)
+			_pardisoParameters[7] = 0;		   // Max numbers of iterative refinement steps (use 0 for automatically performing 2 iters)
 			_pardisoParameters[8] = 0;		   // Default checks are used to determine when to stop the iterative refinements
-			_pardisoParameters[9] = 13;		   // Perturb the pivot elements with 1E-13
+			if constexpr (std::is_same_v<T, float>)
+				_pardisoParameters[9] = 3;	   // Perturb the pivot elements with 1e-3
+			else if constexpr (std::is_same_v<T, double>)
+				_pardisoParameters[9] = 13;	   // Perturb the pivot elements with 1e-13
+			else
+				StaticAssertFail<T>();
+			_pardisoParameters[9] = 3;		   // Perturb the pivot elements with 1E-13
 			_pardisoParameters[10] = 1;		   // Enable scaling for non-symmetric matrices by default
 			_pardisoParameters[11] = 0;		   // Do not transpose A
 			_pardisoParameters[12] = 1;		   // Enable matching for non-symmetric matrices by default
