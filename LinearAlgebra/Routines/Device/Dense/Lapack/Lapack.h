@@ -1,0 +1,60 @@
+#pragma once
+
+#include "Dense/Enums/MatrixOperation.h"
+#include "Enums/Provider.h"
+#include "Routines/Device/Backend/Dense/Lapack/Lapack.h"
+#include "Utilities/Assert.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace la::routines::device
+{
+	template<Provider ProviderT, typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE bool LuFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, int* const __restrict pivot) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(A != nullptr && pivot != nullptr && nRows > 0);
+		if constexpr (ProviderT == Provider::cuBlas)
+			return la::routines::cuda::LuFactorization(A, nRows, ldA, pivot);
+		else
+			StaticAssertFail<ProviderT>();
+	}
+
+	template<Provider ProviderT, typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE bool LuSolve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
+												const std::size_t nColsRhs, const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(luFactorization != nullptr && rhs != nullptr && pivot != nullptr && nRows > 0 && nColsRhs > 0);
+		if constexpr (ProviderT == Provider::cuBlas)
+			return la::routines::cuda::LuSolve(luFactorization, nRows, ldA, rhs, nColsRhs, ldRhs, pivot, opA);
+		else
+			StaticAssertFail<ProviderT>();
+	}
+
+	template<Provider ProviderT, typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau,
+														std::uintptr_t& workPtr, std::size_t& workSize) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(A != nullptr && tau != nullptr && nRows > 0);
+		if constexpr (ProviderT == Provider::cuBlas)
+			return la::routines::cuda::QrFactorization(A, nRows, ldA, tau, workPtr, workSize);
+		else
+			StaticAssertFail<ProviderT>();
+	}
+
+	template<Provider ProviderT, typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
+												const std::size_t nColsRhs, const std::size_t ldRhs, const RealT* const __restrict tau, const std::uintptr_t workPtr,
+												const std::size_t workSize, const MatrixOperation opA) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(qrFactorization != nullptr && rhs != nullptr && tau != nullptr && nRows > 0 && nColsRhs > 0);
+		if constexpr (ProviderT == Provider::cuBlas)
+			return la::routines::cuda::QrSolve(qrFactorization, nRows, ldA, rhs, nColsRhs, ldRhs, tau, workPtr, workSize, opA);
+		else
+			StaticAssertFail<ProviderT>();
+	}
+}	 // namespace la::routines::device

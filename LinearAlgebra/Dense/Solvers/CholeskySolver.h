@@ -1,0 +1,42 @@
+#pragma once
+
+#include "../../Utilities/Concepts.h"
+#include "Enums/Provider.h"
+#include "Dense/Lapack/Lapack.h"
+#include "Dense/Matrix/Matrix.h"
+
+#include <concepts>
+#include <cstddef>
+
+namespace la
+{
+	template<std::size_t N, std::floating_point RealT, Provider ProviderT = Provider::OpenBlas>
+	class CholeskySolver
+	{
+	public:
+		explicit CholeskySolver(const IsMatrix auto& matrix) : _l(matrix.Rows(), matrix.Cols())
+		{
+			_l.CopyFrom(matrix);
+			Factor();
+		}
+
+		void Factor() noexcept { _isValid = chol::Factor(_l); }
+
+		[[nodiscard]] bool Solve(IsMatrix auto&& x, const IsMatrix auto& b) noexcept
+		{
+			x.CopyFrom(b);
+			return Solve(x);
+		}
+
+		[[nodiscard]] bool Solve(IsMatrix auto&& x) noexcept
+		{
+			if (!_isValid) [[unlikely]]
+				return false;
+			return chol::Solve(x, _l);
+		}
+
+	private:
+		ColumnWiseMatrix<RealT, ProviderT, N, N> _l;
+		bool _isValid = false;
+	};
+}	 // namespace la

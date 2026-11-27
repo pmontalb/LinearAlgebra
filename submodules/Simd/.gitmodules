@@ -1,0 +1,7 @@
+[submodule "cmake"]
+	path = cmake
+	url = git@github.com:pmontalb/CmakeUtilities.git
+
+[submodule "cxxopts"]
+	path = cxxopts
+	url = git@github.com:jarro2783/cxxopts.git

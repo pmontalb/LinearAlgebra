@@ -1,0 +1,210 @@
+#pragma once
+
+#include "Dense/Enums/MatrixOperation.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Level2.h"
+#include "Utilities/Compare.h"
+#include "Utilities/CompileTimeFor.h"
+
+#include <algorithm>
+#include <array>
+#include <concepts>
+#include <cstddef>
+#include <type_traits>
+#include <vector>
+
+namespace la::host::kernel
+{
+	// ------------------------------------------------------------------------
+	// Sparse Level 3: CSR SpMM  A = alpha * op(B) * C + beta * A (col-major A, C)
+	// ------------------------------------------------------------------------
+
+	template<typename RealT>
+		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
+	constexpr void CsrSpMm(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict values, const int* const __restrict colIdx,
+						   const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
+						   const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+	{
+		if (opB == MatrixOperation::None)
+		{
+			const bool betaIsZero = la::IsEqual(beta, RealT { 0 });
+			const bool betaIsOne = la::IsEqual(beta, RealT { 1 });
+
+			constexpr std::size_t colBlock = 4;
+			std::size_t j = 0;
+			for (; j + colBlock <= nColsC; j += colBlock)
+			{
+				std::array<const RealT*, colBlock> cCols {};
+				std::array<RealT*, colBlock> aCols {};
+				la::For<colBlock>(
+					[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+					{
+						cCols[c] = C + (j + c) * ldC;
+						aCols[c] = A + (j + c) * ldA;
+					});
+
+				for (std::size_t r = 0; r < nRowsB; ++r)
+				{
+					const auto begin = static_cast<std::size_t>(rowPtr[r]);
+					const auto end = static_cast<std::size_t>(rowPtr[r + 1]);
+					std::array<RealT, colBlock> sum {};
+					for (std::size_t k = begin; k < end; ++k)
+					{
+						const RealT bVal = values[k];
+						const auto cRow = static_cast<std::size_t>(colIdx[k]);
+						la::For<colBlock>(
+							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							{
+								sum[c] += bVal * cCols[c][cRow];
+							});
+					}
+					if (betaIsZero)
+					{
+						la::For<colBlock>(
+							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							{
+								aCols[c][r] = alpha * sum[c];
+							});
+					}
+					else if (betaIsOne)
+					{
+						la::For<colBlock>(
+							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							{
+								aCols[c][r] += alpha * sum[c];
+							});
+					}
+					else
+					{
+						la::For<colBlock>(
+							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							{
+								aCols[c][r] = beta * aCols[c][r] + alpha * sum[c];
+							});
+					}
+				}
+			}
+			for (; j < nColsC; ++j)
+				CsrSpMv(A + j * ldA, values, colIdx, rowPtr, nRowsB, nColsB, C + j * ldC, MatrixOperation::None, alpha, beta);
+		}
+		else
+		{
+			for (std::size_t j = 0; j < nColsC; ++j)
+				CsrSpMv(A + j * ldA, values, colIdx, rowPtr, nRowsB, nColsB, C + j * ldC, MatrixOperation::Transpose, alpha, beta);
+		}
+	}
+
+	// ------------------------------------------------------------------------
+	// Compressed Format Conversion: CSR <-> CSC in O(nnz + srcOuter + dstOuter)
+	// ------------------------------------------------------------------------
+
+	template<typename RealT>
+	struct CompressedSparseData
+	{
+		std::vector<RealT> values;
+		std::vector<int> innerIndices;
+		std::vector<int> outerPointers;
+	};
+
+	template<typename RealT>
+	[[nodiscard]] inline CompressedSparseData<RealT> ConvertCompressedFormat(const RealT* const __restrict srcValues, const int* const __restrict srcInnerIdx,
+																			 const int* const __restrict srcOuterPtr, const std::size_t srcOuterSize, const std::size_t dstOuterSize)
+	{
+		CompressedSparseData<RealT> out;
+		out.outerPointers.assign(dstOuterSize + 1, 0);
+		if (srcOuterSize == 0 || dstOuterSize == 0)
+			return out;
+
+		const auto nnz = static_cast<std::size_t>(srcOuterPtr[srcOuterSize]);
+		if (nnz == 0)
+			return out;
+
+		out.values.resize(nnz);
+		out.innerIndices.resize(nnz);
+
+		for (std::size_t k = 0; k < nnz; ++k)
+			++out.outerPointers[static_cast<std::size_t>(srcInnerIdx[k]) + 1];
+
+		for (std::size_t d = 0; d < dstOuterSize; ++d)
+			out.outerPointers[d + 1] += out.outerPointers[d];
+
+		std::vector<int> nextPos = out.outerPointers;
+		for (std::size_t s = 0; s < srcOuterSize; ++s)
+		{
+			const auto begin = static_cast<std::size_t>(srcOuterPtr[s]);
+			const auto end = static_cast<std::size_t>(srcOuterPtr[s + 1]);
+			for (std::size_t k = begin; k < end; ++k)
+			{
+				const auto d = static_cast<std::size_t>(srcInnerIdx[k]);
+				const auto pos = static_cast<std::size_t>(nextPos[d]++);
+				out.innerIndices[pos] = static_cast<int>(s);
+				out.values[pos] = srcValues[k];
+			}
+		}
+
+		return out;
+	}
+
+	// ------------------------------------------------------------------------
+	// CSR x CSR -> CSR SpGEMM (Gustavson's row-by-row algorithm)
+	// ------------------------------------------------------------------------
+
+	template<typename RealT>
+	[[nodiscard]] inline CompressedSparseData<RealT> CsrSpGemm(const RealT* const __restrict aValues, const int* const __restrict aColIdx, const int* const __restrict aRowPtr,
+															   const std::size_t m, const RealT* const __restrict bValues, const int* const __restrict bColIdx,
+															   const int* const __restrict bRowPtr, const std::size_t n)
+	{
+		CompressedSparseData<RealT> out;
+		out.outerPointers.assign(m + 1, 0);
+		if (m == 0 || n == 0)
+			return out;
+
+		std::vector<int> marker(n, -1);
+		std::vector<RealT> acc(n, RealT { 0 });
+		std::vector<int> rowCols;
+
+		for (std::size_t i = 0; i < m; ++i)
+		{
+			const auto rowTag = static_cast<int>(i);
+			rowCols.clear();
+
+			const auto aBegin = static_cast<std::size_t>(aRowPtr[i]);
+			const auto aEnd = static_cast<std::size_t>(aRowPtr[i + 1]);
+			for (std::size_t ka = aBegin; ka < aEnd; ++ka)
+			{
+				const auto colA = static_cast<std::size_t>(aColIdx[ka]);
+				const RealT valA = aValues[ka];
+				const auto bBegin = static_cast<std::size_t>(bRowPtr[colA]);
+				const auto bEnd = static_cast<std::size_t>(bRowPtr[colA + 1]);
+				for (std::size_t kb = bBegin; kb < bEnd; ++kb)
+				{
+					const int colB = bColIdx[kb];
+					const auto colBIdx = static_cast<std::size_t>(colB);
+					if (marker[colBIdx] != rowTag)
+					{
+						marker[colBIdx] = rowTag;
+						acc[colBIdx] = valA * bValues[kb];
+						rowCols.push_back(colB);
+					}
+					else
+					{
+						acc[colBIdx] += valA * bValues[kb];
+					}
+				}
+			}
+
+			std::sort(rowCols.begin(), rowCols.end());
+			for (const int col : rowCols)
+			{
+				const RealT v = acc[static_cast<std::size_t>(col)];
+				if (!la::IsEqual(v, RealT { 0 }))
+				{
+					out.innerIndices.push_back(col);
+					out.values.push_back(v);
+				}
+			}
+			out.outerPointers[i + 1] = static_cast<int>(out.values.size());
+		}
+
+		return out;
+	}
+}	 // namespace la::host::kernel

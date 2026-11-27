@@ -1,0 +1,50 @@
+#pragma once
+
+#include "Enums/Provider.h"
+#include "Routines/Device/Backend/Sparse/Blas/Level1.h"
+#include "Routines/Device/Backend/Sparse/CuSparseCsrHandle.h"
+#include "Utilities/Assert.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstdlib>
+
+namespace la::routines::device
+{
+#define LA_INVOKE_DEVICE_SPARSE_L1(FUNCTION, ...)                                                                                                                                                      \
+	if constexpr (ProviderT == Provider::cuBlas)                                                                                                                                                       \
+	{                                                                                                                                                                                                  \
+		if (!la::routines::cuda::FUNCTION(__VA_ARGS__))                                                                                                                                                \
+			std::abort();                                                                                                                                                                              \
+	}                                                                                                                                                                                                  \
+	else                                                                                                                                                                                               \
+		StaticAssertFail<ProviderT>()
+
+	template<Provider ProviderT, typename RealT>
+	LA_ALWAYS_INLINE void SparseAddEqual(RealT* const __restrict z, const std::size_t sizeZ, const RealT* const __restrict xValues, const int* const __restrict xIndices,
+										 const std::size_t nnz, const RealT alpha) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(z != nullptr && xValues != nullptr && xIndices != nullptr && sizeZ > 0 && nnz > 0);
+		LA_INVOKE_DEVICE_SPARSE_L1(SparseAddEqual, z, sizeZ, xValues, xIndices, nnz, alpha);
+	}
+
+	template<Provider ProviderT, typename RealT>
+	LA_ALWAYS_INLINE void AllocateCsrHandle(std::uintptr_t& csrHandle, const RealT* const __restrict values, const int* const __restrict colIndices,
+											const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nnz) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(csrHandle == 0 && values != nullptr && colIndices != nullptr && rowPtr != nullptr && nRows > 0 && nCols > 0);
+		LA_INVOKE_DEVICE_SPARSE_L1(AllocateCsrHandle, csrHandle, values, colIndices, rowPtr, nRows, nCols, nnz);
+	}
+
+	template<Provider ProviderT, typename RealT>
+	LA_ALWAYS_INLINE void FreeCsrHandle(std::uintptr_t& csrHandle) noexcept
+	{
+		static_assert(OnDevice<ProviderT>());
+		LA_ASSUME(csrHandle != 0);
+		LA_INVOKE_DEVICE_SPARSE_L1(FreeCsrHandle<RealT>, csrHandle);
+	}
+
+#undef LA_INVOKE_DEVICE_SPARSE_L1
+}	 // namespace la::routines::device

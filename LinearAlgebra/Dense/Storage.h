@@ -1,0 +1,58 @@
+#pragma once
+
+#include "Enums/Provider.h"
+#include "Routines/Routines.h"
+
+#include <array>
+#include <cstddef>
+
+namespace la::detail
+{
+	// Inline 64-byte aligned stack storage for static-extent host containers (zero heap allocations).
+	template<typename T, std::size_t CapacityT>
+	struct alignas(64) StaticStorage
+	{
+		static constexpr bool IsStatic = true;
+		static constexpr std::size_t Capacity = CapacityT;
+
+		std::array<T, CapacityT> data {};
+
+		[[nodiscard]] constexpr const T* Data() const noexcept { return data.data(); }
+		[[nodiscard]] constexpr T* Data() noexcept { return data.data(); }
+	};
+
+	template<typename T>
+	struct StaticStorage<T, 0>
+	{
+		static constexpr bool IsStatic = true;
+		static constexpr std::size_t Capacity = 0;
+
+		[[nodiscard]] constexpr const T* Data() const noexcept { return nullptr; }
+		[[nodiscard]] constexpr T* Data() noexcept { return nullptr; }
+	};
+
+	// Dynamic heap or device storage for dynamic-extent or device containers.
+	template<typename T, Provider ProviderT>
+	struct DynamicStorage
+	{
+		static constexpr bool IsStatic = false;
+
+		T* ptr = nullptr;
+
+		[[nodiscard]] constexpr const T* Data() const noexcept { return ptr; }
+		[[nodiscard]] constexpr T* Data() noexcept { return ptr; }
+
+		void Allocate(const std::size_t count) noexcept
+		{
+			ptr = nullptr;
+			if (count > 0)
+				la::routines::Alloc<ProviderT>(ptr, count);
+		}
+
+		void Deallocate() noexcept
+		{
+			if (ptr != nullptr)
+				la::routines::Free<ProviderT>(ptr);
+		}
+	};
+}	 // namespace la::detail

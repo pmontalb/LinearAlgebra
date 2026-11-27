@@ -7,3 +7,10 @@
 [submodule "NpyCpp"]
 	path = NpyCpp
 	url = git@github.com:pmontalb/NpyCpp.git
+[submodule "Simd"]
+	path = Simd
+	url = git@github.com:pmontalb/Simd.git
+	branch = master
+[submodule "Eigen"]
+	path = Eigen
+	url = https://gitlab.com/libeigen/eigen.git

@@ -1,0 +1,35 @@
+#pragma once
+
+#include "Enums/Provider.h"
+#include <Simd.h>
+
+#include <cassert>
+#include <cstddef>
+
+namespace la
+{
+	template<bool Pad, typename T, Provider ProviderT>
+	[[nodiscard]] constexpr std::size_t Padded(const std::size_t unpadded) noexcept
+	{
+		assert(unpadded > 0);
+		if constexpr (!Pad)
+			return unpadded;
+
+		constexpr std::size_t width = []()
+		{
+			if constexpr (OnDevice<ProviderT>())
+			{
+				// 128-bit (LDG.E.128 / float4) CUDA & cuSPARSE DnVec alignment
+				constexpr std::size_t deviceVectorAlignmentBytes = 16;
+				if constexpr (sizeof(T) < deviceVectorAlignmentBytes)
+					return deviceVectorAlignmentBytes / sizeof(T);
+				else
+					return 1;
+			}
+			else
+				return simd::LaneCount<T>();
+		}();
+
+		return ((unpadded + width - 1) / width) * width;
+	}
+}	 // namespace la
