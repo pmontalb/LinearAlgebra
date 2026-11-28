@@ -1589,3 +1589,49 @@ TEST(DriverTests, HostDeviceAliasesAndSolverDeductionGuides)
 	EXPECT_EQ(cv.Size(), 2u);
 	EXPECT_EQ(gv.Size(), 2u);
 }
+
+TEST(DriverTests, SparseMatrixCscDotAndMultiply)
+{
+	using CscMat = la::host::SparseMatrix<double, la::SparseFormat::CSC>;
+	const std::vector<CscMat::SparseKeyValueTriple> triples {
+		{ 0, 0, 2.0 }, { 0, 2, 1.0 },
+		{ 1, 1, 3.0 }, { 2, 0, -1.0 }, { 2, 2, 4.0 }
+	};
+	const CscMat csc(triples, 3, 3);
+	const auto dense = csc.AsDense();
+
+	const la::host::Vector<double> x(std::vector<double> { 1.0, 2.0, 3.0 });
+	la::host::Vector<double> y(3, 0.0);
+	la::host::Vector<double> work;
+
+	csc.Dot(y, x.View(), work, la::MatrixOperation::None, 1.0, 0.0);
+	const auto expectedNoOp = dense * x;
+	for (std::size_t i = 0; i < 3; ++i)
+		EXPECT_NEAR(y[i], expectedNoOp[i], 1e-12);
+
+	csc.Dot(y, x.View(), work, la::MatrixOperation::Transpose, 1.0, 0.0);
+	const auto expectedTrans = dense.TransposeView() * x;
+	for (std::size_t i = 0; i < 3; ++i)
+		EXPECT_NEAR(y[i], expectedTrans[i], 1e-12);
+
+	la::host::Matrix<double> B(3, 2, 0.0);
+	B(0, 0) = 1.0;
+	B(1, 0) = 2.0;
+	B(2, 0) = 3.0;
+	B(0, 1) = -1.0;
+	B(1, 1) = 0.5;
+	B(2, 1) = 2.0;
+
+	la::host::Matrix<double> C(3, 2, 0.0);
+	csc.Multiply(C, B.View(), work, false, la::MatrixOperation::None, 1.0, 0.0);
+	const auto expectedMat = dense * B;
+	for (std::size_t r = 0; r < 3; ++r)
+		for (std::size_t c = 0; c < 2; ++c)
+			EXPECT_NEAR(C(r, c), expectedMat(r, c), 1e-12);
+
+	csc.Multiply(C, B.View(), work, false, la::MatrixOperation::Transpose, 1.0, 0.0);
+	const auto expectedMatTrans = dense.TransposeView() * B;
+	for (std::size_t r = 0; r < 3; ++r)
+		for (std::size_t c = 0; c < 2; ++c)
+			EXPECT_NEAR(C(r, c), expectedMatTrans(r, c), 1e-12);
+}

@@ -4,9 +4,10 @@ add_library(LinearAlgebra INTERFACE)
 #### Backend configs ####
 if (LA_USE_MKL)
     set(MKL_INTERFACE lp64)
-    if (CMAKE_BUILD_TYPE STREQUAL "Tsan")
-        # Uninstrumented libiomp5.so OpenMP barriers are invisible to ThreadSanitizer, causing
-        # false-positive data races inside MKL's internal OpenMP worker threads.
+    if (CMAKE_BUILD_TYPE STREQUAL "Tsan"
+            OR (DETECTED_COMPILER_FLAVOR STREQUAL "AOCC" AND CMAKE_BUILD_TYPE MATCHES "^(Asan|AsanUbsan|Lsan)$"))
+        # Under TSan, uninstrumented libiomp5.so OpenMP barriers cause false-positive data races.
+        # Under AOCC + ASan/LSan, AOCC's libiomp5.so in RPATH shadows Intel's and leaks 224 bytes on exit.
         set(MKL_THREADING sequential)
     endif ()
     find_package(MKL CONFIG REQUIRED
