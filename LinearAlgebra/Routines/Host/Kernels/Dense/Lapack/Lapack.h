@@ -1331,15 +1331,26 @@ namespace la::host::kernel
 	}
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	SIMD_ALWAYS_INLINE void QrSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
+	[[nodiscard]] SIMD_ALWAYS_INLINE bool QrSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
 	{
+		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
 		assert(A.Cols() == A.Rows());
 		assert(B.Rows() == A.Rows());
 		assert(tau.Size() >= A.Rows());
 
+		const std::size_t n = CommonRows(A);
+		const std::size_t ld = CommonLeadingDimension(A);
+		const RealT* const a = A.Data();
+		for (std::size_t k = 0; k < n; ++k)
+		{
+			if (la::IsEqual(a[k + k * ld], RealT { 0 }))
+				return false;
+		}
+
 		constexpr bool isTransposed = IsRowWiseMatrix<decltype(A)> == (OpM == MatrixOperation::NoOp);
 		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-		detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, A.Data(), tau.Data(), CommonRows(A), CommonRows(A), CommonLeadingDimension(A)); });
+		detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), n, n, ld); });
+		return true;
 	}
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>

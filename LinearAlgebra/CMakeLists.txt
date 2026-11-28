@@ -4,6 +4,11 @@ add_library(LinearAlgebra INTERFACE)
 #### Backend configs ####
 if (LA_USE_MKL)
     set(MKL_INTERFACE lp64)
+    if (CMAKE_BUILD_TYPE STREQUAL "Tsan")
+        # Uninstrumented libiomp5.so OpenMP barriers are invisible to ThreadSanitizer, causing
+        # false-positive data races inside MKL's internal OpenMP worker threads.
+        set(MKL_THREADING sequential)
+    endif ()
     find_package(MKL CONFIG REQUIRED
             HINTS
             "$ENV{MKLROOT}/lib/cmake/mkl"

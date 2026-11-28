@@ -937,7 +937,7 @@ TEST(BackendTests, HostLapackSingularSolverErrorPaths)
 	la::PluSolver<std::dynamic_extent, double, P> pluBad(singular);
 	EXPECT_FALSE(pluBad.Solve(rhs));
 	la::QrSolver<std::dynamic_extent, double, P> qrBad(singular);
-	EXPECT_TRUE(qrBad.Solve(rhs));
+	EXPECT_FALSE(qrBad.Solve(rhs));
 	la::CholeskySolver<std::dynamic_extent, double, P> cholBad(singular);
 	EXPECT_FALSE(cholBad.Solve(rhs));
 	la::SvdSolver<std::dynamic_extent, std::dynamic_extent, double, P> svdBad(singular);

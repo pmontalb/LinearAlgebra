@@ -32,5 +32,5 @@ create_cuda_library(
 	DEPENDENCIES
 		cudaDeviceManager
 )
-target_include_directories(cudaDeviceManager PRIVATE ${CMAKE_SOURCE_DIR}/LinearAlgebra)
-target_include_directories(cudaWrappers PRIVATE ${CMAKE_SOURCE_DIR}/LinearAlgebra)
+target_include_directories(cudaDeviceManager PRIVATE ${PROJECT_SOURCE_DIR}/LinearAlgebra)
+target_include_directories(cudaWrappers PRIVATE ${PROJECT_SOURCE_DIR}/LinearAlgebra)

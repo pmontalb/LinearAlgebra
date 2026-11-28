@@ -203,16 +203,12 @@ namespace la
 			if constexpr (IsHostObject<RhsT>)
 			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-				host::kernel::QrSolve<OpM>(B, A, tau);
-				return true;
+				return host::kernel::QrSolve<OpM>(B, A, tau);
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
 				return host::lapacke::qr::Solve<OpM>(B, A, tau);
 #else
 				if constexpr (host::detail::overrideLapack)
-				{
-					host::kernel::QrSolve<OpM>(B, A, tau);
-					return true;
-				}
+					return host::kernel::QrSolve<OpM>(B, A, tau);
 				else
 					return host::lapacke::qr::Solve<OpM>(B, A, tau);
 #endif

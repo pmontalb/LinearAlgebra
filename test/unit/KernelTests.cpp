@@ -489,7 +489,7 @@ TEST(KernelTests, LapackQrSmallAndBlocked)
 
 		la::Matrix<double, P> B(n, 2);
 		B.Fill(1.0);
-		la::host::kernel::QrSolve(B, A, tau);
+		EXPECT_TRUE(la::host::kernel::QrSolve(B, A, tau));
 
 		la::Matrix<double, P> Check(n, 2);
 		la::host::cblas::Multiply(Check, ACopy, B);
