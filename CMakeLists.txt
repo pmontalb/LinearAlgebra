@@ -3,7 +3,7 @@ include_guard()
 cmake_minimum_required(VERSION 3.16)
 project(LinearAlgebra)
 
-if (EMSCRIPTEN)
+if (EMSCRIPTEN OR CMAKE_BUILD_TYPE STREQUAL "Msan")
 	set(_la_default_mkl OFF)
 	set(_la_default_cuda OFF)
 else ()

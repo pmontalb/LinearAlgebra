@@ -1,4 +1,13 @@
 
+if (CMAKE_BUILD_TYPE STREQUAL "Msan")
+	create_test(
+			NAME LinearAlgebraMsanSmoke
+			SOURCES MsanSmoke.cpp
+			DEPENDENCIES LinearAlgebraCore
+	)
+	return()
+endif ()
+
 find_package(Threads REQUIRED)
 find_gtest()
 

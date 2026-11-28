@@ -106,8 +106,9 @@ const double norm2 = la::EuclideanNorm(x);
 
 // Compile-time static-extent containers (inline 64B-aligned stack storage)
 la::Vector<double, P, 4> sx(4, 1.5);
-la::ColumnWiseMatrix<double, P, 4, 4> sA;
-sA.Eye();
+la::ColumnWiseMatrix<double, P, 4, 4> sA(4, 4, 0.0);
+for (std::size_t i = 0; i < 4; ++i)
+    sA(i, i) = 1.0;
 
 // Zero-copy views & slicing
 la::Matrix<double, P> A = la::LinSpace<double, P>(1.0, 16.0, 4, 4);
