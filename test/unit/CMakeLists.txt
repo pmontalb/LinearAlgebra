@@ -1,6 +1,6 @@
 
 find_package(Threads REQUIRED)
-find_gtest(SOURCE_HINTS "${CMAKE_SOURCE_DIR}/submodules/NpyCpp/gtest")
+find_gtest()
 
 if (LA_USE_MKL)
 	# vector tests
@@ -166,6 +166,22 @@ if (LA_USE_EIGEN)
 			NAME EigenBackendTests
 			SOURCES BackendTests.cpp
 			DEPENDENCIES LinearAlgebraCore LinearAlgebraEigen
+			SYSTEM_DEPENDENCIES GTest::gtest_main
+	)
+endif ()
+
+if (NOT LA_USE_MKL AND NOT LA_USE_OPENBLAS AND NOT LA_USE_AOCL AND NOT LA_USE_EIGEN)
+	create_test(
+			NAME KernelTests
+			SOURCES KernelTests.cpp
+			DEPENDENCIES LinearAlgebraCore
+			SYSTEM_DEPENDENCIES GTest::gtest_main
+	)
+
+	create_test(
+			NAME DriverTests
+			SOURCES DriverTests.cpp
+			DEPENDENCIES LinearAlgebraCore
 			SYSTEM_DEPENDENCIES GTest::gtest_main
 	)
 endif ()

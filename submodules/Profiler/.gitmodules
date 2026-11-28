@@ -1,6 +1,0 @@
-[submodule "cmake"]
-	path = cmake
-	url = git@github.com:pmontalb/CmakeUtilities.git
-[submodule "json"]
-	path = json
-	url = https://github.com/nlohmann/json.git

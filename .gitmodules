@@ -2,15 +2,15 @@
 	path = cmake
 	url = git@github.com:pmontalb/CmakeUtilities.git
 [submodule "Profiler"]
-	path = Profiler
+	path = submodules/Profiler
 	url = git@github.com:pmontalb/Profiler.git
 [submodule "NpyCpp"]
-	path = NpyCpp
+	path = submodules/NpyCpp
 	url = git@github.com:pmontalb/NpyCpp.git
 [submodule "Simd"]
-	path = Simd
+	path = submodules/Simd
 	url = git@github.com:pmontalb/Simd.git
 	branch = master
 [submodule "Eigen"]
-	path = Eigen
+	path = submodules/Eigen
 	url = https://gitlab.com/libeigen/eigen.git

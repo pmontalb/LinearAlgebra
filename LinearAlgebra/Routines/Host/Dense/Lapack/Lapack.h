@@ -263,6 +263,8 @@ namespace la::routines::host
 			}
 		}
 #endif
+		if (ldA < nRows || ldRhs < nRows)
+			return false;
 		if (opA == MatrixOperation::None)
 		{
 			for (std::size_t k = 0; k < nRows; ++k)
