@@ -89,4 +89,8 @@ namespace la
 		std::size_t _workSize = 0;
 		bool _isValid = false;
 	};
+
+	template<IsMatrix MatrixT>
+	QrSolver(const MatrixT&)
+		-> QrSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
 }	 // namespace la

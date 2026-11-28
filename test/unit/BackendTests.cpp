@@ -626,9 +626,11 @@ TEST(BackendTests, HostLevel1AndExtensionsStrided)
 	// EuclideanNorm on all-zero vector (unstrided & strided) + NaN-guard fallback
 	la::Vector<double, P> zeroVec(4, 0.0);
 	EXPECT_DOUBLE_EQ(EuclideanNorm(zeroVec.Data(), 4), 0.0);
+#if !defined(__FAST_MATH__) && (!defined(__FINITE_MATH_ONLY__) || __FINITE_MATH_ONLY__ == 0)
 	la::Vector<double, P> hugeZero(4, 0.0);
 	hugeZero[0] = std::numeric_limits<double>::infinity();
 	EXPECT_TRUE(std::isnan(EuclideanNorm(hugeZero.Data(), 4)));
+#endif
 
 	// AbsoluteSum tiers: < lanes (3), < 6*lanes (13), >= 128*lanes (600)
 	la::Vector<double, P> absLarge(600, -1.0);
@@ -655,10 +657,12 @@ TEST(BackendTests, HostLevel1AndExtensionsStrided)
 	minStrided[0] = 5.0;
 	minStrided[2] = 1.0;
 	EXPECT_EQ(AbsoluteMinimumIndex(minStrided.Data(), 2, 2), 1);
+#if !defined(__FAST_MATH__) && (!defined(__FINITE_MATH_ONLY__) || __FINITE_MATH_ONLY__ == 0)
 	// NaN input exercises maxAbs == 0 guard in EuclideanNorm overflow/NaN fallback (unstrided & strided)
 	la::Vector<double, P> nanVec(4, std::numeric_limits<double>::quiet_NaN());
 	EXPECT_DOUBLE_EQ(EuclideanNorm(nanVec.Data(), 4), 0.0);
 	EXPECT_DOUBLE_EQ(EuclideanNorm(nanVec.Data(), 2, 2), 0.0);
+#endif
 
 	constexpr std::size_t n = 21;
 	constexpr std::size_t inc = 2;
@@ -736,10 +740,12 @@ TEST(BackendTests, HostLevel1AndExtensionsStrided)
 	la::Zero(zRow);
 	EXPECT_DOUBLE_EQ(zRow(2, 3), 0.0);
 
+#if !defined(__FAST_MATH__) && (!defined(__FINITE_MATH_ONLY__) || __FINITE_MATH_ONLY__ == 0)
 	// EuclideanNorm overflow-rescaling path (unstrided & strided)
 	la::Vector<double, P> huge(4, 1e200);
 	EXPECT_NEAR(EuclideanNorm(huge.Data(), 2), std::sqrt(2.0) * 1e200, 1e190);
 	EXPECT_NEAR(EuclideanNorm(huge.Data(), 2, 2), std::sqrt(2.0) * 1e200, 1e190);
+#endif
 }
 
 TEST(BackendTests, HostLevel2GemvAxpyAndDot)

@@ -39,4 +39,8 @@ namespace la
 		ColumnWiseMatrix<RealT, ProviderT, N, N> _l;
 		bool _isValid = false;
 	};
+
+	template<IsMatrix MatrixT>
+	CholeskySolver(const MatrixT&)
+		-> CholeskySolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
 }	 // namespace la

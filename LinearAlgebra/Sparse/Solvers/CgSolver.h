@@ -120,4 +120,13 @@ namespace la::sparse
 		RealT _tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon());
 		bool _isValid = false;
 	};
+
+	template<SparseMatrixExpression MatrixT>
+	CgSolver(const MatrixT&) -> CgSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+
+	template<SparseMatrixExpression MatrixT>
+	CgSolver(const MatrixT&, std::size_t) -> CgSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+
+	template<SparseMatrixExpression MatrixT, std::floating_point TolT>
+	CgSolver(const MatrixT&, std::size_t, TolT) -> CgSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
 }	 // namespace la::sparse

@@ -60,4 +60,8 @@ namespace la
 		ColumnWiseMatrix<RealT, ProviderT, N, N> _lu {};
 		bool _isValid = false;
 	};
+
+	template<IsMatrix MatrixT>
+	PluSolver(const MatrixT&)
+		-> PluSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
 }	 // namespace la

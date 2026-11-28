@@ -268,4 +268,7 @@ namespace la
 		TridiagonalMatrix<RealT, ProviderT> _scratch {};
 		mutable Vector<RealT, ProviderT> _workBuffer {};
 	};
+
+	template<std::floating_point RealT, Provider ProviderT>
+	TridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>&) -> TridiagonalSolver<RealT, ProviderT>;
 }	 // namespace la

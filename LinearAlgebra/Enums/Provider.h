@@ -64,6 +64,31 @@ namespace la
 	inline constexpr auto defaultProvider = la::Provider::BlasLapack;
 #endif
 
+	namespace host
+	{
+#if defined(LA_USE_MKL)
+		inline constexpr auto defaultHostProvider = la::Provider::Mkl;
+#elif defined(LA_USE_AOCL)
+		inline constexpr auto defaultHostProvider = la::Provider::Aocl;
+#elif defined(LA_USE_OPEN_BLAS)
+		inline constexpr auto defaultHostProvider = la::Provider::OpenBlas;
+#else
+		inline constexpr auto defaultHostProvider = la::Provider::BlasLapack;
+#endif
+	}	 // namespace host
+
+	namespace device
+	{
+#if defined(LA_USE_CUDA)
+		inline constexpr auto defaultDeviceProvider = la::Provider::cuBlas;
+#else
+		inline constexpr auto defaultDeviceProvider = la::host::defaultHostProvider;
+#endif
+	}	 // namespace device
+
+	namespace cpu = host;
+	namespace gpu = device;
+
 }	 // namespace la
 
 [[nodiscard]] inline std::ostream& operator<<(std::ostream& os, const la::Provider provider)

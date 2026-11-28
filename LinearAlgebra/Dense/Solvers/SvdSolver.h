@@ -45,4 +45,9 @@ namespace la
 		Vector<RealT, ProviderT> _sigma;
 		bool _isValid = false;
 	};
+
+	template<IsMatrix MatrixT>
+	SvdSolver(const MatrixT&)
+		-> SvdSolver<std::remove_cvref_t<MatrixT>::StaticRows, std::remove_cvref_t<MatrixT>::StaticCols, typename std::remove_cvref_t<MatrixT>::ScalarType,
+					 std::remove_cvref_t<MatrixT>::ProviderValue>;
 }	 // namespace la

@@ -43,6 +43,8 @@ A modern **C++20** templated dense, sparse, and tridiagonal linear algebra libra
 | `la::Provider::BlasLapack` | CPU | Generic CBLAS / LAPACKE + built-in SIMD kernels | — |
 | `la::Provider::cuBlas` | GPU | NVIDIA CUDA (cuBLAS, cuSPARSE, cuSOLVER, cuRAND, CUB) | `-DLA_USE_CUDA=ON` (default) |
 
+> **Tip — Provider-free aliases:** You don't need to spell out `la::Provider` on every container or view. Use the `la::host::*` (alias `la::cpu::*`) and `la::device::*` (alias `la::gpu::*`) namespaces instead — e.g. `la::host::Vector<double>`, `la::cpu::Matrix<double>`, `la::device::SparseMatrix<double>`, or `la::gpu::Cube<float>`. They automatically select the active CPU/GPU backend (`defaultHostProvider` / `defaultDeviceProvider`, with `la::device` / `la::gpu` falling back to host when CUDA is disabled), and solvers deduce the element type, extents, and provider automatically via CTAD (e.g. `la::CholeskySolver chol(A);`, `la::PluSolver plu(A);`).
+
 ---
 
 ## Containers & Views

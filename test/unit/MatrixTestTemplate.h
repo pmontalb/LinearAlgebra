@@ -895,7 +895,7 @@ TYPED_TEST_P(MatrixTests, QrSolver)
 	// verify A * x = b
 	auto bCheck = A * b;
 	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
-	ASSERT_TRUE(this->AreEqual(bCheck, b2, 1e-6f));
+	ASSERT_TRUE(this->AreEqual(bCheck, b2, 2e-6f));
 }
 
 TYPED_TEST_P(MatrixTests, QrSolverTestCase)

@@ -1525,3 +1525,67 @@ TEST(DriverTests, QrSolveInvalidLdaReturnsFalse)
 	// ldA = 1 < n = 2 triggers LAPACKE_dormqr info != 0 guard
 	EXPECT_FALSE(la::routines::QrSolve<P>(qrMat.data(), 2, 1, rhs.data(), 1, 2, tau.data(), workPtr, workSize, la::MatrixOperation::None));
 }
+
+TEST(DriverTests, HostDeviceAliasesAndSolverDeductionGuides)
+{
+	la::host::Vector<double> v(3, 1.0);
+	la::host::Matrix<double> A(3, 3);
+	A(0, 0) = 4.0;
+	A(0, 1) = 1.0;
+	A(0, 2) = 0.0;
+	A(1, 0) = 1.0;
+	A(1, 1) = 3.0;
+	A(1, 2) = 1.0;
+	A(2, 0) = 0.0;
+	A(2, 1) = 1.0;
+	A(2, 2) = 2.0;
+
+	la::host::Matrix<double> b(3, 1);
+	b(0, 0) = 5.0;
+	b(1, 0) = 5.0;
+	b(2, 0) = 3.0;
+	la::host::Matrix<double> x(3, 1);
+
+	la::PluSolver plu(A);
+	ASSERT_TRUE(plu.Solve(x, b));
+	EXPECT_NEAR(x(0, 0), 1.0, 1e-12);
+
+	la::QrSolver qr(A);
+	ASSERT_TRUE(qr.Solve(x, b));
+	EXPECT_NEAR(x(1, 0), 1.0, 1e-12);
+
+	la::CholeskySolver chol(A);
+	ASSERT_TRUE(chol.Solve(x, b));
+	EXPECT_NEAR(x(2, 0), 1.0, 1e-12);
+
+	la::SvdSolver svd(A);
+	ASSERT_TRUE(svd.Solve(x, b));
+	EXPECT_NEAR(x(0, 0), 1.0, 1e-12);
+
+	using SpMat = la::host::SparseMatrix<double>;
+	SpMat spA(std::vector<SpMat::SparseKeyValueTriple> { { 0, 0, 4.0 }, { 0, 1, 1.0 }, { 1, 0, 1.0 }, { 1, 1, 3.0 } }, 2, 2);
+	la::host::Vector<double> sb(std::vector<double> { 5.0, 4.0 });
+	la::host::Vector<double> sx(2, 0.0);
+
+	la::sparse::CgSolver cg(spA, 50, 1e-12);
+	ASSERT_TRUE(cg.Solve(sx, sb));
+	EXPECT_NEAR(sx[0], 1.0, 1e-10);
+
+	la::sparse::BiCgStabSolver bicg(spA, 50, 1e-12);
+	ASSERT_TRUE(bicg.Solve(sx, sb));
+	EXPECT_NEAR(sx[1], 1.0, 1e-10);
+
+	la::host::Cube<double> c(2, 2, 2, 1.0);
+	EXPECT_EQ(c.Slices(), 2u);
+	la::host::TridiagonalMatrix<double> tdm({ { 0.0, 2.0, 0.0 }, { 0.0, 2.0, 0.0 } });
+	la::TridiagonalSolver tdmSolver(tdm);
+	EXPECT_NEAR(la::Dot(v, v), 3.0, 1e-12);
+
+	la::device::Vector<double> dv(2, 1.0);
+	EXPECT_EQ(dv.Size(), 2u);
+
+	la::cpu::Vector<double> cv(2, 1.0);
+	la::gpu::Vector<double> gv(2, 1.0);
+	EXPECT_EQ(cv.Size(), 2u);
+	EXPECT_EQ(gv.Size(), 2u);
+}
