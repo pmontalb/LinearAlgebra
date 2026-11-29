@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 #include "Dense/Enums/MatrixOperation.h"
@@ -18,7 +19,7 @@
 
 namespace la::host::lapacke
 {
-	[[nodiscard]] inline auto InfinityNorm(const IsVector auto& x) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto InfinityNorm(const IsVector auto& x) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)>);
 		return kernel::InfinityNorm(x.Data(), x.Size(), x.Stride());
@@ -26,7 +27,7 @@ namespace la::host::lapacke
 
 	namespace plu
 	{
-		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& P) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(IsMatrix auto&& A, IsVector auto&& P) noexcept
 		{
 			static_assert(IsHostObject<decltype(A)> && IsHostObject<decltype(P)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -54,7 +55,7 @@ namespace la::host::lapacke
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& P) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& P) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)> && IsHostObject<decltype(P)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -87,7 +88,7 @@ namespace la::host::lapacke
 
 	namespace chol
 	{
-		[[nodiscard]] inline bool Factor(IsMatrix auto&& A) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(IsMatrix auto&& A) noexcept
 		{
 			static_assert(IsHostObject<decltype(A)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -112,7 +113,7 @@ namespace la::host::lapacke
 #endif
 		}
 
-		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -143,7 +144,7 @@ namespace la::host::lapacke
 
 	namespace qr
 	{
-		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& tau) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(IsMatrix auto&& A, IsVector auto&& tau) noexcept
 		{
 			static_assert(IsHostObject<decltype(A)> && IsHostObject<decltype(tau)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -174,7 +175,7 @@ namespace la::host::lapacke
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)> && IsHostObject<decltype(tau)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -235,7 +236,7 @@ namespace la::host::lapacke
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] inline bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)>);
 #if defined(LA_USE_EIGEN)
@@ -277,7 +278,7 @@ namespace la::host::lapacke
 
 	namespace svd
 	{
-		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& sigma, IsMatrix auto&& U, IsMatrix auto&& VT) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(IsMatrix auto&& A, IsVector auto&& sigma, IsMatrix auto&& U, IsMatrix auto&& VT) noexcept
 		{
 			static_assert(IsHostObject<decltype(A)> && IsHostObject<decltype(sigma)> && IsHostObject<decltype(U)> && IsHostObject<decltype(VT)>);
 #if defined(LA_USE_EIGEN)
@@ -318,7 +319,7 @@ namespace la::host::lapacke
 #endif
 		}
 
-		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsVector auto& sigma, const IsMatrix auto& U, const IsMatrix auto& VT) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsVector auto& sigma, const IsMatrix auto& U, const IsMatrix auto& VT) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(sigma)> && IsHostObject<decltype(U)> && IsHostObject<decltype(VT)>);
 			using MatT = std::decay_t<decltype(U)>;
@@ -355,7 +356,7 @@ namespace la::host::lapacke
 			return true;
 		}
 
-		[[nodiscard]] inline bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
+		[[nodiscard]] LA_ALWAYS_INLINE bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
 												   const typename std::decay_t<decltype(A)>::ScalarType singularValueTolerance = -1) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)> && IsHostObject<decltype(sigma)>);

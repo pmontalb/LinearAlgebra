@@ -2,6 +2,7 @@
 
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Level2.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/CompileTimeFor.h"
 
@@ -20,7 +21,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
-	constexpr void CsrSpMm(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict values, const int* const __restrict colIdx,
+	LA_ALWAYS_INLINE constexpr void CsrSpMm(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict values, const int* const __restrict colIdx,
 						   const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
 						   const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
@@ -36,7 +37,7 @@ namespace la::host::kernel
 				std::array<const RealT*, colBlock> cCols {};
 				std::array<RealT*, colBlock> aCols {};
 				la::For<colBlock>(
-					[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						cCols[c] = C + (j + c) * ldC;
 						aCols[c] = A + (j + c) * ldA;
@@ -52,7 +53,7 @@ namespace la::host::kernel
 						const RealT bVal = values[k];
 						const auto cRow = static_cast<std::size_t>(colIdx[k]);
 						la::For<colBlock>(
-							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								sum[c] += bVal * cCols[c][cRow];
 							});
@@ -60,7 +61,7 @@ namespace la::host::kernel
 					if (betaIsZero)
 					{
 						la::For<colBlock>(
-							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								aCols[c][r] = alpha * sum[c];
 							});
@@ -68,7 +69,7 @@ namespace la::host::kernel
 					else if (betaIsOne)
 					{
 						la::For<colBlock>(
-							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								aCols[c][r] += alpha * sum[c];
 							});
@@ -76,7 +77,7 @@ namespace la::host::kernel
 					else
 					{
 						la::For<colBlock>(
-							[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								aCols[c][r] = beta * aCols[c][r] + alpha * sum[c];
 							});

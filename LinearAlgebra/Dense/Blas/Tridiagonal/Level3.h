@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
@@ -32,7 +33,7 @@ namespace la
 			std::array<RealT* __restrict, host::kernel::detail::multiplyColumnBlockSize> outColumns {};
 			std::array<const RealT* __restrict, host::kernel::detail::multiplyColumnBlockSize> columns {};
 			For<host::kernel::detail::multiplyColumnBlockSize>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					outColumns[k] = C.Col(j + k).Data();
 					columns[k] = B.Col(j + k).Data();
@@ -60,7 +61,7 @@ namespace la
 		for (; j + host::kernel::detail::multiplyEqualColumnBlockSize <= BC.PaddedCols(); j += host::kernel::detail::multiplyEqualColumnBlockSize)
 		{
 			std::array<RealT* __restrict, host::kernel::detail::multiplyEqualColumnBlockSize> columns {};
-			For<host::kernel::detail::multiplyEqualColumnBlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { columns[k] = BC.Col(j + k).Data(); });
+			For<host::kernel::detail::multiplyEqualColumnBlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { columns[k] = BC.Col(j + k).Data(); });
 			host::kernel::MultiplyEqual(columns, A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), nRows);
 		}
 

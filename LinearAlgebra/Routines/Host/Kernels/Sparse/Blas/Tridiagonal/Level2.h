@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include <Simd.h>
 
 #include <cassert>
@@ -10,7 +11,7 @@
 namespace la::host::kernel
 {
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 					   const RealT* const __restrict x, const std::size_t M) noexcept
 	{
 		assert(M >= 3);
@@ -31,7 +32,7 @@ namespace la::host::kernel
 	namespace detail
 	{
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void DotEqualScalar(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+		LA_ALWAYS_INLINE constexpr void DotEqualScalar(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 									  const std::size_t M) noexcept
 		{
 			auto xim1 = y[0];
@@ -54,7 +55,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void DotEqualVectorized(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+		LA_ALWAYS_INLINE void DotEqualVectorized(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 									   const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -97,7 +98,7 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void DotEqual(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+	LA_ALWAYS_INLINE constexpr void DotEqual(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 							const std::size_t M) noexcept
 	{
 		assert(M >= 3);

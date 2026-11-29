@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Simd.h>
+#include "Utilities/Assert.h"
 #include "Utilities/CompileTimeFor.h"
 
 #include <array>
@@ -14,14 +15,14 @@ namespace la::host::kernel
 	namespace detail
 	{
 		template<std::floating_point RealT, std::size_t BlockSize>
-		SIMD_ALWAYS_INLINE constexpr void MultiplyEqualScalar(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
+		LA_ALWAYS_INLINE constexpr void MultiplyEqualScalar(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
 										   const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			std::array<RealT, BlockSize> xim1 {};
 			std::array<RealT, BlockSize> xi {};
 
 			la::For<BlockSize>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					xim1[k] = cols[k][0];
 					xi[k] = cols[k][1];
@@ -30,7 +31,7 @@ namespace la::host::kernel
 			{
 				const auto d = diag[0];
 				const auto u = upper[0];
-				la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = d * xim1[k] + u * xi[k]; });
+				la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = d * xim1[k] + u * xi[k]; });
 			}
 
 			for (std::size_t i = 1; i < M - 1; ++i)
@@ -41,7 +42,7 @@ namespace la::host::kernel
 
 				std::array<RealT, BlockSize> xip1 {};
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						xip1[k] = cols[k][i + 1];
 						cols[k][i] = l * xim1[k] + d * xi[k] + u * xip1[k];
@@ -53,19 +54,19 @@ namespace la::host::kernel
 			{
 				const auto l = lower[M - 1];
 				const auto d = diag[M - 1];
-				la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k][M - 1] = l * xim1[k] + d * xi[k]; });
+				la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k][M - 1] = l * xim1[k] + d * xi[k]; });
 			}
 		}
 
 		template<std::floating_point RealT, std::size_t BlockSize>
-		SIMD_ALWAYS_INLINE void MultiplyEqualVectorized(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
+		LA_ALWAYS_INLINE void MultiplyEqualVectorized(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
 											const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::array<RealT, BlockSize> x0 {};
 			std::array<RealT, BlockSize> y0New {};
 			la::For<BlockSize>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					x0[k] = cols[k][0];
 					y0New[k] = diag[0] * x0[k] + upper[0] * cols[k][1];
@@ -82,37 +83,37 @@ namespace la::host::kernel
 					const auto d = simd::LoadUnaligned<RealT>(diag + 1);
 					const auto u = simd::LoadUnaligned<RealT>(upper + 1);
 					la::For<BlockSize>(
-						[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							rPrev[k] = l * simd::LoadUnaligned<RealT>(cols[k]);
 							rPrev[k] = simd::Fma(d, simd::LoadUnaligned<RealT>(cols[k] + 1), rPrev[k]);
 							rPrev[k] = simd::Fma(u, simd::LoadUnaligned<RealT>(cols[k] + 2), rPrev[k]);
 						});
 				}
-				la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = y0New[k]; });
+				la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = y0New[k]; });
 
 				static constexpr std::size_t nBlockUnrolls = 2;
 				for (i = 1 + lanes; i + nBlockUnrolls * lanes <= M - 1; i += nBlockUnrolls * lanes)
 				{
 					std::array<std::array<simd::Pack<RealT>, BlockSize>, nBlockUnrolls> r {};
 					la::For<nBlockUnrolls>(
-						[&](const auto n) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto n) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							const auto l = simd::LoadUnaligned<RealT>(lower + i + n * lanes);
 							const auto d = simd::LoadUnaligned<RealT>(diag + i + n * lanes);
 							const auto u = simd::LoadUnaligned<RealT>(upper + i + n * lanes);
 							la::For<BlockSize>(
-								[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									r[n][k] = l * simd::LoadUnaligned<RealT>(cols[k] + i + n * lanes - 1);
 									r[n][k] = simd::Fma(d, simd::LoadUnaligned<RealT>(cols[k] + i + n * lanes), r[n][k]);
 									r[n][k] = simd::Fma(u, simd::LoadUnaligned<RealT>(cols[k] + i + n * lanes + 1), r[n][k]);
 								});
 						});
-					la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i - lanes, rPrev[k]); });
+					la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i - lanes, rPrev[k]); });
 					la::For<nBlockUnrolls - 1>(
-						[&](const auto n) SIMD_NOEXCEPT_ALWAYS_INLINE { la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i + n * lanes, r[n][k]); }); });
-					la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { rPrev[k] = r[nBlockUnrolls - 1][k]; });
+						[&](const auto n) LA_NOEXCEPT_ALWAYS_INLINE { la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i + n * lanes, r[n][k]); }); });
+					la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { rPrev[k] = r[nBlockUnrolls - 1][k]; });
 				}
 
 				for (; i + lanes <= M - 1; i += lanes)
@@ -122,14 +123,14 @@ namespace la::host::kernel
 					const auto u = simd::LoadUnaligned<RealT>(upper + i);
 					std::array<simd::Pack<RealT>, BlockSize> r {};
 					la::For<BlockSize>(
-						[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							r[k] = l * simd::LoadUnaligned<RealT>(cols[k] + i - 1);
 							r[k] = simd::Fma(d, simd::LoadUnaligned<RealT>(cols[k] + i), r[k]);
 							r[k] = simd::Fma(u, simd::LoadUnaligned<RealT>(cols[k] + i + 1), r[k]);
 						});
 					la::For<BlockSize>(
-						[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							simd::StoreUnaligned(cols[k] + i - lanes, rPrev[k]);
 							rPrev[k] = r[k];
@@ -137,39 +138,39 @@ namespace la::host::kernel
 				}
 
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						xim1[k] = cols[k][i - 1];
 						simd::StoreUnaligned(cols[k] + i - lanes, rPrev[k]);
 					});
 			}
 			else
-				la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = y0New[k]; });
+				la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k][0] = y0New[k]; });
 
 			for (; i < M - 1; ++i)
 			{
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						const auto xi = cols[k][i];
 						cols[k][i] = lower[i] * xim1[k] + diag[i] * xi + upper[i] * cols[k][i + 1];
 						xim1[k] = xi;
 					});
 			}
-			la::For<BlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k][M - 1] = lower[M - 1] * xim1[k] + diag[M - 1] * cols[k][M - 1]; });
+			la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k][M - 1] = lower[M - 1] * xim1[k] + diag[M - 1] * cols[k][M - 1]; });
 		}
 
 		inline constexpr std::size_t multiplyEqualColumnBlockSize = 4;
 
 		template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
-		SIMD_ALWAYS_INLINE constexpr void MultiplyScalar(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
+		LA_ALWAYS_INLINE constexpr void MultiplyScalar(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
 									  const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			{
 				const auto d = diag[0];
 				const auto u = upper[0];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][0] += d * cols[k][0] + u * cols[k][1];
@@ -184,7 +185,7 @@ namespace la::host::kernel
 				const auto d = diag[i];
 				const auto u = upper[i];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][i] += l * cols[k][i - 1] + d * cols[k][i] + u * cols[k][i + 1];
@@ -197,7 +198,7 @@ namespace la::host::kernel
 				const auto l = lower[M - 1];
 				const auto d = diag[M - 1];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][M - 1] += l * cols[k][M - 2] + d * cols[k][M - 1];
@@ -208,7 +209,7 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
-		SIMD_ALWAYS_INLINE void MultiplyVectorized(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
+		LA_ALWAYS_INLINE void MultiplyVectorized(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
 									   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -216,7 +217,7 @@ namespace la::host::kernel
 				const auto d = diag[0];
 				const auto u = upper[0];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][0] += d * cols[k][0] + u * cols[k][1];
@@ -230,13 +231,13 @@ namespace la::host::kernel
 			for (; i + nBlockUnrolls * lanes <= M - 1; i += nBlockUnrolls * lanes)
 			{
 				la::For<nBlockUnrolls>(
-					[&](const auto n) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto n) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						const auto l = simd::LoadUnaligned<RealT>(lower + i + n * lanes);
 						const auto d = simd::LoadUnaligned<RealT>(diag + i + n * lanes);
 						const auto u = simd::LoadUnaligned<RealT>(upper + i + n * lanes);
 						la::For<BlockSize>(
-							[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								auto r = l * simd::LoadUnaligned<RealT>(cols[k] + i + n * lanes - 1);
 								r = simd::Fma(d, simd::LoadUnaligned<RealT>(cols[k] + i + n * lanes), r);
@@ -254,7 +255,7 @@ namespace la::host::kernel
 				const auto d = simd::LoadUnaligned<RealT>(diag + i);
 				const auto u = simd::LoadUnaligned<RealT>(upper + i);
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						auto r = l * simd::LoadUnaligned<RealT>(cols[k] + i - 1);
 						r = simd::Fma(d, simd::LoadUnaligned<RealT>(cols[k] + i), r);
@@ -271,7 +272,7 @@ namespace la::host::kernel
 				const auto d = diag[i];
 				const auto u = upper[i];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][i] += l * cols[k][i - 1] + d * cols[k][i] + u * cols[k][i + 1];
@@ -284,7 +285,7 @@ namespace la::host::kernel
 				const auto l = lower[M - 1];
 				const auto d = diag[M - 1];
 				la::For<BlockSize>(
-					[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						if constexpr (Add)
 							outCols[k][M - 1] += l * cols[k][M - 2] + d * cols[k][M - 1];
@@ -296,7 +297,7 @@ namespace la::host::kernel
 		inline constexpr std::size_t multiplyColumnBlockSize = 4;
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void MultiplyEqualRowWiseScalar(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+		LA_ALWAYS_INLINE constexpr void MultiplyEqualRowWiseScalar(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
 																	const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t ld) noexcept
 		{
 			for (std::size_t j = 0; j < nCols; ++j)
@@ -316,7 +317,7 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void MultiplyRowWiseScalar(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
+		LA_ALWAYS_INLINE constexpr void MultiplyRowWiseScalar(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
 															   const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
 															   const std::size_t nCols, const std::size_t ldOut, const std::size_t ld) noexcept
 		{
@@ -346,13 +347,13 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::size_t nTiles, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void MultiplyTiles(const auto& rowOut, const auto& rowIn, const RealT* const __restrict lower, const RealT* const __restrict diag,
+		LA_ALWAYS_INLINE void MultiplyTiles(const auto& rowOut, const auto& rowIn, const RealT* const __restrict lower, const RealT* const __restrict diag,
 											  const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			simd::Pack<RealT> xim1[nTiles];
 			simd::Pack<RealT> xi[nTiles];
 			la::For<nTiles>(
-				[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					xim1[t] = simd::LoadUnaligned<RealT>(rowIn(t, 0));
 					xi[t] = simd::LoadUnaligned<RealT>(rowIn(t, 1));
@@ -362,7 +363,7 @@ namespace la::host::kernel
 				const auto d = simd::Pack<RealT>::Broadcast(diag[0]);
 				const auto u = simd::Pack<RealT>::Broadcast(upper[0]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						auto r = simd::Fma(u, xi[t], d * xim1[t]);
 						if constexpr (Add)
@@ -378,9 +379,9 @@ namespace la::host::kernel
 				const auto u = simd::Pack<RealT>::Broadcast(upper[i]);
 
 				simd::Pack<RealT> xip1[nTiles];
-				la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { xip1[t] = simd::LoadUnaligned<RealT>(rowIn(t, i + 1)); });
+				la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { xip1[t] = simd::LoadUnaligned<RealT>(rowIn(t, i + 1)); });
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						auto r = l * xim1[t];
 						r = simd::Fma(d, xi[t], r);
@@ -398,7 +399,7 @@ namespace la::host::kernel
 				const auto l = simd::Pack<RealT>::Broadcast(lower[M - 1]);
 				const auto d = simd::Pack<RealT>::Broadcast(diag[M - 1]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						auto r = simd::Fma(d, xi[t], l * xim1[t]);
 						if constexpr (Add)
@@ -409,13 +410,13 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void MultiplyEqualRowWiseVectorized(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+		LA_ALWAYS_INLINE void MultiplyEqualRowWiseVectorized(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
 																const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols,
 																const std::size_t nPaddedCols, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::size_t j = 0;
-			const auto row = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE -> RealT* { return X + i * ld + j + t * lanes; };
+			const auto row = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE -> RealT* { return X + i * ld + j + t * lanes; };
 			for (; j + nTiles * lanes <= nPaddedCols; j += nTiles * lanes)
 				MultiplyTiles<false, nTiles>(row, row, lower, diag, upper, M);
 
@@ -427,14 +428,14 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::size_t nTiles, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void MultiplyRowWiseVectorized(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
+		LA_ALWAYS_INLINE void MultiplyRowWiseVectorized(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
 														   const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
 														   const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::size_t j = 0;
-			const auto rowOut = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE -> RealT* { return outX + i * ldOut + j + t * lanes; };
-			const auto rowIn = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE -> const RealT* { return X + i * ld + j + t * lanes; };
+			const auto rowOut = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE -> RealT* { return outX + i * ldOut + j + t * lanes; };
+			const auto rowIn = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE -> const RealT* { return X + i * ld + j + t * lanes; };
 			for (; j + nTiles * lanes <= nPaddedCols; j += nTiles * lanes)
 				MultiplyTiles<Add, nTiles>(rowOut, rowIn, lower, diag, upper, M);
 
@@ -449,7 +450,7 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<std::floating_point RealT, std::size_t BlockSize>
-	SIMD_ALWAYS_INLINE constexpr void MultiplyEqual(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower,
+	LA_ALWAYS_INLINE constexpr void MultiplyEqual(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower,
 													const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		assert(M >= 3);
@@ -464,7 +465,7 @@ namespace la::host::kernel
 	}
 
 	template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
-	SIMD_ALWAYS_INLINE constexpr void Multiply(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
+	LA_ALWAYS_INLINE constexpr void Multiply(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
 											   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 											   const std::size_t M) noexcept
 	{
@@ -480,7 +481,7 @@ namespace la::host::kernel
 	}
 
 	template<std::size_t nTiles = detail::multiplyRowWiseTiles, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void MultiplyEqualRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+	LA_ALWAYS_INLINE constexpr void MultiplyEqualRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
 														   const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols,
 														   const std::size_t nPaddedCols, const std::size_t ld) noexcept
 	{
@@ -496,7 +497,7 @@ namespace la::host::kernel
 	}
 
 	template<bool Add = false, std::size_t nTiles = detail::multiplyRowWiseTiles, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void MultiplyRowWise(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
+	LA_ALWAYS_INLINE constexpr void MultiplyRowWise(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
 													  const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
 													  const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut, const std::size_t ld) noexcept
 	{
@@ -512,7 +513,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void MultiplyEqual(RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY, const RealT* const __restrict lower,
+	LA_ALWAYS_INLINE constexpr void MultiplyEqual(RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY, const RealT* const __restrict lower,
 								 const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		assert(M >= 3);
@@ -521,7 +522,7 @@ namespace la::host::kernel
 		for (; j + detail::multiplyEqualColumnBlockSize <= ncY; j += detail::multiplyEqualColumnBlockSize)
 		{
 			std::array<RealT* __restrict, detail::multiplyEqualColumnBlockSize> cols {};
-			la::For<detail::multiplyEqualColumnBlockSize>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { cols[k] = Y + (j + k) * ldY; });
+			la::For<detail::multiplyEqualColumnBlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { cols[k] = Y + (j + k) * ldY; });
 
 			// LCOV_EXCL_START
 			if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
@@ -544,7 +545,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict Out, const std::size_t ldOut, const RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY,
+	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict Out, const std::size_t ldOut, const RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY,
 							const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		assert(M >= 3);
@@ -555,7 +556,7 @@ namespace la::host::kernel
 			std::array<RealT* __restrict, detail::multiplyEqualColumnBlockSize> outCols {};
 			std::array<const RealT* __restrict, detail::multiplyEqualColumnBlockSize> cols {};
 			la::For<detail::multiplyEqualColumnBlockSize>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					outCols[k] = Out + (j + k) * ldOut;
 					cols[k] = Y + (j + k) * ldY;

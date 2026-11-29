@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 #include "Dense/Enums/DiagonalType.h"
@@ -20,7 +21,7 @@
 namespace la::host::cblas
 {
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	inline void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const typename std::decay_t<decltype(y)>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const typename std::decay_t<decltype(y)>::ScalarType alpha = 1,
 					const typename std::decay_t<decltype(y)>::ScalarType beta = 0) noexcept
 	{
 		static_assert(IsHostObject<decltype(y)> && IsHostObject<decltype(A)> && IsHostObject<decltype(x)>);
@@ -66,7 +67,7 @@ namespace la::host::cblas
 	}
 
 	template<TriangularMatrixType T, DiagonalType D, MatrixOperation OpM = MatrixOperation::NoOp>
-	inline void TriangularSolve(IsVector auto&& b, const IsMatrix auto& A) noexcept
+	LA_ALWAYS_INLINE void TriangularSolve(IsVector auto&& b, const IsMatrix auto& A) noexcept
 	{
 		static_assert(IsHostObject<decltype(b)> && IsHostObject<decltype(A)>);
 		assert(A.Rows() == A.Cols());
@@ -101,7 +102,7 @@ namespace la::host::cblas
 namespace la::device::cblas
 {
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	inline void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const typename std::remove_cvref_t<decltype(y)>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const typename std::remove_cvref_t<decltype(y)>::ScalarType alpha = 1,
 					const typename std::remove_cvref_t<decltype(y)>::ScalarType beta = 0) noexcept
 	{
 		using YType = std::remove_cvref_t<decltype(y)>;

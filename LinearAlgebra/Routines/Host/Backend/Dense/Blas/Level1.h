@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
@@ -17,7 +18,7 @@
 
 namespace la::host::cblas
 {
-	[[nodiscard]] inline auto Dot(const IsVector auto& x, const IsVector auto& y) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto Dot(const IsVector auto& x, const IsVector auto& y) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)> && IsHostObject<decltype(y)>);
 		assert(x.Size() == y.Size());
@@ -39,7 +40,7 @@ namespace la::host::cblas
 #endif
 	}
 
-	[[nodiscard]] inline auto EuclideanNorm(const IsVector auto& x) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto EuclideanNorm(const IsVector auto& x) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)>);
 #ifdef LA_USE_EIGEN
@@ -59,7 +60,7 @@ namespace la::host::cblas
 #endif
 	}
 
-	[[nodiscard]] inline auto AbsoluteSum(const IsVector auto& x) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto AbsoluteSum(const IsVector auto& x) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)>);
 #ifdef LA_USE_EIGEN
@@ -79,7 +80,7 @@ namespace la::host::cblas
 #endif
 	}
 
-	inline void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::decay_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::decay_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)> && IsHostObject<decltype(y)>);
 		assert(x.Size() == y.Size());
@@ -101,7 +102,7 @@ namespace la::host::cblas
 #endif
 	}
 
-	inline void Scale(IsVector auto&& x, const typename std::decay_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void Scale(IsVector auto&& x, const typename std::decay_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		static_assert(IsHostObject<decltype(x)>);
 #ifdef LA_USE_EIGEN
@@ -124,7 +125,7 @@ namespace la::host::cblas
 
 namespace la::device::kernel
 {
-	inline void Copy(IsVector auto&& x, const IsVector auto& y) noexcept
+	LA_ALWAYS_INLINE void Copy(IsVector auto&& x, const IsVector auto& y) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
@@ -135,7 +136,7 @@ namespace la::device::kernel
 		x.CopyFrom(y);
 	}
 
-	inline void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
@@ -154,7 +155,7 @@ namespace la::device::kernel
 			StaticAssertFail<XType::ProviderValue>();
 	}
 
-	inline void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		static_assert(XType::IsMutable);
@@ -170,7 +171,7 @@ namespace la::device::kernel
 			StaticAssertFail<XType::ProviderValue>();
 	}
 
-	inline void ScaledMultiplyAdd(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha,
+	LA_ALWAYS_INLINE void ScaledMultiplyAdd(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha,
 								  const typename std::remove_cvref_t<decltype(x)>::ScalarType beta = 0) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
@@ -196,7 +197,7 @@ namespace la::device::kernel
 
 namespace la::device::cblas
 {
-	[[nodiscard]] inline auto Dot(const IsVector auto& x, const IsVector auto& y) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto Dot(const IsVector auto& x, const IsVector auto& y) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
@@ -209,7 +210,7 @@ namespace la::device::cblas
 		return la::routines::device::Dot<XType::ProviderValue>(x.Data(), y.Data(), x.Size(), x.Stride(), y.Stride());
 	}
 
-	[[nodiscard]] inline auto EuclideanNorm(const IsVector auto& x) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto EuclideanNorm(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using RealT = typename XType::ScalarType;
@@ -219,7 +220,7 @@ namespace la::device::cblas
 		return la::routines::device::EuclideanNorm<XType::ProviderValue>(x.Data(), x.Size(), x.Stride());
 	}
 
-	[[nodiscard]] inline auto AbsoluteSum(const IsVector auto& x) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE auto AbsoluteSum(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using RealT = typename XType::ScalarType;
@@ -229,7 +230,7 @@ namespace la::device::cblas
 		return la::routines::device::AbsoluteSum<XType::ProviderValue>(x.Data(), x.Size(), x.Stride());
 	}
 
-	inline void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
@@ -242,7 +243,7 @@ namespace la::device::cblas
 		la::routines::device::AddEqual<XType::ProviderValue>(x.Data(), y.Data(), x.Size(), x.Stride(), y.Stride(), alpha);
 	}
 
-	inline void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
+	LA_ALWAYS_INLINE void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		static_assert(XType::IsMutable);

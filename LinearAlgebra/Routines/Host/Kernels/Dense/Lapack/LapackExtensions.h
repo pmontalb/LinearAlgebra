@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Sentinel.h"
 
@@ -11,7 +12,7 @@
 namespace la::host::kernel
 {
 	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] constexpr bool Solve1x1(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve1x1(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
 	{
 		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
 		assert(x.Size() == 1 && b.Size() == 1);
@@ -26,7 +27,7 @@ namespace la::host::kernel
 	}
 
 	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] constexpr bool Solve2x2(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve2x2(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
 	{
 		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
 		assert(x.Size() == 2 && b.Size() == 2);
@@ -44,7 +45,7 @@ namespace la::host::kernel
 	}
 
 	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] constexpr bool Solve3x3(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve3x3(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
 	{
 		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
 		assert(x.Size() == 3 && b.Size() == 3);

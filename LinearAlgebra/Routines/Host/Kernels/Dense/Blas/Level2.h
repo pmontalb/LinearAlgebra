@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
@@ -15,7 +16,7 @@ namespace la::host::kernel
 	namespace detail
 	{
 		template<typename RealT>
-		SIMD_ALWAYS_INLINE constexpr void GemvAxpy(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
+		LA_ALWAYS_INLINE constexpr void GemvAxpy(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
 								const RealT alpha, const RealT beta, const std::size_t runLength, const std::size_t count, const std::size_t outerStride,
 								const std::size_t innerStride = 1) noexcept
 		{
@@ -46,7 +47,7 @@ namespace la::host::kernel
 		}
 
 		template<typename RealT>
-		SIMD_ALWAYS_INLINE constexpr void GemvDot(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
+		LA_ALWAYS_INLINE constexpr void GemvDot(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
 							   const RealT alpha, const RealT beta, const std::size_t numResults, const std::size_t dotLength, const std::size_t outerStride,
 							   const std::size_t innerStride = 1) noexcept
 		{
@@ -71,7 +72,7 @@ namespace la::host::kernel
 
 		template<std::size_t RunLength, std::size_t Count, std::size_t LeadingDimension, std::floating_point RealT>
 			requires (RunLength >= simd::LaneCount<RealT>() && Count > 0)
-		SIMD_ALWAYS_INLINE void GemvAxpyStatic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta) noexcept
+		LA_ALWAYS_INLINE void GemvAxpyStatic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			constexpr std::size_t rows = (RunLength + lanes - 1) / lanes;
@@ -82,7 +83,7 @@ namespace la::host::kernel
 			constexpr std::size_t chains = targetChains > Count ? Count : targetChains;
 
 			la::For<tiles>(
-				[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					constexpr std::size_t firstRow = decltype(t)::value * tileHeight;
 					constexpr std::size_t height = (rows - firstRow) < tileHeight ? (rows - firstRow) : tileHeight;
@@ -92,7 +93,7 @@ namespace la::host::kernel
 					const auto vBeta = simd::Pack<RealT>::Broadcast(beta);
 					const bool zeroBeta = la::IsEqual(beta, RealT { 0 });
 					la::For<height>(
-						[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							constexpr bool masked = tailLanes != 0 && firstRow + decltype(k)::value == rows - 1;
 							if (zeroBeta)
@@ -103,21 +104,21 @@ namespace la::host::kernel
 								acc[0][k] = vBeta * simd::LoadUnaligned<RealT>(y + r + k * lanes);
 						});
 					la::For<chains - 1>(
-						[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 						{
-							la::For<height>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
+							la::For<height>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
 						});
 
 					std::size_t c = 0;
 					for (; c + chains <= Count; c += chains)
 					{
 						la::For<chains>(
-							[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								const auto vX = simd::Pack<RealT>::Broadcast(alpha * x[c + j]);
 								const auto* const run = A + (c + j) * LeadingDimension + r;
 								la::For<height>(
-									[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+									[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										constexpr bool masked = tailLanes != 0 && firstRow + decltype(k)::value == rows - 1;
 										if constexpr (masked)
@@ -132,7 +133,7 @@ namespace la::host::kernel
 						const auto vX = simd::Pack<RealT>::Broadcast(alpha * x[c]);
 						const auto* const run = A + c * LeadingDimension + r;
 						la::For<height>(
-							[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								constexpr bool masked = tailLanes != 0 && firstRow + decltype(k)::value == rows - 1;
 								if constexpr (masked)
@@ -143,20 +144,20 @@ namespace la::host::kernel
 					}
 
 					la::For<PairwiseFoldLevels(chains)>(
-						[&](const auto level) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto level) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							constexpr std::size_t reach = std::size_t { 1 } << decltype(level)::value;
 							la::For<chains>(
-								[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									if constexpr (decltype(j)::value % (2 * reach) == 0 && decltype(j)::value + reach < chains)
 									{
-										la::For<height>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j][k] += acc[j + reach][k]; });
+										la::For<height>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j][k] += acc[j + reach][k]; });
 									}
 								});
 						});
 					la::For<height>(
-						[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							constexpr bool masked = tailLanes != 0 && firstRow + decltype(k)::value == rows - 1;
 							if constexpr (masked)
@@ -169,22 +170,22 @@ namespace la::host::kernel
 
 		template<std::size_t TileHeight, std::size_t Chains, std::floating_point RealT>
 			requires (TileHeight > 0 && Chains > 0)
-		SIMD_ALWAYS_INLINE void GemvAxpyTile(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
+		LA_ALWAYS_INLINE void GemvAxpyTile(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
 											const std::size_t count, const std::size_t leadingDimension) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			simd::Pack<RealT> acc[Chains][TileHeight];
 			if (la::IsEqual(beta, RealT { 0 }))
-				la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = simd::Pack<RealT>::Zero(); });
+				la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = simd::Pack<RealT>::Zero(); });
 			else
 			{
 				const auto vBeta = simd::Pack<RealT>::Broadcast(beta);
-				la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = vBeta * simd::LoadUnaligned<RealT>(y + k * lanes); });
+				la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = vBeta * simd::LoadUnaligned<RealT>(y + k * lanes); });
 			}
 			la::For<Chains - 1>(
-				[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 				{
-					la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
+					la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
 				});
 
 			const bool doPrefetch = (count * leadingDimension * sizeof(RealT) > std::size_t { 524288 });
@@ -197,39 +198,39 @@ namespace la::host::kernel
 						__builtin_prefetch(A + (c + Chains + 4) * leadingDimension, 0, 1);
 #endif
 				la::For<Chains>(
-					[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						const auto vX = simd::Pack<RealT>::Broadcast(alpha * x[c + j]);
 						const auto* const run = A + (c + j) * leadingDimension;
-						la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j][k] = simd::Fma(simd::LoadUnaligned<RealT>(run + k * lanes), vX, acc[j][k]); });
+						la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j][k] = simd::Fma(simd::LoadUnaligned<RealT>(run + k * lanes), vX, acc[j][k]); });
 					});
 			}
 			for (; c < count; ++c)
 			{
 				const auto vX = simd::Pack<RealT>::Broadcast(alpha * x[c]);
 				const auto* const run = A + c * leadingDimension;
-				la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = simd::Fma(simd::LoadUnaligned<RealT>(run + k * lanes), vX, acc[0][k]); });
+				la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = simd::Fma(simd::LoadUnaligned<RealT>(run + k * lanes), vX, acc[0][k]); });
 			}
 
 			la::For<PairwiseFoldLevels(Chains)>(
-				[&](const auto level) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto level) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					constexpr std::size_t reach = std::size_t { 1 } << decltype(level)::value;
 					la::For<Chains>(
-						[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							if constexpr (decltype(j)::value % (2 * reach) == 0 && decltype(j)::value + reach < Chains)
 							{
-								la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j][k] += acc[j + reach][k]; });
+								la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j][k] += acc[j + reach][k]; });
 							}
 						});
 				});
-			la::For<TileHeight>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(y + k * lanes, acc[0][k]); });
+			la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(y + k * lanes, acc[0][k]); });
 		}
 
 		template<std::size_t Chains, std::floating_point RealT>
 			requires (Chains > 0)
-		SIMD_ALWAYS_INLINE void GemvAxpyMaskedRow(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
+		LA_ALWAYS_INLINE void GemvAxpyMaskedRow(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
 												 const std::size_t count, const std::size_t leadingDimension, const std::size_t validLanes) noexcept
 		{
 			simd::Pack<RealT> acc[Chains];
@@ -237,13 +238,13 @@ namespace la::host::kernel
 				acc[0] = simd::Pack<RealT>::Zero();
 			else
 				acc[0] = simd::Pack<RealT>::Broadcast(beta) * simd::LoadPartial<RealT>(y, validLanes);
-			la::For<Chains - 1>([&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[j + 1] = simd::Pack<RealT>::Zero(); });
+			la::For<Chains - 1>([&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1] = simd::Pack<RealT>::Zero(); });
 
 			std::size_t c = 0;
 			for (; c + Chains <= count; c += Chains)
 			{
 				la::For<Chains>(
-					[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						acc[j] = simd::Fma(simd::LoadPartial<RealT>(A + (c + j) * leadingDimension, validLanes), simd::Pack<RealT>::Broadcast(alpha * x[c + j]), acc[j]);
 					});
@@ -252,11 +253,11 @@ namespace la::host::kernel
 				acc[0] = simd::Fma(simd::LoadPartial<RealT>(A + c * leadingDimension, validLanes), simd::Pack<RealT>::Broadcast(alpha * x[c]), acc[0]);
 
 			la::For<PairwiseFoldLevels(Chains)>(
-				[&](const auto level) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto level) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					constexpr std::size_t reach = std::size_t { 1 } << decltype(level)::value;
 					la::For<Chains>(
-						[&](const auto j) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							if constexpr (decltype(j)::value % (2 * reach) == 0 && decltype(j)::value + reach < Chains)
 								acc[j] += acc[j + reach];
@@ -266,7 +267,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void GemvAxpyDynamic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
+		LA_ALWAYS_INLINE void GemvAxpyDynamic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
 												const std::size_t runLength, const std::size_t count, const std::size_t leadingDimension) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -304,7 +305,7 @@ namespace la::host::kernel
 						simd::Pack<RealT> vx[colStep];
 						const RealT* a[colStep];
 						la::For<colStep>(
-							[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								constexpr std::size_t j = decltype(k)::value;
 								vx[j] = simd::Pack<RealT>::Broadcast(alpha * x[c + j]);
@@ -315,7 +316,7 @@ namespace la::host::kernel
 						{
 							simd::Pack<RealT> acc[4];
 							la::For<4>(
-								[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									constexpr std::size_t j = decltype(k)::value;
 									acc[j] = simd::Fma(simd::LoadUnaligned<RealT>(a[2 * j + 1] + r), vx[2 * j + 1], simd::LoadUnaligned<RealT>(a[2 * j] + r) * vx[2 * j]);
@@ -325,7 +326,7 @@ namespace la::host::kernel
 						for (; r < blockLen; ++r)
 						{
 							RealT sum = RealT { 0 };
-							la::For<colStep>([&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE { sum += (alpha * x[c + decltype(k)::value]) * a[decltype(k)::value][r]; });
+							la::For<colStep>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { sum += (alpha * x[c + decltype(k)::value]) * a[decltype(k)::value][r]; });
 							yBlk[r] += sum;
 						}
 					}
@@ -367,7 +368,7 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	SIMD_ALWAYS_INLINE constexpr void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const std::decay_t<decltype(y.Data()[0])> alpha = 1,
+	LA_ALWAYS_INLINE constexpr void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const std::decay_t<decltype(y.Data()[0])> alpha = 1,
 					   const std::decay_t<decltype(y.Data()[0])> beta = 0) noexcept
 	{
 		static_assert(IsHostObject<decltype(y)> && IsHostObject<decltype(A)> && IsHostObject<decltype(x)>);

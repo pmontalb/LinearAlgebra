@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Routines/Host/Kernels/Sparse/Blas/Level1.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 
@@ -12,7 +13,7 @@ namespace la::host::cblas
 {
 	// z += alpha * x  (dense vector += alpha * sparse vector)
 	template<IsVector DenseVecT, SparseVectorExpression SparseVecT>
-	inline void SparseAxpy(DenseVecT&& z, const SparseVecT& x, const typename std::remove_cvref_t<DenseVecT>::ScalarType alpha = 1) noexcept
+	LA_ALWAYS_INLINE void SparseAxpy(DenseVecT&& z, const SparseVecT& x, const typename std::remove_cvref_t<DenseVecT>::ScalarType alpha = 1) noexcept
 	{
 		using ZType = std::remove_cvref_t<DenseVecT>;
 		using XType = std::remove_cvref_t<SparseVecT>;

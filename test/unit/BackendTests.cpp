@@ -910,7 +910,7 @@ TEST(BackendTests, HostLapackInfinityNormSizes)
 	EXPECT_DOUBLE_EQ(la::host::kernel::InfinityNorm(infLarge.Data(), 601), 2.5);
 }
 
-TEST(BackendTests, HostLapackSingularSolverErrorPaths)
+TEST(BackendTests, HostLapackSingularKernelErrorPaths)
 {
 	constexpr auto P = HostProvider();
 	using namespace la::host::kernel;
@@ -918,9 +918,6 @@ TEST(BackendTests, HostLapackSingularSolverErrorPaths)
 	la::ColumnWiseMatrix<double, P> singular(2, 2, 0.0);
 	la::ColumnWiseMatrix<double, P> rhs(2, 1, 1.0);
 	EXPECT_FALSE(QrLeastSquareSolve(rhs, singular));
-	la::ColumnWiseMatrix<double, P> wideSingular(2, 3, 0.0);
-	la::ColumnWiseMatrix<double, P> wideSingularRhs(3, 1, 1.0);
-	EXPECT_FALSE(QrLeastSquareSolve(wideSingularRhs, wideSingular));
 	EXPECT_FALSE(CholeskyFactor(singular));
 	la::ColumnWiseMatrix<double, P> pivotA(2, 2, 0.0);
 	pivotA(0, 0) = 0.0;
@@ -933,7 +930,24 @@ TEST(BackendTests, HostLapackSingularSolverErrorPaths)
 	EXPECT_TRUE(PluSolve(pivotRhs, pivotA, pivotP));
 	EXPECT_NEAR(pivotRhs(0, 0), 0.0, 1e-10);
 	EXPECT_NEAR(pivotRhs(1, 0), 1.0, 1e-10);
+}
 
+TEST(BackendTests, HostLapackWideSingularQrErrorPath)
+{
+	constexpr auto P = HostProvider();
+	using namespace la::host::kernel;
+
+	la::ColumnWiseMatrix<double, P> wideSingular(2, 3, 0.0);
+	la::ColumnWiseMatrix<double, P> wideSingularRhs(3, 1, 1.0);
+	EXPECT_FALSE(QrLeastSquareSolve(wideSingularRhs, wideSingular));
+}
+
+TEST(BackendTests, HostLapackSingularSolverErrorPaths)
+{
+	constexpr auto P = HostProvider();
+
+	la::ColumnWiseMatrix<double, P> singular(2, 2, 0.0);
+	la::ColumnWiseMatrix<double, P> rhs(2, 1, 1.0);
 	la::PluSolver<std::dynamic_extent, double, P> pluBad(singular);
 	EXPECT_FALSE(pluBad.Solve(rhs));
 	la::QrSolver<std::dynamic_extent, double, P> qrBad(singular);

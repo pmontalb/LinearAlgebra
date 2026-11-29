@@ -4,6 +4,7 @@
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Level1.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 
 #include <algorithm>
@@ -19,7 +20,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
-	constexpr void CsrSpMv(RealT* const __restrict y, const RealT* const __restrict values, const int* const __restrict colIdx, const int* const __restrict rowPtr,
+	LA_ALWAYS_INLINE constexpr void CsrSpMv(RealT* const __restrict y, const RealT* const __restrict values, const int* const __restrict colIdx, const int* const __restrict rowPtr,
 						   const std::size_t nRows, const std::size_t nCols, const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		const bool betaIsZero = la::IsEqual(beta, RealT { 0 });

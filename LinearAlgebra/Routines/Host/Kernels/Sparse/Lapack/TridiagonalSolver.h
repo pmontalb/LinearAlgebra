@@ -2,6 +2,7 @@
 
 #include "Routines/Host/Kernels/Transpose.h"
 #include <Simd.h>
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/CompileTimeFor.h"
 #include "Utilities/Sentinel.h"
@@ -15,7 +16,7 @@
 namespace la::host::kernel
 {
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void Factor(RealT* const __restrict lower, RealT* const __restrict diag, RealT* const __restrict upper, const std::size_t nRows) noexcept
+	LA_ALWAYS_INLINE constexpr void Factor(RealT* const __restrict lower, RealT* const __restrict diag, RealT* const __restrict upper, const std::size_t nRows) noexcept
 	{
 		for (std::size_t i = 1; i < nRows; ++i)
 		{
@@ -38,7 +39,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveScalar(RealT* const __restrict x, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
+	LA_ALWAYS_INLINE constexpr void SolveScalar(RealT* const __restrict x, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 							   const RealT* const __restrict upperOverDiag, const std::size_t nRows, const std::size_t stride = 1) noexcept
 	{
 		for (std::size_t i = 1; i < nRows; ++i)
@@ -53,7 +54,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveScalar(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
+	LA_ALWAYS_INLINE constexpr void SolveScalar(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 							   const RealT* const __restrict upperOverDiag, const std::size_t nRows, const std::size_t strideX = 1, const std::size_t strideB = 1) noexcept
 	{
 		x[0] = b[0];
@@ -69,7 +70,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveScalar(RealT* const __restrict x, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveScalar(RealT* const __restrict x, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
 											const RealT* const __restrict aUpper, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 											const RealT* const __restrict upperOverDiag, const std::size_t nRows, const std::size_t stride = 1) noexcept
 	{
@@ -94,7 +95,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveScalar(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict aLower,
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveScalar(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict aLower,
 											const RealT* const __restrict aDiag, const RealT* const __restrict aUpper, const RealT* const __restrict lower,
 											const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nRows,
 											const std::size_t strideX = 1, const std::size_t strideB = 1) noexcept
@@ -122,18 +123,18 @@ namespace la::host::kernel
 	namespace detail
 	{
 		template<std::size_t nTiles, std::size_t nBackwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void BackwardSubstitution(std::array<simd::Pack<RealT>, nTiles>& Xi, RealT* const __restrict X, const RealT* const __restrict invDiag,
+		LA_ALWAYS_INLINE constexpr void BackwardSubstitution(std::array<simd::Pack<RealT>, nTiles>& Xi, RealT* const __restrict X, const RealT* const __restrict invDiag,
 											const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t rowStride) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			const auto row = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStride + t * lanes]; };
+			const auto row = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStride + t * lanes]; };
 
-			const auto backwardSubstitution = [&](const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE
+			const auto backwardSubstitution = [&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
 			{
 				const auto Di = simd::Pack<RealT>::Broadcast(invDiag[i]);
 				const auto Ui = simd::Pack<RealT>::Broadcast(upperOverDiag[i]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						Xi[t] = simd::Fnma(Xi[t], Ui, simd::LoadUnaligned<RealT>(row(t, i)) * Di);
 						simd::StoreUnaligned(row(t, i), Xi[t]);
@@ -143,7 +144,7 @@ namespace la::host::kernel
 			{
 				const auto invDiagVec = simd::Pack<RealT>::Broadcast(invDiag[nrX - 1]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						Xi[t] = Xi[t] * invDiagVec;
 						simd::StoreUnaligned(row(t, nrX - 1), Xi[t]);
@@ -152,36 +153,36 @@ namespace la::host::kernel
 
 			std::size_t ip1 = nrX - 1;
 			for (; ip1 > nBackwardUnrolls - 1; ip1 -= nBackwardUnrolls)
-				la::For<nBackwardUnrolls>([&](const auto idx) SIMD_NOEXCEPT_ALWAYS_INLINE { backwardSubstitution(ip1 - 1 - static_cast<std::size_t>(idx)); });
+				la::For<nBackwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { backwardSubstitution(ip1 - 1 - static_cast<std::size_t>(idx)); });
 			for (; ip1 > 0; --ip1)
 				backwardSubstitution(ip1 - 1);
 		}
 
 		template<std::size_t nTiles, std::size_t nForwardUnrolls, std::size_t nBackwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void SolveTransposed(RealT* const __restrict transposeCache, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
+		LA_ALWAYS_INLINE constexpr void SolveTransposed(RealT* const __restrict transposeCache, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 									   const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t rowStride) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			const auto row = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &transposeCache[i * rowStride + t * lanes]; };
+			const auto row = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &transposeCache[i * rowStride + t * lanes]; };
 
 			std::array<simd::Pack<RealT>, nTiles> Xi {};
 
 			{
-				const auto forwardSubstitution = [&](const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE
+				const auto forwardSubstitution = [&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					const auto Li = simd::Pack<RealT>::Broadcast(lower[i]);
 					la::For<nTiles>(
-						[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							Xi[t] = simd::Fnma(Xi[t], Li, simd::LoadUnaligned<RealT>(row(t, i)));
 							simd::StoreUnaligned(row(t, i), Xi[t]);
 						});
 				};
 
-				la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { Xi[t] = simd::LoadUnaligned<RealT>(row(t, 0)); });
+				la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { Xi[t] = simd::LoadUnaligned<RealT>(row(t, 0)); });
 				std::size_t i = 1;
 				for (; i + nForwardUnrolls <= nrX; i += nForwardUnrolls)
-					la::For<nForwardUnrolls>([&](const auto idx) SIMD_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
+					la::For<nForwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
 
 				for (; i < nrX; ++i)
 					forwardSubstitution(i);
@@ -191,22 +192,22 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::size_t nForwardUnrolls, std::size_t nBackwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void SolveTransposed(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict lower,
+		LA_ALWAYS_INLINE constexpr void SolveTransposed(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict lower,
 									   const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nrX,
 									   const std::size_t rowStrideX, const std::size_t rowStrideB) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			const auto rowX = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStrideX + t * lanes]; };
-			const auto rowB = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &B[i * rowStrideB + t * lanes]; };
+			const auto rowX = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStrideX + t * lanes]; };
+			const auto rowB = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &B[i * rowStrideB + t * lanes]; };
 
 			std::array<simd::Pack<RealT>, nTiles> Xi {};
 
 			{
-				const auto forwardSubstitution = [&](const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE
+				const auto forwardSubstitution = [&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					const auto Li = simd::Pack<RealT>::Broadcast(lower[i]);
 					la::For<nTiles>(
-						[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							Xi[t] = simd::Fnma(Xi[t], Li, simd::LoadUnaligned<RealT>(rowB(t, i)));
 							simd::StoreUnaligned(rowX(t, i), Xi[t]);
@@ -214,14 +215,14 @@ namespace la::host::kernel
 				};
 
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						Xi[t] = simd::LoadUnaligned<RealT>(rowB(t, 0));
 						simd::StoreUnaligned(rowX(t, 0), Xi[t]);
 					});
 				std::size_t i = 1;
 				for (; i + nForwardUnrolls <= nrX; i += nForwardUnrolls)
-					la::For<nForwardUnrolls>([&](const auto idx) SIMD_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
+					la::For<nForwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
 
 				for (; i < nrX; ++i)
 					forwardSubstitution(i);
@@ -231,7 +232,7 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::size_t nForwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void FusedForwardSubstitution(std::array<simd::Pack<RealT>, nTiles>& Xi, const auto& rowX, const auto& rowB,
+		LA_ALWAYS_INLINE constexpr void FusedForwardSubstitution(std::array<simd::Pack<RealT>, nTiles>& Xi, const auto& rowX, const auto& rowB,
 												const RealT* const __restrict aLower, const RealT* const __restrict aDiag, const RealT* const __restrict aUpper,
 												const RealT* const __restrict lower, const std::size_t nrX) noexcept
 		{
@@ -242,7 +243,7 @@ namespace la::host::kernel
 				const auto AD0 = simd::Pack<RealT>::Broadcast(aDiag[0]);
 				const auto AU0 = simd::Pack<RealT>::Broadcast(aUpper[0]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						bim1[t] = simd::LoadUnaligned<RealT>(rowB(t, 0));
 						Bi[t] = simd::LoadUnaligned<RealT>(rowB(t, 1));
@@ -251,14 +252,14 @@ namespace la::host::kernel
 					});
 			}
 
-			const auto forwardSubstitution = [&](const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE
+			const auto forwardSubstitution = [&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
 			{
 				const auto ALi = simd::Pack<RealT>::Broadcast(aLower[i]);
 				const auto ADi = simd::Pack<RealT>::Broadcast(aDiag[i]);
 				const auto AUi = simd::Pack<RealT>::Broadcast(aUpper[i]);
 				const auto Li = simd::Pack<RealT>::Broadcast(lower[i]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						const auto bip1 = simd::LoadUnaligned<RealT>(rowB(t, i + 1));
 						const auto prod = simd::Fma(AUi, bip1, simd::Fma(ADi, Bi[t], ALi * bim1[t]));
@@ -271,7 +272,7 @@ namespace la::host::kernel
 
 			std::size_t i = 1;
 			for (; i + nForwardUnrolls < nrX; i += nForwardUnrolls)
-				la::For<nForwardUnrolls>([&](const auto idx) SIMD_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
+				la::For<nForwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
 			for (; i + 1 < nrX; ++i)
 				forwardSubstitution(i);
 
@@ -280,7 +281,7 @@ namespace la::host::kernel
 				const auto ADi = simd::Pack<RealT>::Broadcast(aDiag[nrX - 1]);
 				const auto Li = simd::Pack<RealT>::Broadcast(lower[nrX - 1]);
 				la::For<nTiles>(
-					[&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						Xi[t] = simd::Fnma(Xi[t], Li, simd::Fma(ADi, Bi[t], ALi * bim1[t]));
 						simd::StoreUnaligned(rowX(t, nrX - 1), Xi[t]);
@@ -289,12 +290,12 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::size_t nForwardUnrolls, std::size_t nBackwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveTransposed(RealT* const __restrict X, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
+		LA_ALWAYS_INLINE constexpr void FusedMultiplySolveTransposed(RealT* const __restrict X, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
 													const RealT* const __restrict aUpper, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 													const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t rowStride) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			const auto row = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStride + t * lanes]; };
+			const auto row = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStride + t * lanes]; };
 
 			std::array<simd::Pack<RealT>, nTiles> Xi {};
 			FusedForwardSubstitution<nTiles, nForwardUnrolls>(Xi, row, row, aLower, aDiag, aUpper, lower, nrX);
@@ -302,14 +303,14 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::size_t nForwardUnrolls, std::size_t nBackwardUnrolls, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveTransposed(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict aLower,
+		LA_ALWAYS_INLINE constexpr void FusedMultiplySolveTransposed(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict aLower,
 													const RealT* const __restrict aDiag, const RealT* const __restrict aUpper, const RealT* const __restrict lower,
 													const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nrX,
 													const std::size_t rowStrideX, const std::size_t rowStrideB) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			const auto rowX = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStrideX + t * lanes]; };
-			const auto rowB = [&](const std::size_t t, const std::size_t i) SIMD_NOEXCEPT_ALWAYS_INLINE { return &B[i * rowStrideB + t * lanes]; };
+			const auto rowX = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &X[i * rowStrideX + t * lanes]; };
+			const auto rowB = [&](const std::size_t t, const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { return &B[i * rowStrideB + t * lanes]; };
 
 			std::array<simd::Pack<RealT>, nTiles> Xi {};
 			FusedForwardSubstitution<nTiles, nForwardUnrolls>(Xi, rowX, rowB, aLower, aDiag, aUpper, lower, nrX);
@@ -323,7 +324,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveVectorized(RealT* const __restrict X, RealT* const __restrict transposeCache, const RealT* const __restrict lower,
+	LA_ALWAYS_INLINE constexpr void SolveVectorized(RealT* const __restrict X, RealT* const __restrict transposeCache, const RealT* const __restrict lower,
 								   const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nrX,
 								   const std::size_t ncX, const std::size_t npcX, const std::size_t ldX) noexcept
 	{
@@ -333,9 +334,9 @@ namespace la::host::kernel
 		std::size_t j = 0;
 		for (; j + nTiles * lanes <= npcX; j += nTiles * lanes)
 		{
-			la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { LoadTranspose(transposeCache + t * lanes, X, j + t * lanes, nrX, ldX, rowStride); });
+			la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { LoadTranspose(transposeCache + t * lanes, X, j + t * lanes, nrX, ldX, rowStride); });
 			detail::SolveTransposed<nTiles, nForwardUnrolls, nBackwardUnrolls>(transposeCache, lower, invDiag, upperOverDiag, nrX, rowStride);
-			la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { StoreTranspose(X, transposeCache + t * lanes, j + t * lanes, nrX, ldX, rowStride); });
+			la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { StoreTranspose(X, transposeCache + t * lanes, j + t * lanes, nrX, ldX, rowStride); });
 		}
 
 		for (; j + lanes <= npcX; j += lanes)
@@ -351,7 +352,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveVectorized(RealT* const __restrict X, const RealT* const __restrict B, RealT* const __restrict transposeCache,
+	LA_ALWAYS_INLINE constexpr void SolveVectorized(RealT* const __restrict X, const RealT* const __restrict B, RealT* const __restrict transposeCache,
 								   const RealT* const __restrict lower, const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag,
 								   const std::size_t nrX, const std::size_t ncX, const std::size_t npcX, const std::size_t ldX, const std::size_t ldB) noexcept
 	{
@@ -361,9 +362,9 @@ namespace la::host::kernel
 		std::size_t j = 0;
 		for (; j + nTiles * lanes <= npcX; j += nTiles * lanes)
 		{
-			la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { LoadTranspose(transposeCache + t * lanes, B, j + t * lanes, nrX, ldB, rowStride); });
+			la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { LoadTranspose(transposeCache + t * lanes, B, j + t * lanes, nrX, ldB, rowStride); });
 			detail::SolveTransposed<nTiles, nForwardUnrolls, nBackwardUnrolls>(transposeCache, lower, invDiag, upperOverDiag, nrX, rowStride);
-			la::For<nTiles>([&](const auto t) SIMD_NOEXCEPT_ALWAYS_INLINE { StoreTranspose(X, transposeCache + t * lanes, j + t * lanes, nrX, ldX, rowStride); });
+			la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { StoreTranspose(X, transposeCache + t * lanes, j + t * lanes, nrX, ldX, rowStride); });
 		}
 
 		for (; j + lanes <= npcX; j += lanes)
@@ -379,7 +380,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
+	LA_ALWAYS_INLINE constexpr void SolveRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 								const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t ncX, const std::size_t npcX,
 								const std::size_t ldX) noexcept
 	{
@@ -397,7 +398,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void SolveRowWise(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict lower,
+	LA_ALWAYS_INLINE constexpr void SolveRowWise(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict lower,
 								const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t ncX,
 								const std::size_t npcX, const std::size_t ldX, const std::size_t ldB) noexcept
 	{
@@ -415,7 +416,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveRowWise(RealT* const __restrict X, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveRowWise(RealT* const __restrict X, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
 											 const RealT* const __restrict aUpper, const RealT* const __restrict lower, const RealT* const __restrict invDiag,
 											 const RealT* const __restrict upperOverDiag, const std::size_t nrX, const std::size_t ncX, const std::size_t npcX,
 											 const std::size_t ldX) noexcept
@@ -434,7 +435,7 @@ namespace la::host::kernel
 
 	template<std::size_t nTiles = detail::optimalTiles, std::size_t nForwardUnrolls = detail::optimalForwardUnrolls,
 			 std::size_t nBackwardUnrolls = detail::optimalBackwardUnrolls, std::floating_point RealT>
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplySolveRowWise(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict aLower,
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveRowWise(RealT* const __restrict X, const RealT* const __restrict B, const RealT* const __restrict aLower,
 											 const RealT* const __restrict aDiag, const RealT* const __restrict aUpper, const RealT* const __restrict lower,
 											 const RealT* const __restrict invDiag, const RealT* const __restrict upperOverDiag, const std::size_t nrX,
 											 const std::size_t ncX, const std::size_t npcX, const std::size_t ldX, const std::size_t ldB) noexcept

@@ -1,6 +1,7 @@
 
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 #include "Dense/Enums/MatrixOperation.h"
@@ -18,7 +19,7 @@
 namespace la::host::cblas
 {
 	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>
-	inline void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::decay_t<decltype(C)>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::decay_t<decltype(C)>::ScalarType alpha = 1,
 						 const typename std::decay_t<decltype(C)>::ScalarType beta = 0) noexcept
 	{
 		static_assert(IsHostObject<decltype(C)> && IsHostObject<decltype(A)> && IsHostObject<decltype(B)>);
@@ -97,7 +98,7 @@ namespace la::host::cblas
 namespace la::device::cblas
 {
 	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>
-	inline void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::remove_cvref_t<decltype(C)>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::remove_cvref_t<decltype(C)>::ScalarType alpha = 1,
 						 const typename std::remove_cvref_t<decltype(C)>::ScalarType beta = 0) noexcept
 	{
 		using CType = std::remove_cvref_t<decltype(C)>;

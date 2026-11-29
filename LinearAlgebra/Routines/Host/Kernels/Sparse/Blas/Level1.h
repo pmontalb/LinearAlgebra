@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Simd.h>
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/CompileTimeFor.h"
 
@@ -17,7 +18,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
-	SIMD_ALWAYS_INLINE constexpr void SparseAxpy(RealT* const __restrict z, const RealT* const __restrict values, const int* const __restrict indices, const std::size_t nnz,
+	LA_ALWAYS_INLINE constexpr void SparseAxpy(RealT* const __restrict z, const RealT* const __restrict values, const int* const __restrict indices, const std::size_t nnz,
 												 const RealT alpha) noexcept
 	{
 		if (nnz == 0 || la::IsEqual(alpha, RealT { 0 }))
@@ -50,14 +51,14 @@ namespace la::host::kernel
 			std::array<RealT, unroll> xVal {};
 
 			la::For<unroll>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					idx[k] = static_cast<std::size_t>(indices[i + k]);
 					zVal[k] = z[idx[k]];
 					xVal[k] = values[i + k];
 				});
 			la::For<unroll>(
-				[&](const auto k) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					z[idx[k]] = zVal[k] + alpha * xVal[k];
 				});

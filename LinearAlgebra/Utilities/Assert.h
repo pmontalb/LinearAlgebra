@@ -27,13 +27,20 @@
 
 #ifndef LA_ALWAYS_INLINE
 	#if !defined(NDEBUG)
-		#define LA_ALWAYS_INLINE inline
-	#elif defined(__clang__) || defined(__GNUC__)
-		#define LA_ALWAYS_INLINE __attribute__((__always_inline__)) inline
+		#define LA_ALWAYS_INLINE          inline
+		#define LA_NOEXCEPT_ALWAYS_INLINE noexcept
+	#elif defined(__clang__)
+		#define LA_ALWAYS_INLINE          __attribute__((__always_inline__)) inline
+		#define LA_NOEXCEPT_ALWAYS_INLINE __attribute__((__always_inline__)) noexcept
+	#elif defined(__GNUC__)
+		#define LA_ALWAYS_INLINE          __attribute__((__always_inline__)) inline
+		#define LA_NOEXCEPT_ALWAYS_INLINE noexcept __attribute__((__always_inline__))
 	#elif defined(_MSC_VER)
-		#define LA_ALWAYS_INLINE __forceinline
+		#define LA_ALWAYS_INLINE          __forceinline
+		#define LA_NOEXCEPT_ALWAYS_INLINE noexcept [[msvc::forceinline]]
 	#else
-		#define LA_ALWAYS_INLINE inline
+		#define LA_ALWAYS_INLINE          inline
+		#define LA_NOEXCEPT_ALWAYS_INLINE noexcept
 	#endif
 #endif
 

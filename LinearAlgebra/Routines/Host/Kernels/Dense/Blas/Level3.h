@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Dense/Enums/MatrixOperation.h"
 #include "Utilities/Compare.h"
@@ -11,7 +12,7 @@
 namespace la::host::kernel
 {
 	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>
-	inline constexpr void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::decay_t<decltype(C)>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE constexpr void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::decay_t<decltype(C)>::ScalarType alpha = 1,
 								   const typename std::decay_t<decltype(C)>::ScalarType beta = 0) noexcept
 	{
 		static_assert(IsHostObject<decltype(C)> && IsHostObject<decltype(A)> && IsHostObject<decltype(B)>);

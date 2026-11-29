@@ -2,6 +2,7 @@
 
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Level2.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 
@@ -12,7 +13,7 @@ namespace la::host::cblas
 {
 	// y = alpha * op(A) * x + beta * y
 	template<MatrixOperation OpA = MatrixOperation::NoOp, IsVector OutVecT, SparseMatrixExpression SparseMatT, IsVector InVecT>
-	inline void CsrSpMv(OutVecT&& y, const SparseMatT& A, const InVecT& x, const typename std::remove_cvref_t<OutVecT>::ScalarType alpha = 1,
+	LA_ALWAYS_INLINE void CsrSpMv(OutVecT&& y, const SparseMatT& A, const InVecT& x, const typename std::remove_cvref_t<OutVecT>::ScalarType alpha = 1,
 						const typename std::remove_cvref_t<OutVecT>::ScalarType beta = 0) noexcept
 	{
 		using YType = std::remove_cvref_t<OutVecT>;

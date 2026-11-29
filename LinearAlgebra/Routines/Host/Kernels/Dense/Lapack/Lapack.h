@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 #include "Dense/Enums/DiagonalType.h"
 #include "Dense/Enums/MatrixOperation.h"
@@ -26,7 +27,7 @@
 namespace la::host::kernel
 {
 	template<std::floating_point RealT>
-	[[nodiscard]] SIMD_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
 		assert(count > 0);
 		SIMD_ASSUME(count > 0);
@@ -57,7 +58,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	[[nodiscard]] SIMD_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
 		assert(count > 0);
 		SIMD_ASSUME(count > 0);
@@ -70,7 +71,7 @@ namespace la::host::kernel
 	namespace detail
 	{
 		template<DiagonalType D, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void LowerSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void LowerSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t k = 0; k < n; ++k)
 			{
@@ -83,7 +84,7 @@ namespace la::host::kernel
 		}
 
 		template<DiagonalType D, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void LowerTransposeSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void LowerTransposeSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t k = n; k-- > 0;)
 			{
@@ -96,7 +97,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void UpperSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void UpperSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t k = n; k-- > 0;)
 			{
@@ -108,7 +109,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void UpperTransposeSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void UpperTransposeSolve(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t k = 0; k < n; ++k)
 			{
@@ -119,7 +120,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void ApplyReflector(RealT* const __restrict x, const RealT* const __restrict v, const RealT tau, const std::size_t k, const std::size_t n) noexcept
+		LA_ALWAYS_INLINE constexpr void ApplyReflector(RealT* const __restrict x, const RealT* const __restrict v, const RealT tau, const std::size_t k, const std::size_t n) noexcept
 		{
 			const std::size_t nBelow = n - k - 1;
 			const RealT dot = (nBelow > 0) ? Dot(v + k + 1, x + k + 1, nBelow) : RealT { 0 };
@@ -130,7 +131,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void ApplyRowReflector(RealT* const __restrict x, const RealT* const __restrict a, const RealT tau, const std::size_t k, const std::size_t n,
+		LA_ALWAYS_INLINE constexpr void ApplyRowReflector(RealT* const __restrict x, const RealT* const __restrict a, const RealT tau, const std::size_t k, const std::size_t n,
 									   const std::size_t ld) noexcept
 		{
 			RealT projection = x[k];
@@ -144,13 +145,13 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t Cols, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void PluUpdateCols(RealT* const __restrict a, const RealT* const __restrict ak, const std::size_t k, const std::size_t j, const std::size_t ld,
+		LA_ALWAYS_INLINE void PluUpdateCols(RealT* const __restrict a, const RealT* const __restrict ak, const std::size_t k, const std::size_t j, const std::size_t ld,
 											  const std::size_t nBelow) noexcept
 		{
 			RealT* col[Cols];
 			RealT scale[Cols];
 			la::For<Cols>(
-				[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+				[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 				{
 					col[c] = a + (j + decltype(c)::value) * ld;
 					scale[c] = -col[c][k];
@@ -158,13 +159,13 @@ namespace la::host::kernel
 			const RealT* const __restrict akTail = ak + k + 1;
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			simd::Pack<RealT> vScale[Cols];
-			la::For<Cols>([&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE { vScale[c] = simd::Pack<RealT>::Broadcast(scale[c]); });
+			la::For<Cols>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { vScale[c] = simd::Pack<RealT>::Broadcast(scale[c]); });
 			std::size_t i = 0;
 			for (; i + lanes <= nBelow; i += lanes)
 			{
 				const auto vak = simd::LoadUnaligned<RealT>(akTail + i);
 				la::For<Cols>(
-					[&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE
+					[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
 					{
 						RealT* const dst = col[c] + k + 1 + i;
 						simd::StoreUnaligned(dst, simd::Fma(vScale[c], vak, simd::LoadUnaligned<RealT>(dst)));
@@ -173,13 +174,13 @@ namespace la::host::kernel
 			for (; i < nBelow; ++i)
 			{
 				const RealT aki = akTail[i];
-				la::For<Cols>([&](const auto c) SIMD_NOEXCEPT_ALWAYS_INLINE { col[c][k + 1 + i] += scale[c] * aki; });
+				la::For<Cols>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { col[c][k + 1 + i] += scale[c] * aki; });
 			}
 		}
 
 #if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void PluGemmSubPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const RealT* const __restrict u12, const std::size_t rem,
+		LA_ALWAYS_INLINE void PluGemmSubPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const RealT* const __restrict u12, const std::size_t rem,
 												const std::size_t jb, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -208,7 +209,7 @@ namespace la::host::kernel
 					const RealT* const uCols[4] = { u12 + c * ld, u12 + (c + 1) * ld, u12 + (c + 2) * ld, u12 + (c + 3) * ld };
 					for (std::size_t k = 0; k < jb; ++k)
 					{
-						la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = uCols[decltype(ci)::value][k]; });
+						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = uCols[decltype(ci)::value][k]; });
 					}
 
 					std::size_t r = 0;
@@ -216,9 +217,9 @@ namespace la::host::kernel
 					{
 						simd::Pack<RealT> cAcc[2][4];
 						la::For<2>(
-							[&](const auto ri) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 							{
-								la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+								la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							});
 						for (std::size_t k = 0; k < jb; ++k)
 						{
@@ -227,7 +228,7 @@ namespace la::host::kernel
 							const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 							const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[0][decltype(ci)::value] = simd::Fma(a0, b, cAcc[0][decltype(ci)::value]);
@@ -235,7 +236,7 @@ namespace la::host::kernel
 								});
 						}
 						la::For<4>(
-							[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
 								simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[0][decltype(ci)::value]);
@@ -245,20 +246,20 @@ namespace la::host::kernel
 					for (; r + lanes <= mLen; r += lanes)
 					{
 						simd::Pack<RealT> cAcc[4];
-						la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
 							const RealT* const bRow = packB + 4 * k;
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 								});
 						}
 						la::For<4>(
-							[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
 								simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[decltype(ci)::value]);
@@ -291,7 +292,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT, typename PivotT>
-		SIMD_ALWAYS_INLINE void PluBlocked(RealT* const __restrict a, PivotT* const __restrict pivots, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void PluBlocked(RealT* const __restrict a, PivotT* const __restrict pivots, const std::size_t n, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t nb = 32;
 			for (std::size_t j = 0; j < n; j += nb)
@@ -369,7 +370,7 @@ namespace la::host::kernel
 #endif
 
 		template<std::floating_point RealT, typename PivotT>
-		SIMD_ALWAYS_INLINE constexpr void PluFactorWorker(RealT* const __restrict a, PivotT* const __restrict pivots, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void PluFactorWorker(RealT* const __restrict a, PivotT* const __restrict pivots, const std::size_t n, const std::size_t ld) noexcept
 		{
 #if !SIMD_HAS_AVX512F
 			if (!std::is_constant_evaluated() && n > 64u)
@@ -425,7 +426,7 @@ namespace la::host::kernel
 		}
 
 		template<MatrixOperation OpM, std::floating_point RealT, typename PivotT>
-		SIMD_ALWAYS_INLINE constexpr void PluSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const PivotT* const __restrict pivots, const std::size_t n,
+		LA_ALWAYS_INLINE constexpr void PluSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const PivotT* const __restrict pivots, const std::size_t n,
 									  const std::size_t ld) noexcept
 		{
 			if constexpr (OpM == MatrixOperation::NoOp)
@@ -445,7 +446,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void QrFactorUnblocked(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void QrFactorUnblocked(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t k = 0; k < n; ++k)
 			{
@@ -470,7 +471,7 @@ namespace la::host::kernel
 
 #if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void QrApplyBlockReflectorLeft(RealT* const __restrict a2, const RealT* const __restrict v, const RealT* const __restrict tMat,
+		LA_ALWAYS_INLINE void QrApplyBlockReflectorLeft(RealT* const __restrict a2, const RealT* const __restrict v, const RealT* const __restrict tMat,
 															const std::size_t mRem, const std::size_t nRem, const std::size_t jb, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -501,25 +502,25 @@ namespace la::host::kernel
 						if (len > 0)
 						{
 							simd::Pack<RealT> acc[4];
-							la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { acc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { acc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							std::size_t r = 0;
 							for (; r + lanes <= len; r += lanes)
 							{
 								const auto vv = simd::LoadUnaligned<RealT>(vk + k + 1 + r);
 								la::For<4>(
-									[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+									[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										acc[decltype(ci)::value] = simd::Fma(simd::LoadUnaligned<RealT>(aCols[decltype(ci)::value] + k + 1 + r), vv, acc[decltype(ci)::value]);
 									});
 							}
-							la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { d[decltype(ci)::value] += simd::HorizontalSum(acc[decltype(ci)::value]); });
+							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { d[decltype(ci)::value] += simd::HorizontalSum(acc[decltype(ci)::value]); });
 							for (; r < len; ++r)
 							{
 								const RealT vr = vk[k + 1 + r];
-								la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { d[decltype(ci)::value] += aCols[decltype(ci)::value][k + 1 + r] * vr; });
+								la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { d[decltype(ci)::value] += aCols[decltype(ci)::value][k + 1 + r] * vr; });
 							}
 						}
-						la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { wCol[c + decltype(ci)::value] = d[decltype(ci)::value]; });
+						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { wCol[c + decltype(ci)::value] = d[decltype(ci)::value]; });
 					}
 					for (; c < nc; ++c)
 					{
@@ -585,7 +586,7 @@ namespace la::host::kernel
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const RealT* const wtRow = wtBuf + k * nc + c;
-							la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = wtRow[decltype(ci)::value]; });
+							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = wtRow[decltype(ci)::value]; });
 						}
 
 						std::size_t r = 0;
@@ -593,9 +594,9 @@ namespace la::host::kernel
 						{
 							simd::Pack<RealT> cAcc[2][4];
 							la::For<2>(
-								[&](const auto ri) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 								{
-									la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+									la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 								});
 							for (std::size_t k = 0; k < jb; ++k)
 							{
@@ -604,7 +605,7 @@ namespace la::host::kernel
 								const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 								const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
 								la::For<4>(
-									[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+									[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 										cAcc[0][decltype(ci)::value] = simd::Fma(a0, b, cAcc[0][decltype(ci)::value]);
@@ -612,7 +613,7 @@ namespace la::host::kernel
 									});
 							}
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									RealT* const dst = a2Bot + (c + decltype(ci)::value) * ld + rBlock + r;
 									simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[0][decltype(ci)::value]);
@@ -622,20 +623,20 @@ namespace la::host::kernel
 						for (; r + lanes <= mLen; r += lanes)
 						{
 							simd::Pack<RealT> cAcc[4];
-							la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							for (std::size_t k = 0; k < jb; ++k)
 							{
 								const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
 								const RealT* const bRow = packB + 4 * k;
 								la::For<4>(
-									[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+									[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 										cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 									});
 							}
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									RealT* const dst = a2Bot + (c + decltype(ci)::value) * ld + rBlock + r;
 									simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[decltype(ci)::value]);
@@ -668,7 +669,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void QrFactorBlocked(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void QrFactorBlocked(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t nb = 32;
 			RealT tMat[nb * nb];
@@ -722,7 +723,7 @@ namespace la::host::kernel
 #endif
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void QrFactorWorker(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void QrFactorWorker(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
 		{
 #if !SIMD_HAS_AVX512F
 			if (std::min(m, n) > 64u)
@@ -735,7 +736,7 @@ namespace la::host::kernel
 		}
 
 		template<MatrixOperation OpM, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void QrSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const RealT* const __restrict tau, const std::size_t m,
+		LA_ALWAYS_INLINE constexpr void QrSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const RealT* const __restrict tau, const std::size_t m,
 									 const std::size_t n, const std::size_t ld) noexcept
 		{
 			if constexpr (OpM == MatrixOperation::NoOp)
@@ -754,7 +755,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void LqFactorWorker(RealT* const __restrict a, RealT* const __restrict tau, RealT* const __restrict work, const std::size_t m, const std::size_t n,
+		LA_ALWAYS_INLINE void LqFactorWorker(RealT* const __restrict a, RealT* const __restrict tau, RealT* const __restrict work, const std::size_t m, const std::size_t n,
 								   const std::size_t ld) noexcept
 		{
 			for (std::size_t k = 0; k < m; ++k)
@@ -792,7 +793,7 @@ namespace la::host::kernel
 		}
 
 		template<MatrixOperation OpM, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void LqSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const RealT* const __restrict tau, const std::size_t m,
+		LA_ALWAYS_INLINE constexpr void LqSolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const RealT* const __restrict tau, const std::size_t m,
 									 const std::size_t n, const std::size_t ld) noexcept
 		{
 			if constexpr (OpM == MatrixOperation::NoOp)
@@ -813,7 +814,7 @@ namespace la::host::kernel
 
 #if SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void CholeskyUpdate4Cols(RealT* const __restrict aj0, RealT* const __restrict aj1, RealT* const __restrict aj2, RealT* const __restrict aj3,
+		LA_ALWAYS_INLINE void CholeskyUpdate4Cols(RealT* const __restrict aj0, RealT* const __restrict aj1, RealT* const __restrict aj2, RealT* const __restrict aj3,
 													const RealT* const __restrict ak, const RealT ak0, const RealT ak1, const RealT ak2, const RealT ak3,
 													const std::size_t rem) noexcept
 		{
@@ -856,7 +857,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void CholeskyUpdate2Cols(RealT* const __restrict aj0, RealT* const __restrict aj1, const RealT* const __restrict ak, const RealT ak0, const RealT ak1,
+		LA_ALWAYS_INLINE void CholeskyUpdate2Cols(RealT* const __restrict aj0, RealT* const __restrict aj1, const RealT* const __restrict ak, const RealT ak0, const RealT ak1,
 													const std::size_t rem) noexcept
 		{
 			aj0[0] += ak0 * ak[0];
@@ -886,7 +887,7 @@ namespace la::host::kernel
 #endif
 
 		template<std::floating_point RealT>
-		[[nodiscard]] SIMD_ALWAYS_INLINE bool CholeskyUnblockedLower(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyUnblockedLower(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t leftLookingMaxN = 64;
 			RealT rowBuf[leftLookingMaxN];
@@ -917,7 +918,7 @@ namespace la::host::kernel
 
 #if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void CholeskySyrkLowerPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const std::size_t rem, const std::size_t jb,
+		LA_ALWAYS_INLINE void CholeskySyrkLowerPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const std::size_t rem, const std::size_t jb,
 													   const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -947,7 +948,7 @@ namespace la::host::kernel
 					for (std::size_t k = 0; k < jb; ++k)
 					{
 						const RealT* const colK = l21 + k * ld + c;
-						la::For<4>([&](const auto idx) SIMD_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(idx)::value] = colK[decltype(idx)::value]; });
+						la::For<4>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(idx)::value] = colK[decltype(idx)::value]; });
 					}
 
 					const std::size_t rStart = (c > rBlock) ? (c - rBlock) : 0;
@@ -972,9 +973,9 @@ namespace la::host::kernel
 					{
 						simd::Pack<RealT> cAcc[2][4];
 						la::For<2>(
-							[&](const auto ri) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 							{
-								la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+								la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							});
 						for (std::size_t k = 0; k < jb; ++k)
 						{
@@ -983,7 +984,7 @@ namespace la::host::kernel
 							const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 							const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[0][decltype(ci)::value] = simd::Fma(a0, b, cAcc[0][decltype(ci)::value]);
@@ -991,7 +992,7 @@ namespace la::host::kernel
 								});
 						}
 						la::For<4>(
-							[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
 								simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[0][decltype(ci)::value]);
@@ -1001,20 +1002,20 @@ namespace la::host::kernel
 					for (; r + lanes <= mLen; r += lanes)
 					{
 						simd::Pack<RealT> cAcc[4];
-						la::For<4>([&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
 							const RealT* const bRow = packB + 4 * k;
 							la::For<4>(
-								[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 								});
 						}
 						la::For<4>(
-							[&](const auto ci) SIMD_NOEXCEPT_ALWAYS_INLINE
+							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
 								simd::StoreUnaligned(dst, simd::LoadUnaligned<RealT>(dst) - cAcc[decltype(ci)::value]);
@@ -1047,7 +1048,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		[[nodiscard]] SIMD_ALWAYS_INLINE bool CholeskyBlockedLower(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyBlockedLower(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t nb = 32;
 			RealT l11Row[nb];
@@ -1081,7 +1082,7 @@ namespace la::host::kernel
 #endif
 
 		template<TriangularMatrixType T, std::floating_point RealT>
-		[[nodiscard]] SIMD_ALWAYS_INLINE bool CholeskyFactorWorker(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyFactorWorker(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			if constexpr (T == TriangularMatrixType::Lower)
 			{
@@ -1148,7 +1149,7 @@ namespace la::host::kernel
 		}
 
 		template<TriangularMatrixType T, std::floating_point RealT>
-		SIMD_ALWAYS_INLINE constexpr void CholeskySolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void CholeskySolveWorker(RealT* const __restrict x, const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			if constexpr (T == TriangularMatrixType::Lower)
 			{
@@ -1163,7 +1164,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		SIMD_ALWAYS_INLINE void SvdWorker(RealT* const __restrict t, RealT* const __restrict v, RealT* const __restrict sigma, const std::size_t m, const std::size_t n,
+		LA_ALWAYS_INLINE void SvdWorker(RealT* const __restrict t, RealT* const __restrict v, RealT* const __restrict sigma, const std::size_t m, const std::size_t n,
 							  const std::size_t ldT, const std::size_t ldV) noexcept
 		{
 			for (std::size_t j = 0; j < n; ++j)
@@ -1218,7 +1219,7 @@ namespace la::host::kernel
 			}
 		}
 
-		SIMD_ALWAYS_INLINE void ForEachColumn(IsMatrix auto& B, auto&& solve) noexcept
+		LA_ALWAYS_INLINE void ForEachColumn(IsMatrix auto& B, auto&& solve) noexcept
 		{
 			using MatrixT = std::decay_t<decltype(B)>;
 			const auto nCols = CommonCols(B);
@@ -1246,7 +1247,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point ToT, std::floating_point FromT>
-		[[nodiscard]] SIMD_ALWAYS_INLINE constexpr ToT ConvertTo(const FromT x) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE constexpr ToT ConvertTo(const FromT x) noexcept
 		{
 			if constexpr (std::is_same_v<ToT, FromT>)
 				return x;
@@ -1255,7 +1256,7 @@ namespace la::host::kernel
 		}
 
 		template<std::floating_point RealT>
-		[[nodiscard]] SIMD_ALWAYS_INLINE bool HasRegularDiagonal(const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool HasRegularDiagonal(const RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
 		{
 			for (std::size_t i = 0; i < n; ++i)
 			{
@@ -1266,7 +1267,7 @@ namespace la::host::kernel
 			return true;
 		}
 
-		SIMD_ALWAYS_INLINE void ThinSvd(const IsMatrix auto& A, IsVector auto& sigma, auto&& use) noexcept
+		LA_ALWAYS_INLINE void ThinSvd(const IsMatrix auto& A, IsVector auto& sigma, auto&& use) noexcept
 		{
 			using MatrixT = std::decay_t<decltype(A)>;
 			using RealT = typename MatrixT::ScalarType;
@@ -1302,7 +1303,7 @@ namespace la::host::kernel
 		}
 	}	 // namespace detail
 
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool PluFactor(IsMatrix auto& A, IsVector auto& P) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool PluFactor(IsMatrix auto& A, IsVector auto& P) noexcept
 	{
 		assert(A.Cols() == A.Rows());
 		assert(P.Size() >= A.Rows());
@@ -1311,7 +1312,7 @@ namespace la::host::kernel
 	}
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool PluSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& P) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool PluSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& P) noexcept
 	{
 		assert(A.Cols() == A.Rows());
 		assert(B.Rows() == A.Rows());
@@ -1319,11 +1320,11 @@ namespace la::host::kernel
 
 		constexpr bool isTransposed = IsRowWiseMatrix<decltype(A)> == (OpM == MatrixOperation::NoOp);
 		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-		detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::PluSolveWorker<storedOpM>(x, A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A)); });
+		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::PluSolveWorker<storedOpM>(x, A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A)); });
 		return true;
 	}
 
-	SIMD_ALWAYS_INLINE void QrFactor(IsMatrix auto& A, IsVector auto& tau) noexcept
+	LA_ALWAYS_INLINE void QrFactor(IsMatrix auto& A, IsVector auto& tau) noexcept
 	{
 		assert(A.Cols() == A.Rows());
 		assert(tau.Size() >= A.Rows());
@@ -1331,7 +1332,7 @@ namespace la::host::kernel
 	}
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool QrSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
 	{
 		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
 		assert(A.Cols() == A.Rows());
@@ -1349,12 +1350,12 @@ namespace la::host::kernel
 
 		constexpr bool isTransposed = IsRowWiseMatrix<decltype(A)> == (OpM == MatrixOperation::NoOp);
 		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-		detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), n, n, ld); });
+		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), n, n, ld); });
 		return true;
 	}
 
 	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool QrLeastSquareSolve(IsMatrix auto& B, IsMatrix auto& A) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrLeastSquareSolve(IsMatrix auto& B, IsMatrix auto& A) noexcept
 	{
 		using MatrixT = std::decay_t<decltype(A)>;
 		using RealT = typename MatrixT::ScalarType;
@@ -1376,7 +1377,7 @@ namespace la::host::kernel
 			detail::QrFactorWorker(a, tau.Data(), m, n, ld);
 			if (!detail::HasRegularDiagonal(a, n, ld))
 				return false;
-			detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
+			detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
 		}
 		else
 		{
@@ -1384,29 +1385,29 @@ namespace la::host::kernel
 			detail::LqFactorWorker(a, tau.Data(), work.Data(), m, n, ld);
 			if (!detail::HasRegularDiagonal(a, m, ld))
 				return false;
-			detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::LqSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
+			detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::LqSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
 		}
 		return true;
 	}
 
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool CholeskyFactor(IsMatrix auto& A) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyFactor(IsMatrix auto& A) noexcept
 	{
 		assert(A.Cols() == A.Rows());
 		constexpr auto storedTriangle = IsRowWiseMatrix<decltype(A)> ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
 		return detail::CholeskyFactorWorker<storedTriangle>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
 	}
 
-	[[nodiscard]] SIMD_ALWAYS_INLINE bool CholeskySolve(IsMatrix auto& B, const IsMatrix auto& A) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool CholeskySolve(IsMatrix auto& B, const IsMatrix auto& A) noexcept
 	{
 		assert(A.Cols() == A.Rows());
 		assert(B.Rows() == A.Rows());
 
 		constexpr auto storedTriangle = IsRowWiseMatrix<decltype(A)> ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
-		detail::ForEachColumn(B, [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE { detail::CholeskySolveWorker<storedTriangle>(x, A.Data(), CommonRows(A), CommonLeadingDimension(A)); });
+		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::CholeskySolveWorker<storedTriangle>(x, A.Data(), CommonRows(A), CommonLeadingDimension(A)); });
 		return true;
 	}
 
-	SIMD_ALWAYS_INLINE void SvdFactor(const IsMatrix auto& A, IsVector auto& sigma, IsMatrix auto& U, IsMatrix auto& VT) noexcept
+	LA_ALWAYS_INLINE void SvdFactor(const IsMatrix auto& A, IsVector auto& sigma, IsMatrix auto& U, IsMatrix auto& VT) noexcept
 	{
 		const std::size_t m = CommonRows(A);
 		const std::size_t n = CommonCols(A);
@@ -1418,7 +1419,7 @@ namespace la::host::kernel
 
 		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
 		detail::ThinSvd(A, sigma,
-						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							for (std::size_t i = 0; i < k; ++i)
 							{
@@ -1430,7 +1431,7 @@ namespace la::host::kernel
 						});
 	}
 
-	[[nodiscard]] SIMD_ALWAYS_INLINE std::size_t SvdLeastSquareSolve(IsMatrix auto& B, const IsMatrix auto& A, IsVector auto& sigma,
+	[[nodiscard]] LA_ALWAYS_INLINE std::size_t SvdLeastSquareSolve(IsMatrix auto& B, const IsMatrix auto& A, IsVector auto& sigma,
 														 const typename std::decay_t<decltype(A)>::ScalarType rcond) noexcept
 	{
 		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
@@ -1441,7 +1442,7 @@ namespace la::host::kernel
 
 		std::size_t rank = 0;
 		detail::ThinSvd(A, sigma,
-						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) SIMD_NOEXCEPT_ALWAYS_INLINE
+						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							const RealT threshold = (rcond < RealT { 0 } ? std::numeric_limits<RealT>::epsilon() : rcond) * sigma[0];
 							while (rank < k && sigma[rank] > threshold)
@@ -1452,7 +1453,7 @@ namespace la::host::kernel
 							Vector<WorkT, MatrixT::ProviderValue> coefficients(k);
 							Vector<WorkT, MatrixT::ProviderValue> column((std::max)(m, n));
 							detail::ForEachColumn(B,
-												  [&](auto* const x) SIMD_NOEXCEPT_ALWAYS_INLINE
+												  [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE
 												  {
 													  for (std::size_t r = 0; r < m; ++r)
 														  column[r] = detail::ConvertTo<WorkT>(x[r]);
