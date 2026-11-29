@@ -14,7 +14,7 @@
 namespace la
 {
 	template<bool Add = false>
-	SIMD_ALWAYS_INLINE constexpr void Multiply(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept
+	constexpr void Multiply(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept
 	{
 		assert(C.Rows() == A.Rows());
 		assert(C.Cols() == B.Cols());
@@ -48,7 +48,7 @@ namespace la
 		}
 	}
 
-	SIMD_ALWAYS_INLINE constexpr void MultiplyEqual(IsColumnWiseMatrix auto& BC, const IsTridiagonalMatrix auto& A) noexcept
+	constexpr void MultiplyEqual(IsColumnWiseMatrix auto& BC, const IsTridiagonalMatrix auto& A) noexcept
 	{
 		assert(BC.Rows() == A.Rows());
 		assert(A.Rows() >= 3);
@@ -69,7 +69,7 @@ namespace la
 	}
 
 	template<bool Add = false>
-	SIMD_ALWAYS_INLINE constexpr void Multiply(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept
+	constexpr void Multiply(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept
 	{
 		assert(C.Rows() == A.Rows());
 		assert(C.Cols() == B.Cols());
@@ -81,7 +81,7 @@ namespace la
 										   (std::min)(C.PaddedCols(), B.PaddedCols()), C.LeadingDimension(), B.LeadingDimension());
 	}
 
-	SIMD_ALWAYS_INLINE constexpr void MultiplyEqual(IsRowWiseMatrix auto& BC, const IsTridiagonalMatrix auto& A) noexcept
+	constexpr void MultiplyEqual(IsRowWiseMatrix auto& BC, const IsTridiagonalMatrix auto& A) noexcept
 	{
 		assert(BC.Rows() == A.Rows());
 		assert(A.Rows() >= 3);
@@ -90,12 +90,12 @@ namespace la
 										   BC.PaddedCols(), BC.LeadingDimension());
 	}
 
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplyAdd(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept
+	constexpr void FusedMultiplyAdd(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept
 	{
 		Multiply<true>(C, A, B);
 	}
 
-	SIMD_ALWAYS_INLINE constexpr void FusedMultiplyAdd(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept
+	constexpr void FusedMultiplyAdd(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept
 	{
 		Multiply<true>(C, A, B);
 	}
