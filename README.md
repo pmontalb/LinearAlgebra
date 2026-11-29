@@ -1,5 +1,7 @@
 # LinearAlgebra
 
+[![CI](https://github.com/pmontalb/LinearAlgebra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pmontalb/LinearAlgebra/actions/workflows/ci.yml)
+
 A modern **C++20** templated dense, sparse, and tridiagonal linear algebra library providing a unified **CPU & GPU** API with zero-overhead compile-time dispatch, custom SIMD kernels, vendor BLAS/LAPACK backends, and non-owning strided views.
 
 ## Highlights
