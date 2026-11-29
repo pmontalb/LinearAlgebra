@@ -83,7 +83,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> ConjugateGradient(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+	[[nodiscard]] inline IterativeSolverResult<RealT> ConjugateGradient(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
 																		const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
 																		const RealT* const __restrict invDiag, const std::size_t maxIterations = 0,
 																		const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
@@ -165,7 +165,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> ConjugateGradient(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+	[[nodiscard]] inline IterativeSolverResult<RealT> ConjugateGradient(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
 																		const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
 																		const std::size_t maxIterations = 0,
 																		const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
@@ -181,7 +181,7 @@ namespace la::host::kernel
 	// ------------------------------------------------------------------------
 
 	template<std::floating_point RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> BiCgStab(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+	[[nodiscard]] inline IterativeSolverResult<RealT> BiCgStab(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
 															   const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
 															   const RealT* const __restrict invDiag, const std::size_t maxIterations = 0,
 															   const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
@@ -313,7 +313,7 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> BiCgStab(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+	[[nodiscard]] inline IterativeSolverResult<RealT> BiCgStab(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
 															   const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
 															   const std::size_t maxIterations = 0,
 															   const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
