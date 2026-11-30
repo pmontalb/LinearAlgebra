@@ -6,6 +6,7 @@ __START_IGNORING_WARNINGS__
 #include <gtest/gtest.h>
 __STOP_IGNORING_WARNINGS__
 
+#include <array>
 #include <cstddef>
 #include <sstream>
 #include <vector>
@@ -1151,17 +1152,17 @@ TEST(DriverTests, HostKernelSparseAxpy)
 
 TEST(DriverTests, HostKernelSparseCsrSpMv)
 {
-	const std::vector<double> vals { 1.0, 2.0, 3.0, 4.0, 5.0 };
-	const std::vector<int> cols { 0, 1, 1, 0, 2 };
-	const std::vector<int> rows { 0, 2, 3, 5 };
-	const std::vector<double> x { 1.0, 2.0, 3.0 };
-	std::vector<double> y(3, 1.0);
+	constexpr std::array<double, 16> vals { 1.0, 2.0, 3.0, 4.0, 5.0 };
+	constexpr std::array<int, 16> cols { 0, 1, 1, 0, 2 };
+	constexpr std::array<int, 4> rows { 0, 2, 3, 5 };
+	constexpr std::array<double, 3> x { 1.0, 2.0, 3.0 };
+	std::array<double, 3> y { 1.0, 1.0, 1.0 };
 	la::host::kernel::CsrSpMv(y.data(), vals.data(), cols.data(), rows.data(), 3, 3, x.data(), la::MatrixOperation::None, 2.0, 0.5);
 	EXPECT_NEAR(y[0], 10.5, 1e-12);
-	y.assign(3, 1.0);
+	y.fill(1.0);
 	la::host::kernel::CsrSpMv(y.data(), vals.data(), cols.data(), rows.data(), 3, 3, x.data(), la::MatrixOperation::Transpose, 2.0, 0.5);
 	EXPECT_NEAR(y[0], 26.5, 1e-12);
-	y.assign(3, 0.0);
+	y.fill(0.0);
 	la::host::kernel::CsrSpMv(y.data(), vals.data(), cols.data(), rows.data(), 3, 3, x.data(), la::MatrixOperation::Transpose, 1.0, 0.0);
 	EXPECT_NEAR(y[0], 13.0, 1e-12);
 }

@@ -188,13 +188,12 @@ namespace la::host::kernel
 					la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
 				});
 
-			const bool doPrefetch = (count * leadingDimension * sizeof(RealT) > std::size_t { 524288 });
 			std::size_t c = 0;
 			for (; c + Chains <= count; c += Chains)
 			{
 #if !SIMD_HAS_AVX512F
 				if constexpr (TileHeight >= 4)
-					if (doPrefetch)
+					if (count * leadingDimension * sizeof(RealT) > std::size_t { 524288 })
 						__builtin_prefetch(A + (c + Chains + 4) * leadingDimension, 0, 1);
 #endif
 				la::For<Chains>(

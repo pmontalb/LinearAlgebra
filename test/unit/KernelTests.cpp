@@ -14,6 +14,7 @@ __START_IGNORING_WARNINGS__
 __STOP_IGNORING_WARNINGS__
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <vector>
@@ -705,7 +706,7 @@ TEST(KernelTests, HostKernelMultiplyEmptyMatrix)
 
 TEST(KernelTests, LinSpaceNonMultipleOfSimdLanes)
 {
-	std::vector<double> buf(17, 0.0);
+	std::array<double, 17> buf {};
 	la::host::kernel::LinSpace(buf.data(), 0.0, 16.0, buf.size());
 	for (std::size_t i = 0; i < buf.size(); ++i)
 		EXPECT_NEAR(buf[i], static_cast<double>(i), 1e-12);
@@ -785,12 +786,12 @@ TEST(KernelTests, BiCgStabFullStepConvergence)
 TEST(KernelTests, BiCgStabZeroRhoBreakdown)
 {
 	// A = [[1, 0, 0], [1, 2, 0], [1, 0, 3]], b = [1, 0, 0] -> r1[0] == 0 so rho == 0 on iter 2
-	const std::vector<double> vals { 1.0, 1.0, 2.0, 1.0, 3.0 };
-	const std::vector<int> cols { 0, 0, 1, 0, 2 };
-	const std::vector<int> rows { 0, 1, 3, 5 };
-	const std::vector<double> b { 1.0, 0.0, 0.0 };
-	const std::vector<double> invDiag { 1.0, 1.0, 1.0 };
-	std::vector<double> x { 0.0, 0.0, 0.0 };
+	constexpr std::array<double, 16> vals { 1.0, 1.0, 2.0, 1.0, 3.0 };
+	constexpr std::array<int, 16> cols { 0, 0, 1, 0, 2 };
+	constexpr std::array<int, 4> rows { 0, 1, 3, 5 };
+	constexpr std::array<double, 3> b { 1.0, 0.0, 0.0 };
+	constexpr std::array<double, 3> invDiag { 1.0, 1.0, 1.0 };
+	std::array<double, 3> x { 0.0, 0.0, 0.0 };
 	const auto res = la::host::kernel::BiCgStab(x.data(), vals.data(), cols.data(), rows.data(), 3, b.data(), invDiag.data(), 10, 1e-12);
 	EXPECT_FALSE(res.converged);
 }
