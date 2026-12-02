@@ -18,24 +18,33 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void Factor(RealT* const __restrict lower, RealT* const __restrict diag, RealT* const __restrict upper, const std::size_t nRows) noexcept
 	{
+		LA_ASSUME(lower != nullptr && diag != nullptr && upper != nullptr && nRows >= 1);
+		LA_ASSUME(la::IsNotEqual(diag[0], RealT { 0 }));
+		RealT invPrevDiag = RealT { 1 } / diag[0];
+		diag[0] = invPrevDiag;
+		RealT prevUpperOverDiag = (nRows > 1) ? (upper[0] * invPrevDiag) : RealT { 0 };
+		if (nRows > 1)
+			upper[0] = prevUpperOverDiag;
+
 		for (std::size_t i = 1; i < nRows; ++i)
 		{
-			assert(la::IsNotEqual(diag[i - 1], RealT { 0 }));
-			const auto mult = lower[i] / diag[i - 1];
+			const RealT li = lower[i];
+			const RealT mult = li * invPrevDiag;
 			assert(la::IsValid(mult));
 
-			diag[i] -= mult * upper[i - 1];
-			assert(la::IsNotEqual(diag[i], RealT { 0 }));
-			assert(la::IsValid(diag[i]));
+			const RealT newDiag = diag[i] - li * prevUpperOverDiag;
+			LA_ASSUME(la::IsNotEqual(newDiag, RealT { 0 }));
+			assert(la::IsValid(newDiag));
 
+			invPrevDiag = RealT { 1 } / newDiag;
 			lower[i] = mult;
+			diag[i] = invPrevDiag;
+			if (i + 1 < nRows)
+			{
+				prevUpperOverDiag = upper[i] * invPrevDiag;
+				upper[i] = prevUpperOverDiag;
+			}
 		}
-
-		for (std::size_t i = 0; i < nRows; ++i)
-			diag[i] = RealT { 1 } / diag[i];
-
-		for (std::size_t i = 0; i + 1 < nRows; ++i)
-			upper[i] *= diag[i];
 	}
 
 	template<std::floating_point RealT>
@@ -317,7 +326,11 @@ namespace la::host::kernel
 			BackwardSubstitution<nTiles, nBackwardUnrolls>(Xi, X, invDiag, upperOverDiag, nrX, rowStrideX);
 		}
 
+#if SIMD_HAS_AVX512F
+		inline constexpr std::size_t optimalTiles = 6;
+#else
 		inline constexpr std::size_t optimalTiles = 3;
+#endif
 		inline constexpr std::size_t optimalForwardUnrolls = 4;
 		inline constexpr std::size_t optimalBackwardUnrolls = 2;
 	}	 // namespace detail

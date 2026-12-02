@@ -74,20 +74,20 @@ namespace la::host::kernel
 			requires (RunLength >= simd::LaneCount<RealT>() && Count > 0)
 		LA_ALWAYS_INLINE void GemvAxpyStatic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta) noexcept
 		{
-			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-			constexpr std::size_t rows = (RunLength + lanes - 1) / lanes;
-			constexpr std::size_t tailLanes = RunLength % lanes;
-			constexpr std::size_t tileHeight = rows < 8 ? rows : 8;
-			constexpr std::size_t tiles = (rows + tileHeight - 1) / tileHeight;
-			constexpr std::size_t targetChains = 8 / tileHeight;
-			constexpr std::size_t chains = targetChains > Count ? Count : targetChains;
+			static constexpr std::size_t lanes = simd::LaneCount<RealT>();
+			static constexpr std::size_t rows = (RunLength + lanes - 1) / lanes;
+			static constexpr std::size_t tailLanes = RunLength % lanes;
+			static constexpr std::size_t tileHeight = rows < 8 ? rows : 8;
+			static constexpr std::size_t tiles = (rows + tileHeight - 1) / tileHeight;
+			static constexpr std::size_t targetChains = 8 / tileHeight;
+			static constexpr std::size_t chains = targetChains > Count ? Count : targetChains;
 
 			la::For<tiles>(
 				[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
 				{
-					constexpr std::size_t firstRow = decltype(t)::value * tileHeight;
-					constexpr std::size_t height = (rows - firstRow) < tileHeight ? (rows - firstRow) : tileHeight;
-					constexpr std::size_t r = firstRow * lanes;
+					static constexpr std::size_t firstRow = decltype(t)::value * tileHeight;
+					static constexpr std::size_t height = (rows - firstRow) < tileHeight ? (rows - firstRow) : tileHeight;
+					static constexpr std::size_t r = firstRow * lanes;
 
 					simd::Pack<RealT> acc[chains][height];
 					const auto vBeta = simd::Pack<RealT>::Broadcast(beta);

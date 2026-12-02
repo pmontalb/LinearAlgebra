@@ -1,49 +1,100 @@
 #pragma once
 
+#include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
+#include "Enums/Provider.h"
+#include "Routines/Host/Kernels/Sparse/Lapack/BatchedTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
+#include "Utilities/Assert.h"
+#include "Utilities/Concepts.h"
 
+#include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
-
-#ifndef LA_USE_CUDA
-	#error "Only CUDA Batched Thomas Algorithm is supported at the moment"
-#endif
+#include <vector>
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<std::floating_point T, Provider ProviderT = defaultProvider>
 	class BatchedTridiagonalSolver final
 	{
 	public:
 		BatchedTridiagonalSolver() noexcept = default;
+		explicit BatchedTridiagonalSolver(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept { Precompute(A); }
+
 		BatchedTridiagonalSolver(const BatchedTridiagonalSolver&) = delete;
 		BatchedTridiagonalSolver& operator=(const BatchedTridiagonalSolver&) = delete;
+		BatchedTridiagonalSolver(BatchedTridiagonalSolver&&) = delete;
+		BatchedTridiagonalSolver& operator=(BatchedTridiagonalSolver&&) = delete;
 
 		~BatchedTridiagonalSolver() noexcept { ReleaseWorkBuffer(); }
 
 		bool Precompute(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept
 		{
 			ReleaseWorkBuffer();
-			_lower = A.GetLowerDiagonals().Data();
-			_diag = A.GetDiagonals().Data();
-			_upper = A.GetUpperDiagonals().Data();
+			_nRows = A.Rows();
+			_nBatches = A.Matrices();
+			LA_ASSUME(_nRows >= 1 && _nBatches >= 1);
+
+			if constexpr (OnHost<ProviderT>())
+			{
+				const auto& lowerMat = A.GetLowerDiagonals();
+				const auto& diagMat = A.GetDiagonals();
+				const auto& upperMat = A.GetUpperDiagonals();
+
+				const std::size_t total = _nRows * _nBatches;
+				_lowerFactored.resize(total);
+				_invDiagFactored.resize(total);
+				_upperOverDiagFactored.resize(total);
+				_tileScratch.resize(_nRows * simd::LaneCount<T>());
+
+				host::kernel::FactorBatched(_lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), lowerMat.Data(), diagMat.Data(), upperMat.Data(), _nRows,
+											_nBatches, lowerMat.LeadingDimension(), diagMat.LeadingDimension(), upperMat.LeadingDimension());
+			}
+			else
+			{
+				_lower = A.GetLowerDiagonals().Data();
+				_diag = A.GetDiagonals().Data();
+				_upper = A.GetUpperDiagonals().Data();
+			}
 			return true;
 		}
 
-		bool SolveInPlace(Matrix<T, ProviderT>& x) noexcept
+		bool Factor(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept { return Precompute(A); }
+
+		template<IsColumnWiseMatrix MatT>
+		bool SolveInPlace(MatT&& x) const noexcept
 		{
-			la::routines::BatchedTridiagonalSolver<ProviderT>(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
-															  MatrixOperation::None);
-			return true;
+			LA_ASSUME(x.Rows() == _nRows && x.Cols() == _nBatches);
+			if constexpr (OnHost<ProviderT>())
+			{
+				host::kernel::SolveBatchedColumnWise(x.Data(), _lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), _tileScratch.data(), _nRows, _nBatches,
+													 x.LeadingDimension());
+				return true;
+			}
+			else
+			{
+#ifdef LA_USE_CUDA
+				la::routines::BatchedTridiagonalSolver<ProviderT>(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
+																  MatrixOperation::None);
+				return true;
+#else
+				assert(false);
+				return false;
+#endif
+			}
 		}
-		bool Solve(Matrix<T, ProviderT>& x, const Matrix<T, ProviderT>& b) noexcept
+
+		template<IsColumnWiseMatrix OutMatT, IsColumnWiseMatrix InMatT>
+		bool Solve(OutMatT&& x, const InMatT& b) const noexcept
 		{
-			x = b;
+			x.CopyFrom(b);
 			return SolveInPlace(x);
 		}
-		[[nodiscard]] Matrix<T, ProviderT> Solve(const Matrix<T, ProviderT>& b) noexcept
+
+		[[nodiscard]] Matrix<T, ProviderT> Solve(const Matrix<T, ProviderT>& b) const noexcept
 		{
 			Matrix<T, ProviderT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
@@ -53,7 +104,6 @@ namespace la
 				x = {};
 				// LCOV_EXCL_STOP
 			}
-
 			return x;
 		}
 
@@ -62,6 +112,7 @@ namespace la
 		{
 			if constexpr (OnDevice<ProviderT>())
 			{
+#ifdef LA_USE_CUDA
 				if (_workPtr != 0x0)
 				{
 					// NOLINTNEXTLINE
@@ -70,13 +121,24 @@ namespace la
 					_workPtr = 0x0;
 					_workSize = 0;
 				}
+#endif
 			}
 		}
 
+		std::size_t _nRows = 0;
+		std::size_t _nBatches = 0;
+
+		// Host factored storage (row-major nRows x nBatches for SIMD across batches)
+		std::vector<T> _lowerFactored {};
+		std::vector<T> _invDiagFactored {};
+		std::vector<T> _upperOverDiagFactored {};
+		mutable std::vector<T> _tileScratch {};
+
+		// Device pointers & workspace
 		const T* _lower = nullptr;
 		const T* _diag = nullptr;
 		const T* _upper = nullptr;
-		std::uintptr_t _workPtr = 0x0;
-		std::size_t _workSize = 0;
+		mutable std::uintptr_t _workPtr = 0x0;
+		mutable std::size_t _workSize = 0;
 	};
 }	 // namespace la

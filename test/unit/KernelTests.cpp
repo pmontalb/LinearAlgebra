@@ -595,10 +595,10 @@ TEST(KernelTests, CsrSpMvSimdRowAndZeroAlphaTranspose)
 
 TEST(KernelTests, CsrSpMmBetaOneAndGeneralBeta)
 {
-	// 2x2 identity CSR * 2x4 dense matrix
-	const std::vector<double> values { 1.0, 1.0 };
-	const std::vector<int> colIdx { 0, 1 };
-	const std::vector<int> rowPtr { 0, 1, 2 };
+	// 2x2 identity CSR * 2x4 dense matrix (padded to 8 elements to satisfy GCC -Warray-bounds on AVX2/AVX-512 loads)
+	const std::array<double, 8> values { 1.0, 1.0 };
+	const std::array<int, 8> colIdx { 0, 1 };
+	const std::array<int, 3> rowPtr { 0, 1, 2 };
 	const std::vector<double> C(2 * 4, 2.0);
 	std::vector<double> A(2 * 4, 3.0);
 

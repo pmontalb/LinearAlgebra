@@ -16,17 +16,9 @@ namespace la
 		using CType = std::remove_cvref_t<decltype(C)>;
 		static_assert(CType::IsMutable);
 		if constexpr (IsHostObject<CType>)
-		{
-#if defined(LA_FORCE_KERNEL_L3)
-			host::kernel::Multiply<OpA, OpB>(C, A, B, alpha, beta);
-#else
 			host::cblas::Multiply<OpA, OpB>(C, A, B, alpha, beta);
-#endif
-		}
 		else
-		{
 			device::cblas::Multiply<OpA, OpB>(C, A, B, alpha, beta);
-		}
 	}
 
 	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>

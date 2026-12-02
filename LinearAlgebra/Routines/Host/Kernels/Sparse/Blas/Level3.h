@@ -22,70 +22,115 @@ namespace la::host::kernel
 	template<typename RealT>
 		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	LA_ALWAYS_INLINE constexpr void CsrSpMm(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict values, const int* const __restrict colIdx,
-						   const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
-						   const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+											 const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
+											 const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		if (opB == MatrixOperation::None)
 		{
 			const bool betaIsZero = la::IsEqual(beta, RealT { 0 });
 			const bool betaIsOne = la::IsEqual(beta, RealT { 1 });
 
-			constexpr std::size_t colBlock = 4;
-			std::size_t j = 0;
-			for (; j + colBlock <= nColsC; j += colBlock)
+			const auto runBlock = [&](auto&& updateRow) LA_NOEXCEPT_ALWAYS_INLINE
 			{
-				std::array<const RealT*, colBlock> cCols {};
-				std::array<RealT*, colBlock> aCols {};
-				la::For<colBlock>(
-					[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						cCols[c] = C + (j + c) * ldC;
-						aCols[c] = A + (j + c) * ldA;
-					});
-
-				for (std::size_t r = 0; r < nRowsB; ++r)
+				constexpr std::size_t colBlock = 4;
+				std::size_t j = 0;
+				for (; j + colBlock <= nColsC; j += colBlock)
 				{
-					const auto begin = static_cast<std::size_t>(rowPtr[r]);
-					const auto end = static_cast<std::size_t>(rowPtr[r + 1]);
-					std::array<RealT, colBlock> sum {};
-					for (std::size_t k = begin; k < end; ++k)
+					std::array<const RealT*, colBlock> cCols {};
+					std::array<RealT*, colBlock> aCols {};
+					la::For<colBlock>(
+						[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
+						{
+							cCols[c] = C + (j + c) * ldC;
+							aCols[c] = A + (j + c) * ldA;
+						});
+
+					for (std::size_t r = 0; r < nRowsB; ++r)
 					{
-						const RealT bVal = values[k];
-						const auto cRow = static_cast<std::size_t>(colIdx[k]);
-						la::For<colBlock>(
-							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
+						const auto begin = static_cast<std::size_t>(rowPtr[r]);
+						const auto end = static_cast<std::size_t>(rowPtr[r + 1]);
+						std::array<RealT, colBlock> sum {};
+						std::size_t k = begin;
+
+						if (!std::is_constant_evaluated())
+						{
+							if constexpr (std::floating_point<RealT> && simd::LaneCount<RealT>() > 1)
 							{
-								sum[c] += bVal * cCols[c][cRow];
-							});
-					}
-					if (betaIsZero)
-					{
-						la::For<colBlock>(
-							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
-							{
-								aCols[c][r] = alpha * sum[c];
-							});
-					}
-					else if (betaIsOne)
-					{
-						la::For<colBlock>(
-							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
-							{
-								aCols[c][r] += alpha * sum[c];
-							});
-					}
-					else
-					{
-						la::For<colBlock>(
-							[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
-							{
-								aCols[c][r] = beta * aCols[c][r] + alpha * sum[c];
-							});
+								constexpr std::size_t lanes = simd::LaneCount<RealT>();
+								if (end - begin >= lanes)
+								{
+									using PackT = simd::Pack<RealT, lanes>;
+									std::array<PackT, colBlock> acc {};
+									la::For<colBlock>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { acc[c] = PackT::Zero(); });
+									for (; k + lanes <= end; k += lanes)
+									{
+										const PackT vB = PackT::LoadUnaligned(values + k);
+										la::For<colBlock>(
+											[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
+											{
+												const PackT vC = simd::Gather<RealT, lanes>(cCols[c], colIdx + k);
+												acc[c] = simd::Fma(vB, vC, acc[c]);
+											});
+									}
+									la::For<colBlock>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { sum[c] = simd::HorizontalSum(acc[c]); });
+								}
+								if constexpr (lanes >= 8)
+								{
+									constexpr std::size_t halfLanes = lanes / 2;
+									if (k + halfLanes <= end)
+									{
+										using HalfPackT = simd::Pack<RealT, halfLanes>;
+										const HalfPackT vB = HalfPackT::LoadUnaligned(values + k);
+										la::For<colBlock>(
+											[&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE
+											{
+												const HalfPackT vC = simd::Gather<RealT, halfLanes>(cCols[c], colIdx + k);
+												sum[c] += simd::HorizontalSum(vB * vC);
+											});
+										k += halfLanes;
+									}
+								}
+							}
+						}
+
+						for (; k < end; ++k)
+						{
+							const RealT bVal = values[k];
+							const auto cRow = static_cast<std::size_t>(colIdx[k]);
+							la::For<colBlock>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { sum[c] += bVal * cCols[c][cRow]; });
+						}
+
+						updateRow(aCols, r, sum);
 					}
 				}
+				for (; j < nColsC; ++j)
+					CsrSpMv(A + j * ldA, values, colIdx, rowPtr, nRowsB, nColsB, C + j * ldC, MatrixOperation::None, alpha, beta);
+			};
+
+			if (betaIsZero)
+			{
+				runBlock(
+					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = alpha * sum[c]; });
+					});
 			}
-			for (; j < nColsC; ++j)
-				CsrSpMv(A + j * ldA, values, colIdx, rowPtr, nRowsB, nColsB, C + j * ldC, MatrixOperation::None, alpha, beta);
+			else if (betaIsOne)
+			{
+				runBlock(
+					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] += alpha * sum[c]; });
+					});
+			}
+			else
+			{
+				runBlock(
+					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = beta * aCols[c][r] + alpha * sum[c]; });
+					});
+			}
 		}
 		else
 		{

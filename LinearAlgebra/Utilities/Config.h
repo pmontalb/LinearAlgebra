@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../IgnoreWarning.h"
+#include "IgnoreWarning.h"
 
 __START_IGNORING_WARNINGS__
 #ifdef LA_USE_OPENBLAS

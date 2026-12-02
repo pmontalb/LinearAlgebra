@@ -4,7 +4,11 @@
 #include <gtest/gtest.h>
 
 #include "Sparse/Solvers/TridiagonalSolver.h"
+#include "Sparse/Solvers/BatchedTridiagonalSolver.h"
+#include "Sparse/Solvers/CyclicTridiagonalSolver.h"
+#include "Sparse/Solvers/BurnAtBothEndsTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
+#include "Sparse/Tensor/TridiagonalMatrixCollection.h"
 
 template<typename ProviderT>
 class TridiagonalMatrixTests: public ::testing::Test
@@ -267,6 +271,204 @@ TYPED_TEST_P(TridiagonalMatrixTests, Transpose)
 	ASSERT_TRUE(this->AreEqual(mt, denseT, 1e-15));
 }
 
+TYPED_TEST_P(TridiagonalMatrixTests, BatchedThomasAlgorithm)
+{
+	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr std::size_t nRows = 17;
+	static constexpr std::size_t nBatches = 13;
+
+	const auto runCase = []<std::floating_point RealT>(const RealT tol)
+	{
+		la::StridedTridiagonalMatrices<RealT, provider> systems(nRows, nBatches);
+		la::Matrix<RealT, la::host::defaultHostProvider> xTrueHost(nRows, nBatches);
+		la::Matrix<RealT, la::host::defaultHostProvider> rhsHost(nRows, nBatches);
+
+		for (std::size_t k = 0; k < nBatches; ++k)
+		{
+			la::Vector<RealT, la::host::defaultHostProvider> lowerHost(nRows, RealT { 0 });
+			la::Vector<RealT, la::host::defaultHostProvider> diagHost(nRows, RealT { 0 });
+			la::Vector<RealT, la::host::defaultHostProvider> upperHost(nRows, RealT { 0 });
+
+			const RealT shift = RealT { 4 } + static_cast<RealT>(k) * static_cast<RealT>(0.25);
+			for (std::size_t i = 0; i < nRows; ++i)
+			{
+				diagHost[i] = shift + static_cast<RealT>(i) * static_cast<RealT>(0.05);
+				if (i > 0)
+					lowerHost[i] = static_cast<RealT>(-0.8) - static_cast<RealT>(k) * static_cast<RealT>(0.02);
+				if (i + 1 < nRows)
+					upperHost[i] = static_cast<RealT>(-0.6) - static_cast<RealT>(k) * static_cast<RealT>(0.01);
+
+				xTrueHost(i, k) = std::sin(static_cast<RealT>(i + 1) * static_cast<RealT>(0.3) + static_cast<RealT>(k) * static_cast<RealT>(0.2));
+			}
+
+			for (std::size_t i = 0; i < nRows; ++i)
+			{
+				RealT val = diagHost[i] * xTrueHost(i, k);
+				if (i > 0)
+					val += lowerHost[i] * xTrueHost(i - 1, k);
+				if (i + 1 < nRows)
+					val += upperHost[i] * xTrueHost(i + 1, k);
+				rhsHost(i, k) = val;
+			}
+
+			const la::Vector<RealT, provider> lower(lowerHost);
+			const la::Vector<RealT, provider> diag(diagHost);
+			const la::Vector<RealT, provider> upper(upperHost);
+			const la::TridiagonalMatrix<RealT, provider> tri(lower, diag, upper);
+			systems.SetMatrix(tri, k);
+		}
+
+		const la::Matrix<RealT, provider> rhs(rhsHost);
+		la::BatchedTridiagonalSolver<RealT, provider> solver(systems);
+		const auto xSolved = solver.Solve(rhs);
+		const la::Matrix<RealT, la::host::defaultHostProvider> xSolvedHost(xSolved);
+
+		for (std::size_t k = 0; k < nBatches; ++k)
+			for (std::size_t i = 0; i < nRows; ++i)
+				EXPECT_NEAR(xSolvedHost(i, k), xTrueHost(i, k), tol);
+
+		la::Matrix<RealT, provider> xInPlace(rhs);
+		ASSERT_TRUE(solver.SolveInPlace(xInPlace.View()));
+		const la::Matrix<RealT, la::host::defaultHostProvider> xInPlaceHost(xInPlace);
+		for (std::size_t k = 0; k < nBatches; ++k)
+			for (std::size_t i = 0; i < nRows; ++i)
+				EXPECT_NEAR(xInPlaceHost(i, k), xTrueHost(i, k), tol);
+	};
+
+	runCase(1e-4f);
+	runCase(1e-11);
+}
+
+TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
+{
+	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr std::size_t n = 25;
+	const auto runCase = []<std::floating_point RealT>(const RealT tol)
+	{
+		la::Vector<RealT, la::host::defaultHostProvider> lowerHost(n, static_cast<RealT>(-0.35));
+		la::Vector<RealT, la::host::defaultHostProvider> diagHost(n, static_cast<RealT>(2.5));
+		la::Vector<RealT, la::host::defaultHostProvider> upperHost(n, static_cast<RealT>(-0.45));
+		const RealT bottomLeft = static_cast<RealT>(-0.45);
+		const RealT topRight = static_cast<RealT>(-0.35);
+		lowerHost[0] = RealT { 0 };
+		upperHost[n - 1] = RealT { 0 };
+
+		const la::Vector<RealT, provider> lower(lowerHost);
+		const la::Vector<RealT, provider> diag(diagHost);
+		const la::Vector<RealT, provider> upper(upperHost);
+		const la::TridiagonalMatrix<RealT, provider> tri(lower, diag, upper);
+		la::CyclicTridiagonalSolver<RealT, provider> solver(tri, bottomLeft, topRight);
+		ASSERT_TRUE(solver.IsValid());
+
+		la::Vector<RealT, la::host::defaultHostProvider> xTrueHost(n);
+		la::Vector<RealT, la::host::defaultHostProvider> bHost(n);
+		for (std::size_t i = 0; i < n; ++i)
+			xTrueHost[i] = std::cos(static_cast<RealT>(i) * static_cast<RealT>(0.4)) + static_cast<RealT>(0.2) * static_cast<RealT>(i);
+
+		for (std::size_t i = 0; i < n; ++i)
+		{
+			const std::size_t prev = (i == 0) ? (n - 1) : (i - 1);
+			const std::size_t next = (i + 1 == n) ? 0 : (i + 1);
+			const RealT lo = (i == 0) ? topRight : lowerHost[i];
+			const RealT hi = (i + 1 == n) ? bottomLeft : upperHost[i];
+			bHost[i] = lo * xTrueHost[prev] + diagHost[i] * xTrueHost[i] + hi * xTrueHost[next];
+		}
+
+		const la::Vector<RealT, provider> b(bHost);
+		la::Vector<RealT, provider> xSol(n);
+		ASSERT_TRUE(solver.Solve(xSol, b));
+		const la::Vector<RealT, la::host::defaultHostProvider> xSolHost(xSol);
+		for (std::size_t i = 0; i < n; ++i)
+			EXPECT_NEAR(xSolHost[i], xTrueHost[i], tol);
+
+		constexpr std::size_t nCols = 6;
+		la::Matrix<RealT, la::host::defaultHostProvider> XTrueHost(n, nCols);
+		la::Matrix<RealT, la::host::defaultHostProvider> BHost(n, nCols);
+		for (std::size_t col = 0; col < nCols; ++col)
+		{
+			for (std::size_t i = 0; i < n; ++i)
+				XTrueHost(i, col) = std::sin(static_cast<RealT>(i + 1) * static_cast<RealT>(0.25) + static_cast<RealT>(col));
+			for (std::size_t i = 0; i < n; ++i)
+			{
+				const std::size_t prev = (i == 0) ? (n - 1) : (i - 1);
+				const std::size_t next = (i + 1 == n) ? 0 : (i + 1);
+				const RealT lo = (i == 0) ? topRight : lowerHost[i];
+				const RealT hi = (i + 1 == n) ? bottomLeft : upperHost[i];
+				BHost(i, col) = lo * XTrueHost(prev, col) + diagHost[i] * XTrueHost(i, col) + hi * XTrueHost(next, col);
+			}
+		}
+
+		const la::Matrix<RealT, provider> B(BHost);
+		la::Matrix<RealT, provider> XSol(n, nCols);
+		ASSERT_TRUE(solver.Solve(XSol, B));
+		const la::Matrix<RealT, la::host::defaultHostProvider> XSolHost(XSol);
+		for (std::size_t col = 0; col < nCols; ++col)
+			for (std::size_t i = 0; i < n; ++i)
+				EXPECT_NEAR(XSolHost(i, col), XTrueHost(i, col), tol);
+	};
+
+	runCase(1e-4f);
+	runCase(1e-11);
+}
+
+TYPED_TEST_P(TridiagonalMatrixTests, BurnAtBothEndsThomasAlgorithm)
+{
+	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	if constexpr (la::OnHost<provider>())
+	{
+		const auto runCase = []<std::floating_point RealT>(const std::size_t n, const RealT tol)
+		{
+			la::Vector<RealT, provider> lower(n, RealT { 0 });
+			la::Vector<RealT, provider> diag(n, RealT { 0 });
+			la::Vector<RealT, provider> upper(n, RealT { 0 });
+			la::Vector<RealT, provider> xTrue(n);
+			la::Vector<RealT, provider> b(n);
+
+			for (std::size_t i = 0; i < n; ++i)
+			{
+				diag[i] = RealT { 4 } + static_cast<RealT>(i) * static_cast<RealT>(0.1);
+				if (i > 0)
+					lower[i] = static_cast<RealT>(-0.9);
+				if (i + 1 < n)
+					upper[i] = static_cast<RealT>(-0.7);
+				xTrue[i] = std::sin(static_cast<RealT>(i + 1) * static_cast<RealT>(0.37));
+			}
+
+			for (std::size_t i = 0; i < n; ++i)
+			{
+				RealT val = diag[i] * xTrue[i];
+				if (i > 0)
+					val += lower[i] * xTrue[i - 1];
+				if (i + 1 < n)
+					val += upper[i] * xTrue[i + 1];
+				b[i] = val;
+			}
+
+			const la::TridiagonalMatrix<RealT, provider> tri(lower, diag, upper);
+			la::BurnAtBothEndsTridiagonalSolver<RealT, provider> solver(tri);
+			ASSERT_TRUE(solver.IsValid());
+
+			// Out-of-place solve
+			la::Vector<RealT, provider> xOut(n);
+			ASSERT_TRUE(solver.Solve(xOut, b));
+			for (std::size_t i = 0; i < n; ++i)
+				EXPECT_NEAR(xOut[i], xTrue[i], tol);
+
+			// In-place solve
+			la::Vector<RealT, provider> xInPlace(b);
+			ASSERT_TRUE(solver.Solve(xInPlace));
+			for (std::size_t i = 0; i < n; ++i)
+				EXPECT_NEAR(xInPlace[i], xTrue[i], tol);
+		};
+
+		for (const std::size_t n : { std::size_t { 2 }, std::size_t { 3 }, std::size_t { 16 }, std::size_t { 17 }, std::size_t { 64 }, std::size_t { 65 } })
+		{
+			runCase(n, 1e-4f);
+			runCase(n, 1e-11);
+		}
+	}
+}
+
 // clang-format off
 REGISTER_TYPED_TEST_SUITE_P(TridiagonalMatrixTests,
 							FromRow,
@@ -274,6 +476,9 @@ REGISTER_TYPED_TEST_SUITE_P(TridiagonalMatrixTests,
 							Dot,
 							Multiply,
 							ThomasAlgorithm,
-							Transpose
+							Transpose,
+							BatchedThomasAlgorithm,
+							CyclicThomasAlgorithm,
+							BurnAtBothEndsThomasAlgorithm
 							);
 // clang-format on

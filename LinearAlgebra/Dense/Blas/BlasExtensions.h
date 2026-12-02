@@ -1,10 +1,12 @@
-
 #pragma once
 
-#include "Utilities/Concepts.h"
 #include "../Enums/VectorOperation.h"
-#include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Dense/Vector/Extent.h"
+#include "Routines/Device/Extensions.h"
+#include "Routines/Device/Initializers.h"
+#include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
+#include "Utilities/Assert.h"
+#include "Utilities/Concepts.h"
 
 #include <cassert>
 
@@ -28,21 +30,30 @@ namespace la
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		static_assert(XType::IsMutable);
+		const std::size_t n = CommonSize(x);
+		if (n == 0)
+			return;
 		if constexpr (IsHostObject<XType>)
-			host::kernel::Zero(x.Data(), CommonSize(x), x.Stride());
+			host::kernel::Zero(x.Data(), n, x.Stride());
 		else
-			x.Fill(typename XType::ScalarType { 0 });
+		{
+			LA_ASSUME(x.Stride() == 1);
+			routines::device::Zero<XType::ProviderValue>(x.Data(), n);
+		}
 	}
 
 	inline void Zero(IsMatrix auto&& A, IsContiguousTag) noexcept
 	{
 		using MatT = std::remove_cvref_t<decltype(A)>;
 		static_assert(MatT::IsMutable);
-		assert(A.IsContiguous());
+		LA_ASSUME(A.IsContiguous());
+		const std::size_t n = A.Size();
+		if (n == 0)
+			return;
 		if constexpr (IsHostObject<MatT>)
-			host::kernel::Zero(A.Data(), A.Size(), 1);
+			host::kernel::Zero(A.Data(), n, 1);
 		else
-			A.Fill(typename MatT::ScalarType { 0 });
+			routines::device::Zero<MatT::ProviderValue>(A.Data(), n);
 	}
 
 	inline void Zero(IsMatrix auto&& A) noexcept
@@ -69,9 +80,16 @@ namespace la
 	[[nodiscard]] inline auto Sum(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
+		using ScalarT = typename XType::ScalarType;
+		const std::size_t n = CommonSize(x);
+		if (n == 0)
+			return ScalarT { 0 };
 		if constexpr (IsHostObject<XType>)
-			return host::kernel::Sum(x.Data(), CommonSize(x), x.Stride());
+			return host::kernel::Sum(x.Data(), n, x.Stride());
 		else
-			return x.Sum();
+		{
+			LA_ASSUME(x.Stride() == 1);
+			return routines::device::Sum<XType::ProviderValue>(x.Data(), n);
+		}
 	}
 }	 // namespace la

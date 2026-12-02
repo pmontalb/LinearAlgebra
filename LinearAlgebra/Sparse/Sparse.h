@@ -16,11 +16,13 @@
 #include "Lapack/Lapack.h"
 
 #ifdef LA_USE_CUDA
-	#include "Solvers/BatchedTridiagonalSolver.h"
 	#include "Solvers/QrSparseSolver.h"
 #endif
+#include "Solvers/BatchedTridiagonalSolver.h"
 #include "Solvers/BiCgStabSolver.h"
+#include "Solvers/BurnAtBothEndsTridiagonalSolver.h"
 #include "Solvers/CgSolver.h"
+#include "Solvers/CyclicTridiagonalSolver.h"
 #ifdef LA_USE_MKL
 	#include "Solvers/PardisoLuSparseSolver.h"
 #endif

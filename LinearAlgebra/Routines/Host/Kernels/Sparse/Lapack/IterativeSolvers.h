@@ -50,8 +50,33 @@ namespace la::host::kernel
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void ApplyDiagonal(RealT* const __restrict out, const RealT* const __restrict invDiag, const RealT* const __restrict in, const std::size_t n) noexcept
 		{
-			for (std::size_t i = 0; i < n; ++i)
-				out[i] = invDiag[i] * in[i];
+			if (n > 0)
+				HadamardProduct<VectorOperation::Set>(out, invDiag, in, n);
+		}
+
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE RealT ApplyDiagonalAndDot(RealT* const __restrict z, const RealT* const __restrict invDiag, const RealT* const __restrict r,
+																 const std::size_t n) noexcept
+		{
+			constexpr std::size_t lanes = simd::LaneCount<RealT>();
+			using PackT = simd::Pack<RealT, lanes>;
+			PackT acc = PackT::Zero();
+			std::size_t i = 0;
+			for (; i + lanes <= n; i += lanes)
+			{
+				const PackT vR = simd::LoadUnaligned<RealT>(r + i);
+				const PackT vZ = simd::LoadUnaligned<RealT>(invDiag + i) * vR;
+				simd::StoreUnaligned(z + i, vZ);
+				acc = simd::Fma(vR, vZ, acc);
+			}
+			RealT dot = simd::HorizontalSum(acc);
+			for (; i < n; ++i)
+			{
+				const RealT zi = invDiag[i] * r[i];
+				z[i] = zi;
+				dot += r[i] * zi;
+			}
+			return dot;
 		}
 	}	 // namespace detail
 
@@ -122,9 +147,8 @@ namespace la::host::kernel
 			return result;
 		}
 
-		detail::ApplyDiagonal(z.data(), invDiag, r.data(), n);
+		RealT rzOld = detail::ApplyDiagonalAndDot(z.data(), invDiag, r.data(), n);
 		p = z;
-		RealT rzOld = Dot(r.data(), z.data(), n);
 
 		for (std::size_t iter = 1; iter <= maxIters; ++iter)
 		{
@@ -150,8 +174,7 @@ namespace la::host::kernel
 				return result;
 			}
 
-			detail::ApplyDiagonal(z.data(), invDiag, r.data(), n);
-			const RealT rzNew = Dot(r.data(), z.data(), n);
+			const RealT rzNew = detail::ApplyDiagonalAndDot(z.data(), invDiag, r.data(), n);
 			if (la::IsEqual(rzOld, RealT { 0 }))
 				return result;
 
