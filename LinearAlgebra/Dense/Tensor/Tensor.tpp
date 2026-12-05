@@ -13,7 +13,12 @@ namespace la
 		const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const std::size_t paddedRows, const std::size_t paddedCols,
 		const std::size_t paddedSlices) noexcept
 	{
-		assert(paddedRows >= nRows && paddedCols >= nCols && paddedSlices >= nSlices);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nSlices > 0);
+		LA_ASSUME(paddedRows >= nRows);
+		LA_ASSUME(paddedCols >= nCols);
+		LA_ASSUME(paddedSlices >= nSlices);
 		_nRows.Set(nRows);
 		_nCols.Set(nCols);
 		_nSlices.Set(nSlices);
@@ -23,18 +28,16 @@ namespace la
 
 		_strides = ComputeTensorStrides<LayoutT>(paddedRows, paddedCols, paddedSlices);
 
-		const std::size_t totalPaddedElems = paddedRows * paddedCols * paddedSlices;
+		const auto totalPaddedElems = paddedRows * paddedCols * paddedSlices;
 		if constexpr (UseStaticStorage)
 		{
-			assert(totalPaddedElems <= StaticCapacity);
-			if (totalPaddedElems > 0)
-				this->ZeroPadding();
+			LA_ASSUME(totalPaddedElems <= StaticCapacity);
+			this->ZeroPadding();
 		}
 		else
 		{
 			_storage.Allocate(totalPaddedElems);
-			if (totalPaddedElems > 0)
-				this->ZeroPadding();
+			this->ZeroPadding();
 		}
 	}
 
@@ -60,11 +63,11 @@ namespace la
 																										  const std::size_t nSlices) noexcept
 	{
 		if constexpr (RowsT != Dynamic)
-			assert(nRows == RowsT);
+			LA_ASSUME(nRows == RowsT);
 		if constexpr (ColsT != Dynamic)
-			assert(nCols == ColsT);
+			LA_ASSUME(nCols == ColsT);
 		if constexpr (SlicesT != Dynamic)
-			assert(nSlices == SlicesT);
+			LA_ASSUME(nSlices == SlicesT);
 		AllocatePadded(nRows, nCols, nSlices, (PaddedRowsT != Dynamic) ? PaddedRowsT : (nRows == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, ProviderT>(nRows)),
 					   (PaddedColsT != Dynamic) ? PaddedColsT : (nCols == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, ProviderT>(nCols)),
 					   (PaddedSlicesT != Dynamic) ? PaddedSlicesT : (nSlices == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(nSlices)));
@@ -177,7 +180,7 @@ namespace la
 							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(rhs.Slices()));
 			}
 			else
-				assert(false && "Cannot resize static Tensor");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;
@@ -223,7 +226,7 @@ namespace la
 							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(rhs.Slices()));
 			}
 			else
-				assert(false && "Cannot resize static Tensor");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;

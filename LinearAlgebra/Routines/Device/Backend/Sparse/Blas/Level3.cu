@@ -11,7 +11,12 @@ namespace la::routines::cuda
 									  const RealT* const __restrict C, const std::size_t nRowsC, const std::size_t nColsC, const std::size_t ldC, std::uintptr_t& workPtr,
 									  std::size_t& workSize, const bool preprocess, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && C != nullptr && nRowsA > 0 && nColsA > 0 && nRowsC > 0 && nColsC > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nRowsC > 0);
+		LA_ASSUME(nColsC > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 
@@ -43,7 +48,7 @@ namespace la::routines::cuda
 		std::size_t bufferSize;
 		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(csrHandle), cDescr, &beta,
 								aDescr, detail::CuSparseTraits<domain>::Type, multAlgo, &bufferSize);
-		assert(bufferSize == workSize);
+		LA_ASSUME(bufferSize == workSize);
 #endif
 
 		if (preprocess)
@@ -69,7 +74,13 @@ namespace la::routines::cuda
 											 const std::size_t strideRowsB, const std::size_t strideValuesB, const std::size_t strideC, const MatrixOperation opB,
 											 const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && C != nullptr && nRowsA > 0 && nColsA > 0 && nCubes > 0 && nRowsC > 0 && nColsC > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nCubes > 0);
+		LA_ASSUME(nRowsC > 0);
+		LA_ASSUME(nColsC > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 
@@ -106,7 +117,7 @@ namespace la::routines::cuda
 		std::size_t bufferSize;
 		cusparseSpMM_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opB)], noTranspose, &alpha, reinterpret_cast<cusparseSpMatDescr_t>(csrHandle), cDescr, &beta,
 								aDescr, detail::CuSparseTraits<domain>::Type, multAlgo, &bufferSize);
-		assert(bufferSize == workSize);
+		LA_ASSUME(bufferSize == workSize);
 #endif
 
 		if (preprocess)

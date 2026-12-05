@@ -15,7 +15,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void Alloc(T*& ptr, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(ptr == nullptr && count > 0);
+		LA_ASSUME(ptr == nullptr);
+		LA_ASSUME(count > 0);
 
 		void* raw = nullptr;
 		const std::size_t bytes = count * sizeof(T);

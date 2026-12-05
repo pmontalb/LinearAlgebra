@@ -24,7 +24,11 @@ namespace la::routines::device
 							  const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(y != nullptr && A != nullptr && x != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_L2(Dot, y, A, nRows, nCols, ldA, x, opA, alpha, beta);
 	}
 
@@ -34,7 +38,12 @@ namespace la::routines::device
 									 const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && nRowsB > 0 && nColsB > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nCubes > 0);
 		LA_INVOKE_DEVICE_L2(BatchedDot, A, ldA, B, ldB, strideB, C, strideC, nRowsB, nColsB, nCubes, opB, alpha, beta);
 	}
 

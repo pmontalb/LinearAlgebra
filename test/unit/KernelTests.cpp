@@ -84,10 +84,10 @@ TEST(KernelTests, Level1Dot)
 	const float yf[3] = { 4.0f, -5.0f, 6.0f };
 	EXPECT_NEAR(k::Dot(xf, yf, 3), 12.0f, Tol<float>());
 
-	// Strided incX == 1 and incX > 1
+	// Strided incX > 1
 	const double xd[6] = { 1.0, 100.0, 2.0, 100.0, 3.0, 100.0 };
 	const double yd[6] = { 4.0, 200.0, 5.0, 200.0, 6.0, 200.0 };
-	EXPECT_NEAR(k::Dot(xd, 1, yd, 1, 3), 1.0 * 4.0 + 100.0 * 200.0 + 2.0 * 5.0, Tol<double>());
+	EXPECT_NEAR(k::Dot(xd, yd, 3), 1.0 * 4.0 + 100.0 * 200.0 + 2.0 * 5.0, Tol<double>());
 	EXPECT_NEAR(k::Dot(xd, 2, yd, 2, 3), 32.0, Tol<double>());
 }
 
@@ -97,7 +97,6 @@ TEST(KernelTests, Level1EuclideanNormSquared)
 
 	const float x[6] = { 3.0f, 99.0f, 4.0f, 99.0f, 12.0f, 99.0f };
 	EXPECT_NEAR(k::EuclideanNormSquared(x, 3), 3.0f * 3.0f + 99.0f * 99.0f + 4.0f * 4.0f, Tol<float>());
-	EXPECT_NEAR(k::EuclideanNormSquared(x, 3, 1), 3.0f * 3.0f + 99.0f * 99.0f + 4.0f * 4.0f, Tol<float>());
 	EXPECT_NEAR(k::EuclideanNormSquared(x, 3, 2), 169.0f, Tol<float>());
 }
 
@@ -116,7 +115,6 @@ TEST(KernelTests, Level1AbsoluteSum)
 
 	const double x[6] = { -1.5, 99.0, 2.5, 99.0, -3.0, 99.0 };
 	EXPECT_NEAR(k::AbsoluteSum(x, 3), 103.0, Tol<double>());
-	EXPECT_NEAR(k::AbsoluteSum(x, 3, 1), 103.0, Tol<double>());
 	EXPECT_NEAR(k::AbsoluteSum(x, 3, 2), 7.0, Tol<double>());
 }
 
@@ -328,14 +326,16 @@ TEST(KernelTests, Level2DotSmallAndStrided)
 	for (std::size_t c = 0; c < 3; ++c)
 		x[c] = 1.0;
 
-	la::host::kernel::Dot<la::MatrixOperation::NoOp>(y, A, x, 2.0, 0.5);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 2.0, 0.5,
+																					y.Stride(), x.Stride());
 	EXPECT_NEAR(y[0], 2.0 * (1 + 2 + 3) + 0.5, Tol<double>());
 
 	la::Vector<double, P> yt(3);
 	yt.Fill(1.0);
 	la::Vector<double, P> xt(5);
 	xt.Fill(1.0);
-	la::host::kernel::Dot<la::MatrixOperation::Transpose>(yt, A, xt, 1.0, 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yt.Data(), A.Data(), xt.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0,
+																						 yt.Stride(), xt.Stride());
 	EXPECT_NEAR(yt[0], 1.0 + 2.0 + 3.0 + 4.0 + 5.0, Tol<double>());
 }
 
@@ -353,12 +353,12 @@ TEST(KernelTests, Level2DotLargeBlockedAndPrefetch)
 	x.Fill(1.0);
 
 	// beta == 0
-	la::host::kernel::Dot<la::MatrixOperation::NoOp>(y, A, x, 1.0, 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(y[0], static_cast<double>(cols), Tol<double>());
 	EXPECT_NEAR(y[rows - 1], static_cast<double>(cols), Tol<double>());
 
 	// beta != 0 && beta != 1
-	la::host::kernel::Dot<la::MatrixOperation::NoOp>(y, A, x, 1.0, 0.5);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.5);
 	EXPECT_NEAR(y[0], 1.5 * static_cast<double>(cols), Tol<double>());
 
 	// GemvAxpyTile prefetch path: count < 512 and count * ld * sizeof(double) > 524288
@@ -367,7 +367,8 @@ TEST(KernelTests, Level2DotLargeBlockedAndPrefetch)
 	la::Vector<double, P> ypf(160);
 	Apf.Fill(1.0);
 	xpf.Fill(1.0);
-	la::host::kernel::Dot<la::MatrixOperation::NoOp>(ypf, Apf, xpf, 1.0, 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(ypf.Data(), Apf.Data(), xpf.Data(), Apf.Rows(), Apf.Cols(), Apf.RowStride(), Apf.ColStride(),
+																					1.0, 0.0);
 	EXPECT_NEAR(ypf[0], 500.0, Tol<double>());
 }
 
@@ -420,7 +421,7 @@ TEST(KernelTests, LapackPluSmallAndBlocked)
 		auto A = MakeDiagonallyDominant<double>(n);
 		const auto ACopy = A;
 		la::Vector<int, P> piv(n);
-		ASSERT_TRUE(la::host::kernel::PluFactor(A, piv));
+		ASSERT_TRUE(la::host::kernel::plu::Factor(A.Data(), piv.Data(), A.Rows(), A.LeadingDimension()));
 
 		la::Matrix<double, P> B(n, 2);
 		for (std::size_t r = 0; r < n; ++r)
@@ -429,7 +430,7 @@ TEST(KernelTests, LapackPluSmallAndBlocked)
 			B(r, 1) = static_cast<double>(r + 1);
 		}
 		const auto BOrig = B;
-		ASSERT_TRUE(la::host::kernel::PluSolve(B, A, piv));
+		ASSERT_TRUE(la::host::kernel::plu::Solve(B.Data(), A.Data(), piv.Data(), A.Rows(), B.Cols(), A.LeadingDimension(), B.LeadingDimension()));
 
 		la::Matrix<double, P> Check(n, 2);
 		la::host::cblas::Multiply(Check, ACopy, B);
@@ -445,12 +446,12 @@ TEST(KernelTests, LapackPluSmallAndBlocked)
 		std::swap(Apiv(33, c), Apiv(65, c));
 	}
 	la::Vector<int, P> pivSwap(70);
-	ASSERT_TRUE(la::host::kernel::PluFactor(Apiv, pivSwap));
+	ASSERT_TRUE(la::host::kernel::plu::Factor(Apiv.Data(), pivSwap.Data(), Apiv.Rows(), Apiv.LeadingDimension()));
 
 	la::Matrix<double, P> Asing = MakeDiagonallyDominant<double>(70);
 	for (std::size_t r = 0; r < 70; ++r)
 		Asing(r, 40) = 0.0;
-	EXPECT_FALSE(la::host::kernel::PluFactor(Asing, pivSwap));
+	EXPECT_FALSE(la::host::kernel::plu::Factor(Asing.Data(), pivSwap.Data(), Asing.Rows(), Asing.LeadingDimension()));
 }
 
 TEST(KernelTests, LapackCholeskySmallAndBlocked)
@@ -460,11 +461,11 @@ TEST(KernelTests, LapackCholeskySmallAndBlocked)
 	{
 		auto A = MakeSpd<double>(n);
 		const auto ACopy = A;
-		ASSERT_TRUE(la::host::kernel::CholeskyFactor(A));
+		ASSERT_TRUE(la::host::kernel::chol::Factor(A.Data(), A.Rows(), A.LeadingDimension()));
 
 		la::Matrix<double, P> B(n, 2);
 		B.Fill(1.0);
-		ASSERT_TRUE(la::host::kernel::CholeskySolve(B, A));
+		ASSERT_TRUE(la::host::kernel::chol::Solve(B.Data(), A.Data(), A.Rows(), B.Cols(), A.LeadingDimension(), B.LeadingDimension()));
 
 		la::Matrix<double, P> Check(n, 2);
 		la::host::cblas::Multiply(Check, ACopy, B);
@@ -475,7 +476,7 @@ TEST(KernelTests, LapackCholeskySmallAndBlocked)
 	// Blocked Cholesky (n > 64) failure in second panel (non-SPD)
 	auto AnonSpd = MakeSpd<double>(70);
 	AnonSpd(40, 40) = -10.0;
-	EXPECT_FALSE(la::host::kernel::CholeskyFactor(AnonSpd));
+	EXPECT_FALSE(la::host::kernel::chol::Factor(AnonSpd.Data(), AnonSpd.Rows(), AnonSpd.LeadingDimension()));
 }
 
 TEST(KernelTests, LapackQrSmallAndBlocked)
@@ -486,11 +487,11 @@ TEST(KernelTests, LapackQrSmallAndBlocked)
 		auto A = MakeDiagonallyDominant<double>(n);
 		const auto ACopy = A;
 		la::Vector<double, P> tau(n);
-		la::host::kernel::QrFactor(A, tau);
+		ASSERT_TRUE(la::host::kernel::qr::Factor(A.Data(), tau.Data(), A.Rows(), A.LeadingDimension()));
 
 		la::Matrix<double, P> B(n, 2);
 		B.Fill(1.0);
-		EXPECT_TRUE(la::host::kernel::QrSolve(B, A, tau));
+		EXPECT_TRUE(la::host::kernel::qr::Solve(B.Data(), A.Data(), tau.Data(), A.Rows(), B.Cols(), A.LeadingDimension(), B.LeadingDimension()));
 
 		la::Matrix<double, P> Check(n, 2);
 		la::host::cblas::Multiply(Check, ACopy, B);
@@ -503,7 +504,7 @@ TEST(KernelTests, LapackQrSmallAndBlocked)
 	for (std::size_t r = 0; r < 70; ++r)
 		Azero(r, 35) = 0.0;
 	la::Vector<double, P> tauZero(70);
-	la::host::kernel::QrFactor(Azero, tauZero);
+	ASSERT_TRUE(la::host::kernel::qr::Factor(Azero.Data(), tauZero.Data(), Azero.Rows(), Azero.LeadingDimension()));
 	EXPECT_DOUBLE_EQ(tauZero[35], 0.0);
 }
 
@@ -522,7 +523,7 @@ TEST(KernelTests, LapackQrLeastSquareSolve)
 	B(2, 0) = 2.0;
 	B(3, 0) = 4.0;
 
-	ASSERT_TRUE(la::host::kernel::QrLeastSquareSolve(B, A));
+	ASSERT_TRUE(la::host::kernel::qr::Solve(B.Data(), A.Data(), A.Rows(), A.Cols(), B.Cols(), A.LeadingDimension(), B.LeadingDimension()));
 	EXPECT_NEAR(B(0, 0), 2.0, Tol<double>());
 	EXPECT_NEAR(B(1, 0), 4.0, Tol<double>());
 }
@@ -534,7 +535,8 @@ TEST(KernelTests, LapackSvdFactor)
 	la::Vector<double, P> sigma(4);
 	la::Matrix<double, P> U(4, 4);
 	la::Matrix<double, P> VT(4, 4);
-	la::host::kernel::SvdFactor(A, sigma, U, VT);
+	ASSERT_TRUE(la::host::kernel::svd::Factor(A.Data(), sigma.Data(), U.Data(), VT.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), U.LeadingDimension(),
+											  VT.LeadingDimension()));
 	EXPECT_GT(sigma[0], 0.0);
 }
 
@@ -545,7 +547,7 @@ TEST(KernelTests, LapackSvdLeastSquareSolve)
 	la::Vector<double, P> sigma(4);
 	la::Matrix<double, P> B(4, 1);
 	B.Fill(1.0);
-	const std::size_t rank = la::host::kernel::SvdLeastSquareSolve(B, A, sigma, 1e-12);
+	const std::size_t rank = la::host::kernel::svd::Solve(B.Data(), A.Data(), sigma.Data(), A.Rows(), A.Cols(), B.Cols(), A.LeadingDimension(), B.LeadingDimension(), 1e-12);
 	EXPECT_EQ(rank, 4u);
 
 	la::Matrix<double, P> Check(4, 1);
@@ -700,7 +702,8 @@ TEST(KernelTests, HostKernelMultiplyEmptyMatrix)
 	la::Matrix<double, P> emptyC;
 	const la::Matrix<double, P> emptyA;
 	const la::Matrix<double, P> emptyB;
-	la::host::kernel::Multiply(emptyC, emptyA, emptyB);
+	la::host::kernel::Multiply(emptyC.Data(), emptyA.Data(), emptyB.Data(), 0, 0, 0, emptyC.RowStride(), emptyC.ColStride(), emptyA.RowStride(), emptyA.ColStride(),
+							   emptyB.RowStride(), emptyB.ColStride());
 	EXPECT_TRUE(emptyC.Empty());
 }
 

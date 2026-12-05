@@ -1,21 +1,31 @@
 #pragma once
 
 #include "Routines/Host/Backend/Dense/Lapack/Lapack.h"
-#include "../../Utilities/Concepts.h"
-#include "../../Utilities/Config.h"
-#include "../Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
-#include "Routines/Device/Dense/Lapack/Lapack.h"
 
-#include <cassert>
+#include "Routines/Device/Backend/Dense/Lapack/Lapack.h"
+
+#include "Dense/Enums/MatrixOperation.h"
+#include "Dense/Matrix/Extent.h"
+#include "Utilities/Assert.h"
+#include "Utilities/Concepts.h"
+#include "Utilities/Config.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <type_traits>
 
 namespace la
 {
 	[[nodiscard]] inline auto InfinityNorm(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(IsHostObject<XType>, "InfinityNorm is currently supported on host vectors");
-		return host::lapacke::InfinityNorm(x);
+
+		if constexpr (IsHostObject<XType>)
+			return host::lapacke::InfinityNorm(x);
+		else
+			return device::lapacke::InfinityNorm(x);
 	}
 
 	namespace plu
@@ -24,13 +34,14 @@ namespace la
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(MatT::IsMutable);
-			static_assert(PivT::IsMutable);
 			static_assert(MatT::ProviderValue == PivT::ProviderValue);
+
 			if constexpr (IsHostObject<MatT>)
 			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-				return host::kernel::PluFactor(A, P);
+				LA_ASSUME(A.Cols() == A.Rows());
+				LA_ASSUME(P.Size() >= A.Rows());
+				return host::kernel::plu::Factor(A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A));
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
 				return host::lapacke::plu::Factor(A, P);
 #else
@@ -40,17 +51,16 @@ namespace la
 					if (std::min(A.Rows(), A.Cols()) > 64u)
 						return host::lapacke::plu::Factor(A, P);
 	#endif
-					return host::kernel::PluFactor(A, P);
+					LA_ASSUME(A.Cols() == A.Rows());
+					LA_ASSUME(P.Size() >= A.Rows());
+					return host::kernel::plu::Factor(A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A));
 				}
 				else
 					return host::lapacke::plu::Factor(A, P);
 #endif
 			}
 			else
-			{
-				assert(A.IsInnerContiguous() && P.IsContiguous());
-				return la::routines::LuFactorization<MatT::ProviderValue>(A.Data(), A.Rows(), A.LeadingDimension(), P.Data());
-			}
+				return device::lapacke::plu::Factor(A, P);
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
@@ -59,26 +69,34 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(RhsT::IsMutable);
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue && RhsT::ProviderValue == PivT::ProviderValue);
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::ProviderValue == PivT::ProviderValue);
+
 			if constexpr (IsHostObject<RhsT>)
 			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-				return host::kernel::PluSolve<OpM>(B, A, P);
+				LA_ASSUME(A.Cols() == A.Rows());
+				LA_ASSUME(B.Rows() == A.Rows());
+				LA_ASSUME(P.Size() >= A.Rows());
+				return host::kernel::plu::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), P.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																				 CommonLeadingDimension(B));
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
 				return host::lapacke::plu::Solve<OpM>(B, A, P);
 #else
 				if constexpr (host::detail::overrideLapack)
-					return host::kernel::PluSolve<OpM>(B, A, P);
+				{
+					LA_ASSUME(A.Cols() == A.Rows());
+					LA_ASSUME(B.Rows() == A.Rows());
+					LA_ASSUME(P.Size() >= A.Rows());
+					return host::kernel::plu::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), P.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																					 CommonLeadingDimension(B));
+				}
 				else
 					return host::lapacke::plu::Solve<OpM>(B, A, P);
 #endif
 			}
 			else
-			{
-				assert(A.IsInnerContiguous() && B.IsInnerContiguous() && P.IsContiguous());
-				return la::routines::LuSolve<RhsT::ProviderValue>(A.Data(), A.Rows(), A.LeadingDimension(), B.Data(), B.Cols(), B.LeadingDimension(), P.Data(), OpM);
-			}
+				return device::lapacke::plu::Solve<OpM>(B, A, P);
 		}
 	}	 // namespace plu
 
@@ -87,67 +105,78 @@ namespace la
 		[[nodiscard]] inline bool Factor(IsMatrix auto&& A) noexcept
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(MatT::IsMutable);
-			static_assert(IsHostObject<MatT>);
-#if defined(LA_FORCE_KERNEL_SOLVERS)
-			return host::kernel::CholeskyFactor(A);
-#elif defined(LA_FORCE_BACKEND_SOLVERS)
-			return host::lapacke::chol::Factor(A);
-#else
-			if constexpr (host::detail::overrideLapack)
+
+			if constexpr (IsHostObject<MatT>)
 			{
+#if defined(LA_FORCE_KERNEL_SOLVERS)
+				LA_ASSUME(A.Cols() == A.Rows());
+				return host::kernel::chol::Factor<MatT::Layout>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
+#elif defined(LA_FORCE_BACKEND_SOLVERS)
+				return host::lapacke::chol::Factor(A);
+#else
+				if constexpr (host::detail::overrideLapack)
+				{
 	#if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
-				if (A.Rows() > 128u)
-					return host::lapacke::chol::Factor(A);
+					if (A.Rows() > 128u)
+						return host::lapacke::chol::Factor(A);
 	#endif
-				return host::kernel::CholeskyFactor(A);
+					LA_ASSUME(A.Cols() == A.Rows());
+					return host::kernel::chol::Factor<MatT::Layout>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
+				}
+				else
+					return host::lapacke::chol::Factor(A);
+#endif
 			}
 			else
-				return host::lapacke::chol::Factor(A);
-#endif
+				return device::lapacke::chol::Factor(A);
 		}
 
 		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A) noexcept
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
-			static_assert(RhsT::IsMutable);
-			static_assert(IsHostObject<RhsT>);
+			using MatT = std::remove_cvref_t<decltype(A)>;
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+
+			if constexpr (IsHostObject<RhsT>)
+			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-			return host::kernel::CholeskySolve(B, A);
+				LA_ASSUME(A.Cols() == A.Rows());
+				LA_ASSUME(B.Rows() == A.Rows());
+				return host::kernel::chol::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																			 CommonLeadingDimension(B));
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
-			return host::lapacke::chol::Solve(B, A);
-#else
-			if constexpr (host::detail::overrideLapack)
-				return host::kernel::CholeskySolve(B, A);
-			else
 				return host::lapacke::chol::Solve(B, A);
+#else
+				if constexpr (host::detail::overrideLapack)
+				{
+					LA_ASSUME(A.Cols() == A.Rows());
+					LA_ASSUME(B.Rows() == A.Rows());
+					return host::kernel::chol::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																				 CommonLeadingDimension(B));
+				}
+				else
+					return host::lapacke::chol::Solve(B, A);
 #endif
+			}
+			else
+				return device::lapacke::chol::Solve(B, A);
 		}
 	}	 // namespace chol
 
 	namespace qr
 	{
-		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& tau, std::uintptr_t& workPtr, std::size_t& workSize) noexcept
-		{
-			using MatT = std::remove_cvref_t<decltype(A)>;
-			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(MatT::IsMutable && TauT::IsMutable);
-			static_assert(!IsHostObject<MatT> && MatT::ProviderValue == TauT::ProviderValue);
-			assert(A.IsInnerContiguous() && tau.IsContiguous());
-			return la::routines::QrFactorization<MatT::ProviderValue>(A.Data(), A.Rows(), A.LeadingDimension(), tau.Data(), workPtr, workSize);
-		}
-
 		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& tau) noexcept
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(MatT::IsMutable && TauT::IsMutable);
 			static_assert(MatT::ProviderValue == TauT::ProviderValue);
+
 			if constexpr (IsHostObject<MatT>)
 			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-				host::kernel::QrFactor(A, tau);
-				return true;
+				LA_ASSUME(A.Cols() == A.Rows());
+				LA_ASSUME(tau.Size() >= A.Rows());
+				return host::kernel::qr::Factor(A.Data(), tau.Data(), CommonRows(A), CommonLeadingDimension(A));
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
 				return host::lapacke::qr::Factor(A, tau);
 #else
@@ -157,39 +186,28 @@ namespace la
 					if (std::min(A.Rows(), A.Cols()) > 64u)
 						return host::lapacke::qr::Factor(A, tau);
 	#endif
-					host::kernel::QrFactor(A, tau);
-					return true;
+					LA_ASSUME(A.Cols() == A.Rows());
+					LA_ASSUME(tau.Size() >= A.Rows());
+					return host::kernel::qr::Factor(A.Data(), tau.Data(), CommonRows(A), CommonLeadingDimension(A));
 				}
 				else
 					return host::lapacke::qr::Factor(A, tau);
 #endif
 			}
 			else
-			{
-				std::uintptr_t workPtr = 0x0;
-				std::size_t workSize = 0;
-				const bool ok = Factor(A, tau, workPtr, workSize);
-				if (workPtr != 0x0)
-				{
-					// NOLINTNEXTLINE
-					auto* ptr = reinterpret_cast<typename MatT::ScalarType*>(workPtr);
-					la::routines::Free<MatT::ProviderValue>(ptr);
-				}
-				return ok;
-			}
+				return device::lapacke::qr::Factor(A, tau);
 		}
 
-		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau, std::uintptr_t& workPtr, std::size_t& workSize) noexcept
+		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& tau, std::uintptr_t& workPtr, std::size_t& workSize) noexcept
 		{
-			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(RhsT::IsMutable);
-			static_assert(!IsHostObject<RhsT> && RhsT::ProviderValue == MatT::ProviderValue && RhsT::ProviderValue == TauT::ProviderValue);
-			assert(A.IsInnerContiguous() && B.IsInnerContiguous() && tau.IsContiguous());
-			return la::routines::QrSolve<RhsT::ProviderValue>(A.Data(), A.Rows(), A.LeadingDimension(), B.Data(), B.Cols(), B.LeadingDimension(), tau.Data(), workPtr, workSize,
-															  OpM);
+			static_assert(MatT::ProviderValue == TauT::ProviderValue);
+
+			if constexpr (IsHostObject<MatT>)
+				return Factor(A, tau);
+			else
+				return device::lapacke::qr::Factor(A, tau, workPtr, workSize);
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
@@ -198,52 +216,80 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(RhsT::IsMutable);
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue && RhsT::ProviderValue == TauT::ProviderValue);
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::ProviderValue == TauT::ProviderValue);
+
 			if constexpr (IsHostObject<RhsT>)
 			{
 #if defined(LA_FORCE_KERNEL_SOLVERS)
-				return host::kernel::QrSolve<OpM>(B, A, tau);
+				LA_ASSUME(A.Cols() == A.Rows());
+				LA_ASSUME(B.Rows() == A.Rows());
+				LA_ASSUME(tau.Size() >= A.Rows());
+				return host::kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), tau.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																				CommonLeadingDimension(B));
 #elif defined(LA_FORCE_BACKEND_SOLVERS)
 				return host::lapacke::qr::Solve<OpM>(B, A, tau);
 #else
 				if constexpr (host::detail::overrideLapack)
-					return host::kernel::QrSolve<OpM>(B, A, tau);
+				{
+					LA_ASSUME(A.Cols() == A.Rows());
+					LA_ASSUME(B.Rows() == A.Rows());
+					LA_ASSUME(tau.Size() >= A.Rows());
+					return host::kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), tau.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																					CommonLeadingDimension(B));
+				}
 				else
 					return host::lapacke::qr::Solve<OpM>(B, A, tau);
 #endif
 			}
 			else
-			{
-				std::uintptr_t workPtr = 0x0;
-				std::size_t workSize = 0;
-				const bool ok = Solve<OpM>(B, A, tau, workPtr, workSize);
-				if (workPtr != 0x0)
-				{
-					// NOLINTNEXTLINE
-					auto* ptr = reinterpret_cast<typename RhsT::ScalarType*>(workPtr);
-					la::routines::Free<RhsT::ProviderValue>(ptr);
-				}
-				return ok;
-			}
+				return device::lapacke::qr::Solve<OpM>(B, A, tau);
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] inline bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
+		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau, const std::uintptr_t workPtr,
+										const std::size_t workSize) noexcept
 		{
+			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(MatT::IsMutable);
-			static_assert(IsHostObject<MatT>);
-#if defined(LA_FORCE_KERNEL_SOLVERS)
-			return host::kernel::QrLeastSquareSolve<OpM>(B, A);
-#elif defined(LA_FORCE_BACKEND_SOLVERS)
-			return host::lapacke::qr::LeastSquareSolve<OpM>(B, A);
-#else
-			if constexpr (host::detail::overrideLapack)
-				return host::kernel::QrLeastSquareSolve<OpM>(B, A);
+			using TauT = std::remove_cvref_t<decltype(tau)>;
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::ProviderValue == TauT::ProviderValue);
+
+			if constexpr (IsHostObject<RhsT>)
+				return Solve<OpM>(B, A, tau);
 			else
-				return host::lapacke::qr::LeastSquareSolve<OpM>(B, A);
+				return device::lapacke::qr::Solve<OpM>(B, A, tau, workPtr, workSize);
+		}
+
+		template<MatrixOperation OpM = MatrixOperation::NoOp>
+		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
+		{
+			using RhsT = std::remove_cvref_t<decltype(B)>;
+			using MatT = std::remove_cvref_t<decltype(A)>;
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+
+			if constexpr (IsHostObject<MatT>)
+			{
+#if defined(LA_FORCE_KERNEL_SOLVERS)
+				LA_ASSUME(B.Rows() >= std::max(A.Rows(), A.Cols()));
+				return host::kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																				CommonLeadingDimension(B));
+#elif defined(LA_FORCE_BACKEND_SOLVERS)
+				return host::lapacke::qr::Solve<OpM>(B, A);
+#else
+				if constexpr (host::detail::overrideLapack)
+				{
+					LA_ASSUME(B.Rows() >= std::max(A.Rows(), A.Cols()));
+					return host::kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																					CommonLeadingDimension(B));
+				}
+				else
+					return host::lapacke::qr::Solve<OpM>(B, A);
 #endif
+			}
+			else
+				return device::lapacke::qr::Solve<OpM>(B, A);
 		}
 	}	 // namespace qr
 
@@ -252,43 +298,104 @@ namespace la
 		[[nodiscard]] inline bool Factor(IsMatrix auto&& A, IsVector auto&& sigma, IsMatrix auto&& U, IsMatrix auto&& VT) noexcept
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(MatT::IsMutable);
-			static_assert(IsHostObject<MatT>);
-#if defined(LA_FORCE_KERNEL_SOLVERS)
-			host::kernel::SvdFactor(A, sigma, U, VT);
-			return true;
-#elif defined(LA_FORCE_BACKEND_SOLVERS)
-			return host::lapacke::svd::Factor(A, sigma, U, VT);
-#else
-			if constexpr (host::detail::overrideLapack)
+			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
+			using UT = std::remove_cvref_t<decltype(U)>;
+			using VTT = std::remove_cvref_t<decltype(VT)>;
+			static_assert(MatT::ProviderValue == SigmaT::ProviderValue);
+			static_assert(MatT::ProviderValue == UT::ProviderValue);
+			static_assert(MatT::ProviderValue == VTT::ProviderValue);
+
+			if constexpr (IsHostObject<MatT>)
 			{
+#if defined(LA_FORCE_KERNEL_SOLVERS)
+				const auto m = CommonRows(A);
+				const auto n = CommonCols(A);
+				const auto k = std::min(m, n);
+				LA_ASSUME(sigma.Size() == k);
+				LA_ASSUME(U.Rows() == m);
+				LA_ASSUME(U.Cols() >= k);
+				LA_ASSUME(VT.Rows() >= k);
+				LA_ASSUME(VT.Cols() == n);
+				return host::kernel::svd::Factor<MatT::Layout, UT::Layout, VTT::Layout>(A.Data(), sigma.Data(), U.Data(), VT.Data(), m, n, CommonLeadingDimension(A),
+																						CommonLeadingDimension(U), CommonLeadingDimension(VT));
+#elif defined(LA_FORCE_BACKEND_SOLVERS)
+				return host::lapacke::svd::Factor(A, sigma, U, VT);
+#else
+				if constexpr (host::detail::overrideLapack)
+				{
 	#if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
-				if (std::min(A.Rows(), A.Cols()) > 256u)
-					return host::lapacke::svd::Factor(A, sigma, U, VT);
+					if (std::min(A.Rows(), A.Cols()) > 256u)
+						return host::lapacke::svd::Factor(A, sigma, U, VT);
 	#endif
-				host::kernel::SvdFactor(A, sigma, U, VT);
-				return true;
+					const auto m = CommonRows(A);
+					const auto n = CommonCols(A);
+					const auto k = std::min(m, n);
+					LA_ASSUME(sigma.Size() == k);
+					LA_ASSUME(U.Rows() == m);
+					LA_ASSUME(U.Cols() >= k);
+					LA_ASSUME(VT.Rows() >= k);
+					LA_ASSUME(VT.Cols() == n);
+					return host::kernel::svd::Factor<MatT::Layout, UT::Layout, VTT::Layout>(A.Data(), sigma.Data(), U.Data(), VT.Data(), m, n, CommonLeadingDimension(A),
+																							CommonLeadingDimension(U), CommonLeadingDimension(VT));
+				}
+				else
+					return host::lapacke::svd::Factor(A, sigma, U, VT);
+#endif
 			}
 			else
-				return host::lapacke::svd::Factor(A, sigma, U, VT);
-#endif
+				return device::lapacke::svd::Factor(A, sigma, U, VT);
 		}
 
 		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, const IsVector auto& sigma, const IsMatrix auto& U, const IsMatrix auto& VT) noexcept
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
-			static_assert(RhsT::IsMutable);
-			static_assert(IsHostObject<RhsT>);
-			return host::lapacke::svd::Solve(B, sigma, U, VT);
+			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
+			using UT = std::remove_cvref_t<decltype(U)>;
+			using VTT = std::remove_cvref_t<decltype(VT)>;
+			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
+			static_assert(RhsT::ProviderValue == UT::ProviderValue);
+			static_assert(RhsT::ProviderValue == VTT::ProviderValue);
+
+			if constexpr (IsHostObject<RhsT>)
+			{
+#if defined(LA_FORCE_KERNEL_SOLVERS)
+				const auto m = CommonRows(U);
+				const auto n = CommonCols(VT);
+				LA_ASSUME(B.Rows() >= std::max(m, n));
+				return host::kernel::svd::Solve<RhsT::Layout, UT::Layout, VTT::Layout>(B.Data(), sigma.Data(), U.Data(), VT.Data(), m, n, sigma.Size(), CommonCols(B),
+																					   CommonLeadingDimension(B), CommonLeadingDimension(U), CommonLeadingDimension(VT));
+#elif defined(LA_FORCE_BACKEND_SOLVERS)
+				return host::lapacke::svd::Solve(B, sigma, U, VT);
+#else
+				if constexpr (host::detail::overrideLapack)
+				{
+					const auto m = CommonRows(U);
+					const auto n = CommonCols(VT);
+					LA_ASSUME(B.Rows() >= std::max(m, n));
+					return host::kernel::svd::Solve<RhsT::Layout, UT::Layout, VTT::Layout>(B.Data(), sigma.Data(), U.Data(), VT.Data(), m, n, sigma.Size(), CommonCols(B),
+																						   CommonLeadingDimension(B), CommonLeadingDimension(U), CommonLeadingDimension(VT));
+				}
+				else
+					return host::lapacke::svd::Solve(B, sigma, U, VT);
+#endif
+			}
+			else
+				return device::lapacke::svd::Solve(B, sigma, U, VT);
 		}
 
-		[[nodiscard]] inline bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
-												   const typename std::remove_cvref_t<decltype(A)>::ScalarType singularValueTolerance = -1) noexcept
+		[[nodiscard]] inline bool Solve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
+										const typename std::remove_cvref_t<decltype(A)>::ScalarType singularValueTolerance = -1) noexcept
 		{
+			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(MatT::IsMutable);
-			static_assert(IsHostObject<MatT>);
-			return host::lapacke::svd::LeastSquareSolve(B, A, sigma, singularValueTolerance);
+			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
+			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
+
+			if constexpr (IsHostObject<MatT>)
+				return host::lapacke::svd::Solve(B, A, sigma, singularValueTolerance);
+			else
+				return device::lapacke::svd::Solve(B, A, sigma, singularValueTolerance);
 		}
 	}	 // namespace svd
 }	 // namespace la

@@ -19,7 +19,7 @@ namespace la
 	constexpr SparseMatrixView<T, ProviderT, SparseFormat::CSR> SparseTensorBase<DerivedT, T, ProviderT>::Slice(const std::size_t slice) noexcept
 		requires IsMutable
 	{
-		assert(slice < Matrices());
+		LA_ASSUME(slice < Matrices());
 		const std::size_t nnzPerCube = NonZeroes() / Matrices();
 		return SparseMatrixView<T, ProviderT, SparseFormat::CSR>(ValuesData() + slice * nnzPerCube, InnerIndicesData() + slice * nnzPerCube,
 																 OuterPointersData() + slice * (Rows() + 1), Rows(), Cols(), nnzPerCube);
@@ -29,7 +29,7 @@ namespace la
 	constexpr SparseMatrixView<const typename SparseTensorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT, SparseFormat::CSR>
 	SparseTensorBase<DerivedT, T, ProviderT>::Slice(const std::size_t slice) const noexcept
 	{
-		assert(slice < Matrices());
+		LA_ASSUME(slice < Matrices());
 		const std::size_t nnzPerCube = NonZeroes() / Matrices();
 		return SparseMatrixView<const ScalarType, ProviderT, SparseFormat::CSR>(ValuesData() + slice * nnzPerCube, InnerIndicesData() + slice * nnzPerCube,
 																				OuterPointersData() + slice * (Rows() + 1), Rows(), Cols(), nnzPerCube);
@@ -47,10 +47,11 @@ namespace la
 	template<typename DerivedT, typename T, Provider ProviderT>
 	void SparseTensorBase<DerivedT, T, ProviderT>::BatchedDot(Matrix<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept
 	{
-		assert(out.Rows() == Rows());
-		assert(out.Cols() == rhs.Cols());
-		assert(Matrices() == rhs.Cols());
-		assert(Matrices() > 0 && NonZeroes() % Matrices() == 0);
+		LA_ASSUME(out.Rows() == Rows());
+		LA_ASSUME(out.Cols() == rhs.Cols());
+		LA_ASSUME(Matrices() == rhs.Cols());
+		LA_ASSUME(Matrices() > 0);
+		LA_ASSUME(NonZeroes() % Matrices() == 0);
 		la::routines::BatchedSparseDot<ProviderT>(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
 												  NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.LeadingDimension(), rhs.Rows(), Rows() + 1, NonZeroes() / Matrices(),
 												  rhs.Rows(), MatrixOperation::None, ScalarType(1), ScalarType(0));
@@ -68,10 +69,11 @@ namespace la
 	template<typename DerivedT, typename T, Provider ProviderT>
 	void SparseTensorBase<DerivedT, T, ProviderT>::BatchedDot(Matrix<ScalarType, ProviderT>& out, const VectorView<const ScalarType, ProviderT>& rhs) const noexcept
 	{
-		assert(out.Rows() == Rows());
-		assert(out.Cols() == Matrices());
-		assert(rhs.IsContiguous());
-		assert(Matrices() > 0 && NonZeroes() % Matrices() == 0);
+		LA_ASSUME(out.Rows() == Rows());
+		LA_ASSUME(out.Cols() == Matrices());
+		LA_ASSUME(rhs.IsContiguous());
+		LA_ASSUME(Matrices() > 0);
+		LA_ASSUME(NonZeroes() % Matrices() == 0);
 		la::routines::BatchedSparseDot<ProviderT>(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
 												  NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.Size(), rhs.Size(), Rows() + 1, NonZeroes() / Matrices(), 0,
 												  MatrixOperation::None, ScalarType(1), ScalarType(0));
@@ -148,11 +150,12 @@ namespace la
 	void SparseTensorBase<DerivedT, T, ProviderT>::BatchedMultiply(Cube<ScalarType, ProviderT>& out, const CubeView<const ScalarType, ProviderT>& rhs,
 																   Vector<ScalarType, ProviderT>& workBuffer, const bool preprocess) const noexcept
 	{
-		assert(out.Rows() == Rows());
-		assert(Cols() == rhs.Rows());
-		assert(out.Cols() == rhs.Cols());
-		assert(rhs.Matrices() == Matrices());
-		assert(Matrices() > 0 && NonZeroes() % Matrices() == 0);
+		LA_ASSUME(out.Rows() == Rows());
+		LA_ASSUME(Cols() == rhs.Rows());
+		LA_ASSUME(out.Cols() == rhs.Cols());
+		LA_ASSUME(rhs.Matrices() == Matrices());
+		LA_ASSUME(Matrices() > 0);
+		LA_ASSUME(NonZeroes() % Matrices() == 0);
 
 		if constexpr (OnHost<ProviderT>())
 		{
@@ -205,11 +208,12 @@ namespace la
 	void SparseTensorBase<DerivedT, T, ProviderT>::BatchedMultiply(Cube<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs,
 																   Vector<ScalarType, ProviderT>& workBuffer, const bool preprocess) const noexcept
 	{
-		assert(out.Rows() == Rows());
-		assert(Cols() == rhs.Rows());
-		assert(out.Cols() == rhs.Cols());
-		assert(out.Matrices() == Matrices());
-		assert(Matrices() > 0 && NonZeroes() % Matrices() == 0);
+		LA_ASSUME(out.Rows() == Rows());
+		LA_ASSUME(Cols() == rhs.Rows());
+		LA_ASSUME(out.Cols() == rhs.Cols());
+		LA_ASSUME(out.Matrices() == Matrices());
+		LA_ASSUME(Matrices() > 0);
+		LA_ASSUME(NonZeroes() % Matrices() == 0);
 
 		if constexpr (OnHost<ProviderT>())
 		{

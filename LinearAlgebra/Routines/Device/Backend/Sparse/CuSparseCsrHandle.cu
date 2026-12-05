@@ -9,7 +9,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool AllocateCsrHandle(std::uintptr_t& csrHandle, const RealT* const __restrict values, const int* const __restrict colIndices,
 										 const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nnz) noexcept
 	{
-		LA_ASSUME(values != nullptr && colIndices != nullptr && rowPtr != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 		cusparseSpMatDescr_t sparseA;
 		if (cusparseCreateCsr(&sparseA, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nCols), static_cast<std::int64_t>(nnz), const_cast<int*>(rowPtr),

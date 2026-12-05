@@ -40,8 +40,7 @@ namespace la::host::kernel
 		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Dot(const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -80,10 +79,10 @@ namespace la::host::kernel
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Dot(const RealT* const __restrict x, const std::size_t incX, const RealT* const __restrict y, const std::size_t incY,
 									  const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1 && incY == 1)
-			return Dot(x, y, count);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incX > 1 || incY > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -105,8 +104,7 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT EuclideanNormSquared(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -140,10 +138,8 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT EuclideanNormSquared(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1)
-			return EuclideanNormSquared(x, count);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (!std::is_constant_evaluated())
 			return simd::EuclideanNormSquared(x, count, incX);
 
@@ -165,7 +161,7 @@ namespace la::host::kernel
 		{
 			RealT maxAbs = RealT { 0 };
 			for (std::size_t i = 0; i < count; ++i)
-				maxAbs = (std::max)(maxAbs, std::abs(x[i]));
+				maxAbs = std::max(maxAbs, std::abs(x[i]));
 
 			if (la::IsEqual(maxAbs, RealT { 0 }))
 				return RealT { 0 };
@@ -183,8 +179,7 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE RealT EuclideanNorm(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 
 		const RealT sq = EuclideanNormSquared(x, count);
 		const RealT candidate = std::sqrt(sq);
@@ -197,10 +192,8 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE RealT EuclideanNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1)
-			return EuclideanNorm(x, count);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 
 		const RealT sq = EuclideanNormSquared(x, count, incX);
 		const RealT candidate = std::sqrt(sq);
@@ -209,7 +202,7 @@ namespace la::host::kernel
 
 		RealT maxAbs = RealT { 0 };
 		for (std::size_t i = 0; i < count; ++i)
-			maxAbs = (std::max)(maxAbs, std::abs(x[i * incX]));
+			maxAbs = std::max(maxAbs, std::abs(x[i * incX]));
 
 		if (la::IsEqual(maxAbs, RealT { 0 }))
 			return RealT { 0 };
@@ -239,8 +232,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteSum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -275,10 +267,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteSum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1)
-			return AbsoluteSum(x, count);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -300,8 +290,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Swap(RealT* const __restrict x, RealT* const __restrict y, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		for (std::size_t i = 0; i < count; ++i)
 			std::swap(x[i], y[i]);
 	}
@@ -309,8 +298,10 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Swap(RealT* const __restrict x, RealT* const __restrict y, const std::size_t count, const std::size_t incX, const std::size_t incY) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incX > 1 || incY > 1);
 		for (std::size_t i = 0; i < count; ++i)
 			std::swap(x[i * incX], y[i * incY]);
 	}
@@ -318,8 +309,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Copy(RealT* const __restrict dst, const RealT* const __restrict src, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		// LCOV_EXCL_START
 		if (std::is_constant_evaluated())
 		{
@@ -379,11 +369,10 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Copy(RealT* const __restrict dst, const RealT* const __restrict src, const std::size_t count, const std::size_t incDst, const std::size_t incSrc) noexcept
 	{
-		if (incDst == 1 && incSrc == 1)
-		{
-			Copy(dst, src, count);
-			return;
-		}
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incDst > 0);
+		LA_ASSUME(incSrc > 0);
+		LA_ASSUME(incDst > 1 || incSrc > 1);
 		for (std::size_t i = 0; i < count; ++i)
 			dst[i * incDst] = src[i * incSrc];
 	}
@@ -395,8 +384,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAdd(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const RealT beta, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -468,13 +456,10 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAdd(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const RealT beta, const std::size_t count,
 									 const std::size_t incX, const std::size_t incY) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1 && incY == 1)
-		{
-			ScaledMultiplyAdd(x, y, alpha, beta, count);
-			return;
-		}
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incX > 1 || incY > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -526,6 +511,9 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAddEqual(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const std::size_t count, const std::size_t incX,
 										  const std::size_t incY) noexcept
 	{
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incX > 1 || incY > 1);
 		ScaledMultiplyAdd(x, y, alpha, RealT { 1 }, count, incX, incY);
 	}
 
@@ -536,8 +524,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Scale(RealT* const __restrict x, const RealT alpha, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -591,13 +578,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Scale(RealT* const __restrict x, const RealT alpha, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
-		if (incX == 1)
-		{
-			Scale(x, alpha, count);
-			return;
-		}
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -642,8 +624,7 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void ApplyGivensRotation(RealT* const __restrict x, RealT* const __restrict y, const RealT cosTheta, const RealT sinTheta, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -688,8 +669,10 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ApplyGivensRotation(RealT* const __restrict x, RealT* const __restrict y, const RealT cosTheta, const RealT sinTheta, const std::size_t count,
 									   const std::size_t incX, const std::size_t incY) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incX > 1 || incY > 1);
 		if (!std::is_constant_evaluated())
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();

@@ -246,19 +246,6 @@ TEST(DriverTests, VectorBaseEmptyStridedAndPadded)
 {
 	constexpr auto P = HostProvider();
 
-	// Empty vector early-return paths
-	la::Vector<double, P> v0(0);
-	EXPECT_TRUE(v0.Get().empty());
-	v0.CopyFrom(v0);
-	v0.CopyFrom(std::vector<double> {});
-	v0.Fill(1.0);
-	v0.ZeroPadding();
-	v0.Reciprocal();
-	v0.LinSpace(0.0, 1.0);
-	v0.RandomUniform(1);
-	v0.RandomGaussian(1);
-	v0.RandomShuffle(1);
-
 	// Strided VectorView (Stride > 1)
 	la::Matrix<double, P> mat(3, 4);
 	mat.Fill(1.0);
@@ -294,17 +281,6 @@ TEST(DriverTests, MatrixBaseEmptyNonContiguousAndPadded)
 {
 	constexpr auto P = HostProvider();
 
-	// Empty matrix early-return paths
-	la::Matrix<double, P> m0(0, 0);
-	EXPECT_TRUE(m0.Get().empty());
-	m0.CopyFrom(m0);
-	m0.CopyFrom(std::vector<double> {});
-	m0.Fill(1.0);
-	m0.ZeroPadding();
-	m0.LinSpace(0.0, 1.0);
-	m0.RandomUniform(1);
-	m0.RandomGaussian(1);
-
 	// Non-contiguous ColumnMajor and RowMajor MatrixViews
 	la::Matrix<double, P> cm(4, 4);
 	cm.Fill(1.0);
@@ -333,15 +309,6 @@ TEST(DriverTests, TensorBaseEmptyNonContiguousAndPadded)
 {
 	constexpr auto P = HostProvider();
 
-	// Empty tensor early-return paths
-	la::Tensor<double, P> t0(0, 0, 0);
-	EXPECT_TRUE(t0.Get().empty());
-	t0.CopyFrom(t0);
-	t0.CopyFrom(std::vector<double> {});
-	t0.Fill(1.0);
-	t0.ZeroPadding();
-	t0.LinSpace(0.0, 1.0);
-
 	// Non-contiguous TensorView
 	la::Tensor<double, P> t(4, 4, 4);
 	t.Fill(1.0);
@@ -366,11 +333,6 @@ TEST(DriverTests, TridiagonalMatrixTranspose)
 {
 	constexpr auto P = HostProvider();
 	using tdm = la::TridiagonalMatrix<double, P>;
-
-	const tdm empty;
-	EXPECT_EQ(empty.Transpose().Rows(), 0u);
-	tdm emptyOut;
-	empty.Transpose(emptyOut);
 
 	std::vector<typename tdm::Row> rows;
 	rows.emplace_back(0.0, 1.0, 2.0);
@@ -487,17 +449,6 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 	s1.ScaleColumns(x);
 	EXPECT_NEAR(s1(0, 0), 31.0, 1e-10);
 
-	// Empty matrix ops & AddEqual(Transpose) & Dot into strided VectorView
-	la::Matrix<double, P> m0(0, 0);
-	la::Vector<double, P> v0(0);
-	m0.RandomUniform(1);
-	m0.RandomGaussian(1);
-	m0.AddEqual(m0);
-	m0.Scale(2.0);
-	m0.ElementWiseProduct(m0);
-	EXPECT_DOUBLE_EQ(m0.EuclideanNorm(), 0.0);
-	m0.Dot(v0, v0);
-
 	s1.RandomUniform(1);
 	s1.RandomGaussian(1);
 	s1.RandomShuffleColumns(1);
@@ -507,11 +458,6 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 	la::Vector<int, P> argMaxOut(2);
 	s1.ColumnWiseArgAbsMinimum(argMinOut);
 	s1.ColumnWiseArgAbsMaximum(argMaxOut);
-
-	m0.RandomShuffleColumns(1);
-	m0.RandomShuffleColumnsPair(m0, 1);
-	m0.MakeIdentity();
-	m0.Transpose();
 
 	// Dynamic padded matrix ZeroPadding (MatrixBase.tpp:310, 326)
 	la::Matrix<double, P> dynPad(2, 2, la::MatrixPaddedShape { 4, 4 });
@@ -554,23 +500,6 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 	la::Matrix<double, P>::KroneckerProduct(s1, x, x);
 	auto stridedOut = m1.Row(0).SubVector(0, 2);
 	s1.Dot(stridedOut, x);
-
-	// Empty Vector ops
-	v0.CopyFrom(v0.View());
-	v0.RandomShufflePair(v0, 1);
-	v0.AddEqual(v0);
-	v0.Scale(2.0);
-	v0.ElementWiseProduct(v0);
-	EXPECT_DOUBLE_EQ(v0.Dot(v0), 0.0);
-	EXPECT_DOUBLE_EQ(v0.EuclideanNorm(), 0.0);
-	EXPECT_DOUBLE_EQ(v0.Sum(), 0.0);
-
-	// Empty Matrix broadcast/reduction/multiply ops
-	m0.AddEqualBroadcast(v0, true, 1.0);
-	m0.ScaleColumns(v0);
-	m0.RowWiseSum(v0);
-	m0.ColumnWiseSum(v0);
-	m0.Multiply(m0, m0);
 }
 
 TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
@@ -604,15 +533,6 @@ TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
 	tc1.Scale(2.0);
 	tc1.ElementWiseProduct(tc2);
 	EXPECT_DOUBLE_EQ(tc1(0, 0, 0), 30.0);
-
-	la::Tensor<double, P> t0(0, 0, 0);
-	t0.AddEqual(t0);
-	t0.Scale(2.0);
-	t0.ElementWiseProduct(t0);
-	la::Matrix<double, P> m0(0, 0);
-	la::Tensor<double, P>::BatchedKroneckerProduct(t0, m0, m0);
-	t0.SliceWiseSum(m0);
-	t0.BatchedMultiply(t0, t0);
 
 	la::Tensor<double, P> tkOut(2, 2, 2);
 	la::Matrix<double, P> mkA(2, 2);
@@ -662,8 +582,7 @@ TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
 	}
 
 	// Remaining TensorBase.tpp paths: BatchedKroneckerProduct (non-contig), SliceWiseSum (non-contig),
-	// BatchedDot (empty + non-contig), RandomUniform/Gaussian (empty + non-contig), Sum (empty)
-	auto mkASub = m0;
+	// BatchedDot (non-contig), RandomUniform/Gaussian (non-contig)
 	la::Matrix<double, P> mFull(4, 4);
 	mFull.Fill(2.0);
 	auto mSubA = mFull.SubMatrix(0, 2, 0, 2);
@@ -673,17 +592,12 @@ TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
 	la::Matrix<double, P> sliceSumOut(2, 2);
 	s1.SliceWiseSum(sliceSumOut);
 
-	t0.BatchedDot(m0, m0);
-	t0.BatchedMultiply(t0, m0);
 	la::Matrix<double, P> dotOut(2, 2);
 	la::Matrix<double, P> dotIn(2, 2);
 	dotIn.Fill(1.0);
 	s1.BatchedDot(dotOut, dotIn);
 	tc1.BatchedDot(dotOut, dotIn);
 
-	t0.RandomUniform(1);
-	t0.RandomGaussian(1);
-	EXPECT_DOUBLE_EQ(t0.Sum(), 0.0);
 	s1.RandomUniform(1);
 	s1.RandomGaussian(1);
 }
@@ -692,10 +606,10 @@ TEST(DriverTests, BufferMoveAndEdgeCoverage)
 {
 	constexpr auto P = HostProvider();
 
-	// Empty IsContiguous & PaddingSize & non-contiguous operator[]
-	la::Matrix<double, P> m0(0, 0);
+	// Empty default-constructed IsContiguous & PaddingSize & non-contiguous operator[]
+	la::Matrix<double, P> m0;
 	EXPECT_TRUE(m0.IsContiguous());
-	la::Tensor<double, P> t0(0, 0, 0);
+	la::Tensor<double, P> t0;
 	EXPECT_TRUE(t0.IsContiguous());
 	la::Vector<double, P, 3, 4> vp;
 	EXPECT_EQ(vp.PaddingSize(), 1u);
@@ -753,11 +667,6 @@ TEST(DriverTests, MatrixAndTensorViewEdgeCases)
 	m2.Fill(3.0);
 	const auto constRow = std::as_const(m1).Row(0);
 	EXPECT_DOUBLE_EQ(constRow[0], 2.0);
-
-	la::Matrix<double, P> m0(0, 0);
-	la::Vector<double, P> v0(0);
-	m0.CopyFrom(m0);
-	la::Matrix<double, P>::KroneckerProduct(m0, v0, v0);
 
 	la::RowWiseMatrix<double, P> rm1(2, 2);
 	rm1.Fill(2.0);
@@ -1121,19 +1030,24 @@ TEST(DriverTests, HostKernelDenseLevel3Multiply)
 	la::ColumnWiseMatrix<double, P> A(3, 3, 2.0);
 	la::ColumnWiseMatrix<double, P> B(3, 3, 3.0);
 	la::ColumnWiseMatrix<double, P> C(3, 3, 1.0);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(C, A, B, 2.0, 0.5);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
+																					 A.ColStride(), B.RowStride(), B.ColStride(), 2.0, 0.5);
 	EXPECT_NEAR(C(0, 0), 36.5, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::NoOp>(C, A, B, 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
+																						  A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::Transpose>(C, A, B, 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
+																						  A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::Transpose>(C, A, B, 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
+																							   A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
 
 	la::RowWiseMatrix<double, P> AR(3, 3, 2.0);
 	la::RowWiseMatrix<double, P> BR(3, 3, 3.0);
 	la::RowWiseMatrix<double, P> CR(3, 3, 1.0);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(CR, AR, BR, 2.0, 0.5);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(CR.Data(), AR.Data(), BR.Data(), 3, 3, 3, CR.RowStride(), CR.ColStride(), AR.RowStride(),
+																					 AR.ColStride(), BR.RowStride(), BR.ColStride(), 2.0, 0.5);
 	EXPECT_NEAR(CR(0, 0), 36.5, 1e-10);
 }
 

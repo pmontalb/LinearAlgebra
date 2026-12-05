@@ -14,24 +14,25 @@ namespace la
 																									   const std::size_t paddedCols) noexcept
 	{
 		static_assert(OnHost<ProviderT>() || LayoutT == MatrixLayout::ColumnMajor, "Device/CUDA DenseMatrix only supports MatrixLayout::ColumnMajor (cuBLAS/cuSOLVER requirement)");
-		assert(paddedRows >= nRows && paddedCols >= nCols);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(paddedRows >= nRows);
+		LA_ASSUME(paddedCols >= nCols);
 		_nRows.Set(nRows);
 		_nCols.Set(nCols);
 		_paddedRows.Set(paddedRows);
 		_paddedCols.Set(paddedCols);
 
-		const std::size_t totalPaddedElems = paddedRows * paddedCols;
+		const auto totalPaddedElems = paddedRows * paddedCols;
 		if constexpr (UseStaticStorage)
 		{
-			assert(totalPaddedElems <= StaticCapacity);
-			if (totalPaddedElems > 0)
-				this->ZeroPadding();
+			LA_ASSUME(totalPaddedElems <= StaticCapacity);
+			this->ZeroPadding();
 		}
 		else
 		{
 			_storage.Allocate(totalPaddedElems);
-			if (totalPaddedElems > 0)
-				this->ZeroPadding();
+			this->ZeroPadding();
 		}
 	}
 
@@ -59,9 +60,9 @@ namespace la
 	DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>::DenseMatrix(const std::size_t nRows, const std::size_t nCols) noexcept
 	{
 		if constexpr (RowsT != Dynamic)
-			assert(nRows == RowsT);
+			LA_ASSUME(nRows == RowsT);
 		if constexpr (ColsT != Dynamic)
-			assert(nCols == ColsT);
+			LA_ASSUME(nCols == ColsT);
 		const std::size_t padRows = (PaddedRowsT != Dynamic) ? PaddedRowsT : (nRows == 0 ? std::size_t { 0 } : Padded<LayoutT == MatrixLayout::ColumnMajor, T, ProviderT>(nRows));
 		const std::size_t padCols = (PaddedColsT != Dynamic) ? PaddedColsT : (nCols == 0 ? std::size_t { 0 } : Padded<LayoutT == MatrixLayout::RowMajor, T, ProviderT>(nCols));
 		AllocatePadded(nRows, nCols, padRows, padCols);
@@ -79,10 +80,11 @@ namespace la
 		requires (RowsT != Dynamic && ColsT != Dynamic)
 	{
 		if constexpr (PaddedRowsT != Dynamic)
-			assert(paddedShape.rows == PaddedRowsT);
+			LA_ASSUME(paddedShape.rows == PaddedRowsT);
 		if constexpr (PaddedColsT != Dynamic)
-			assert(paddedShape.cols == PaddedColsT);
-		assert(paddedShape.rows >= RowsT && paddedShape.cols >= ColsT);
+			LA_ASSUME(paddedShape.cols == PaddedColsT);
+		LA_ASSUME(paddedShape.rows >= RowsT);
+		LA_ASSUME(paddedShape.cols >= ColsT);
 		AllocatePadded(RowsT, ColsT, paddedShape.rows, paddedShape.cols);
 	}
 
@@ -90,14 +92,15 @@ namespace la
 	DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>::DenseMatrix(const std::size_t nRows, const std::size_t nCols, const MatrixPaddedShape paddedShape) noexcept
 	{
 		if constexpr (RowsT != Dynamic)
-			assert(nRows == RowsT);
+			LA_ASSUME(nRows == RowsT);
 		if constexpr (ColsT != Dynamic)
-			assert(nCols == ColsT);
+			LA_ASSUME(nCols == ColsT);
 		if constexpr (PaddedRowsT != Dynamic)
-			assert(paddedShape.rows == PaddedRowsT);
+			LA_ASSUME(paddedShape.rows == PaddedRowsT);
 		if constexpr (PaddedColsT != Dynamic)
-			assert(paddedShape.cols == PaddedColsT);
-		assert(paddedShape.rows >= nRows && paddedShape.cols >= nCols);
+			LA_ASSUME(paddedShape.cols == PaddedColsT);
+		LA_ASSUME(paddedShape.rows >= nRows);
+		LA_ASSUME(paddedShape.cols >= nCols);
 		AllocatePadded(nRows, nCols, paddedShape.rows, paddedShape.cols);
 	}
 
@@ -152,7 +155,8 @@ namespace la
 	DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>::DenseMatrix(const OtherMatT& rhs, const std::size_t colStart, const std::size_t colEnd) noexcept
 		: DenseMatrix(rhs.SubMatrix(0, rhs.Rows(), colStart, colEnd - colStart))
 	{
-		assert(colStart <= colEnd && colEnd <= rhs.Cols());
+		LA_ASSUME(colStart <= colEnd);
+		LA_ASSUME(colEnd <= rhs.Cols());
 	}
 
 	template<typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t PaddedRowsT, std::size_t PaddedColsT>
@@ -175,7 +179,7 @@ namespace la
 																							   const std::size_t nCols) noexcept
 		: DenseMatrix(nRows, nCols)
 	{
-		assert(startOffset + nRows * nCols <= rhs.Size());
+		LA_ASSUME(startOffset + nRows * nCols <= rhs.Size());
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 0; j < nCols; ++j)
@@ -204,7 +208,7 @@ namespace la
 				AllocatePadded(rhs.Rows(), rhs.Cols(), padRows, padCols);
 			}
 			else
-				assert(false && "Cannot resize static DenseMatrix");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;
@@ -251,7 +255,7 @@ namespace la
 				AllocatePadded(rhs.Rows(), rhs.Cols(), padRows, padCols);
 			}
 			else
-				assert(false && "Cannot resize static DenseMatrix");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;

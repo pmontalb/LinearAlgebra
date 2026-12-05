@@ -47,7 +47,7 @@ namespace la::routines::cuda
 											 const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, std::uintptr_t&, std::size_t&, const bool,
 											 const MatrixOperation, const RealT, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 	template<typename RealT>
@@ -56,9 +56,69 @@ namespace la::routines::cuda
 													std::size_t&, const bool, const std::size_t, const std::size_t, const std::size_t, const MatrixOperation, const RealT,
 													const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda
+
+#endif
+
+#ifndef __CUDACC__
+
+#include "Enums/Provider.h"
+#include "Routines/Device/Backend/Sparse/CuSparseCsrHandle.h"
+#include "Routines/Device/MemoryManager.h"
+#include "Utilities/Concepts.h"
+
+#include <cstdlib>
+#include <type_traits>
+
+namespace la::device::cblas
+{
+	template<MatrixOperation OpA = MatrixOperation::NoOp>
+	LA_ALWAYS_INLINE void CsrSpMm(IsMatrix auto&& C, const SparseMatrixExpression auto& A, const IsMatrix auto& B,
+								  const typename std::remove_cvref_t<decltype(C)>::ScalarType alpha = 1,
+								  const typename std::remove_cvref_t<decltype(C)>::ScalarType beta = 0) noexcept
+	{
+		using CType = std::remove_cvref_t<decltype(C)>;
+		using AType = std::remove_cvref_t<decltype(A)>;
+		using BType = std::remove_cvref_t<decltype(B)>;
+		using RealT = typename CType::ScalarType;
+		static_assert(CType::ProviderValue == AType::ProviderValue);
+		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(!IsHostObject<CType> && !IsHostObject<AType> && !IsHostObject<BType>);
+		LA_ASSUME(C.IsInnerContiguous());
+		LA_ASSUME(B.IsInnerContiguous());
+		if constexpr (CType::ProviderValue == Provider::cuBlas)
+		{
+			auto handle = A.ThirdPartyHandle();
+			const auto tempHandle = (handle == 0x0);
+			if (tempHandle)
+			{
+				if (!la::routines::cuda::AllocateCsrHandle(handle, const_cast<RealT*>(A.Values().Data()), const_cast<int*>(A.InnerIndices().Data()),
+														   const_cast<int*>(A.OuterPointers().Data()), A.Rows(), A.Cols(), A.NonZeroes()))
+					std::abort();	 // LCOV_EXCL_LINE
+			}
+			auto workPtr = std::uintptr_t { 0x0 };
+			auto workSize = std::size_t { 0 };
+			if (!la::routines::cuda::SparseMultiply(C.Data(), C.Rows(), C.Cols(), C.LeadingDimension(), handle, B.Data(), B.Rows(), B.Cols(), B.LeadingDimension(), workPtr,
+													workSize, false, OpA, alpha, beta))
+				std::abort();	 // LCOV_EXCL_LINE
+			if (workPtr != 0x0)
+			{
+				// NOLINTNEXTLINE
+				auto* ptr = reinterpret_cast<RealT*>(workPtr);
+				la::routines::device::Free<CType::ProviderValue>(ptr);
+			}
+			if (tempHandle)
+			{
+				if (!la::routines::cuda::FreeCsrHandle<RealT>(handle))
+					std::abort();	 // LCOV_EXCL_LINE
+			}
+		}
+		else
+			StaticAssertFail<CType::ProviderValue>();
+	}
+}	 // namespace la::device::cblas
 
 #endif

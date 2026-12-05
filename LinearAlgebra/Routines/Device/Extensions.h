@@ -14,7 +14,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT Sum(const RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		RealT sum {};
 		if constexpr (ProviderT == Provider::cuBlas)
@@ -31,7 +32,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT Min(const RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		RealT min {};
 		if constexpr (ProviderT == Provider::cuBlas)
@@ -48,7 +50,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT Max(const RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		RealT max {};
 		if constexpr (ProviderT == Provider::cuBlas)
@@ -65,7 +68,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT AbsMin(const RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		RealT absMin {};
 		if constexpr (ProviderT == Provider::cuBlas)
@@ -82,7 +86,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT AbsMax(const RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		RealT absMax {};
 		if constexpr (ProviderT == Provider::cuBlas)

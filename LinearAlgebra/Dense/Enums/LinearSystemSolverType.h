@@ -2,7 +2,7 @@
 #pragma once
 
 #include <iostream>
-#include <cassert>
+#include "Utilities/Assert.h"
 
 namespace la
 {
@@ -30,7 +30,7 @@ namespace la
 		// LCOV_EXCL_START
 		default:
 			os << "?";
-			assert(false);
+			LA_FAIL();
 			break;
 		// LCOV_EXCL_STOP
 	}

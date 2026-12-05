@@ -28,8 +28,8 @@ namespace la
 	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(LowerDiag&& lowerDiagonal, MainDiag&& mainDiagonal, UpperDiag&& upperDiagonal) noexcept
 		: _lowerDiagonal(std::forward<LowerDiag>(lowerDiagonal)), _diagonal(std::forward<MainDiag>(mainDiagonal)), _upperDiagonal(std::forward<UpperDiag>(upperDiagonal))
 	{
-		assert(_lowerDiagonal.Size() == _diagonal.Size());
-		assert(_upperDiagonal.Size() == _diagonal.Size());
+		LA_ASSUME(_lowerDiagonal.Size() == _diagonal.Size());
+		LA_ASSUME(_upperDiagonal.Size() == _diagonal.Size());
 	}
 
 	template<typename T, Provider ProviderT>
@@ -84,8 +84,13 @@ namespace la
 		auto diag = _diagonal.Get();
 		auto upperDiag = _upperDiagonal.Get();
 
-		LA_ASSUME(diag.size() >= 3 && lowerDiag.size() >= 3 && upperDiag.size() >= 3);
-		LA_ASSUME(ret.data() != nullptr && diag.data() != nullptr && lowerDiag.data() != nullptr && upperDiag.data() != nullptr);
+		LA_ASSUME(diag.size() >= 3);
+		LA_ASSUME(lowerDiag.size() >= 3);
+		LA_ASSUME(upperDiag.size() >= 3);
+		LA_ASSUME(ret.data() != nullptr);
+		LA_ASSUME(diag.data() != nullptr);
+		LA_ASSUME(lowerDiag.data() != nullptr);
+		LA_ASSUME(upperDiag.data() != nullptr);
 
 		ret[0 + 0 * Rows()] = diag.front();
 		ret[0 + 1 * Rows()] = upperDiag.front();
@@ -188,7 +193,7 @@ namespace la
 	template<typename T, Provider ProviderT>
 	TridiagonalMatrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::Transpose() const noexcept
 	{
-		const std::size_t n = Rows();
+		const auto n = Rows();
 		TridiagonalMatrix ret { Vector<T, ProviderT>(n), Vector<T, ProviderT>(n), Vector<T, ProviderT>(n) };
 		Transpose(ret);
 		return ret;
@@ -197,9 +202,9 @@ namespace la
 	template<typename T, Provider ProviderT>
 	void TridiagonalMatrix<T, ProviderT>::Transpose(TridiagonalMatrix& ret) const noexcept
 	{
-		const std::size_t n = Rows();
-		assert(ret.Rows() == n);
-		assert(&ret != this);
+		const auto n = Rows();
+		LA_ASSUME(ret.Rows() == n);
+		LA_ASSUME(&ret != this);
 		if (n == 0)
 			return;
 
@@ -230,7 +235,8 @@ namespace la
 		const auto lower = npypp::LoadCompressedFull<T>(file.string(), "lower").data;
 		const auto diag = npypp::LoadCompressedFull<T>(file.string(), "diagonal").data;
 		const auto upper = npypp::LoadCompressedFull<T>(file.string(), "upper").data;
-		assert(lower.size() == diag.size() && upper.size() == diag.size());
+		LA_ASSUME(lower.size() == diag.size());
+		LA_ASSUME(upper.size() == diag.size());
 
 		_lowerDiagonal = Vector<T, ProviderT>(lower);
 		_diagonal = Vector<T, ProviderT>(diag);

@@ -3,7 +3,7 @@
 #include "../../Utilities/Concepts.h"
 #include "Enums/Provider.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/TridiagonalSolver.h"
-#include "Dense/Matrix/ColumnWiseMatrix.h"
+#include "Dense/Matrix/Matrix.h"
 #include <Simd.h>
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Dense/Vector/Vector.h"
@@ -40,7 +40,7 @@ namespace la
 
 		void Factor() noexcept
 		{
-			assert(_matrix != nullptr);
+			LA_ASSUME(_matrix != nullptr);
 			if constexpr (OnHost<ProviderT>())
 			{
 				_scratch = *_matrix;
@@ -62,7 +62,7 @@ namespace la
 			static_assert(IsColumnWiseMatrix<XT> || IsRowWiseMatrix<XT> || IsVector<XT>);
 			if constexpr (!OnHost<ProviderT>())
 			{
-				assert(_matrix != nullptr);
+				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
 					Vector<RealT, ProviderT> rhs(X);
@@ -117,7 +117,7 @@ namespace la
 
 		[[nodiscard]] bool Solve(auto&& X, const auto& B) const noexcept
 		{
-			assert(X.Data() != B.Data());
+			LA_ASSUME(X.Data() != B.Data());
 
 			using XT = std::decay_t<decltype(X)>;
 			using BT = std::decay_t<decltype(B)>;
@@ -126,7 +126,7 @@ namespace la
 			static_assert(IsRowWiseMatrix<XT> == IsRowWiseMatrix<BT>);
 			if constexpr (!OnHost<ProviderT>())
 			{
-				assert(_matrix != nullptr);
+				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
 					la::routines::ThomasAlgorithm<ProviderT>(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
@@ -149,7 +149,8 @@ namespace la
 
 				if constexpr (IsRowWiseMatrix<XT>)
 				{
-					assert(X.Rows() == B.Rows() && X.Cols() == B.Cols());
+					LA_ASSUME(X.Rows() == B.Rows());
+					LA_ASSUME(X.Cols() == B.Cols());
 					if constexpr (simd::LaneCount<RealT>() == 1)
 					{
 						for (std::size_t j = 0; j < X.Cols(); ++j)
@@ -165,7 +166,7 @@ namespace la
 				{
 					if constexpr (!IsVector<XT> && IsColumnWiseMatrix<XT>)
 					{
-						assert(X.Cols() == B.Cols());
+						LA_ASSUME(X.Cols() == B.Cols());
 						for (std::size_t j = 0; j < X.Cols(); ++j)
 							host::kernel::SolveScalar(X.Column(j).Data(), B.Column(j).Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size());
 					}
@@ -175,7 +176,8 @@ namespace la
 				}
 				else
 				{
-					assert(X.Rows() == B.Rows() && X.Cols() == B.Cols());
+					LA_ASSUME(X.Rows() == B.Rows());
+					LA_ASSUME(X.Cols() == B.Cols());
 					thread_local Vector<RealT, ProviderT> transposeScratch;
 					const std::size_t needed = X.Rows() * simd::LaneCount<RealT>() * host::kernel::detail::optimalTiles;
 					if (transposeScratch.Size() < needed)
@@ -189,13 +191,13 @@ namespace la
 
 		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const auto& B, const TridiagonalMatrix<RealT, ProviderT>& A) const noexcept
 		{
-			assert(A.Rows() >= 3);
-			assert(X.Data() != B.Data());
+			LA_ASSUME(A.Rows() >= 3);
+			LA_ASSUME(X.Data() != B.Data());
 
 			const auto& lower = _scratch.GetLowerDiagonal();
 			const auto& invDiag = _scratch.GetDiagonal();
 			const auto& upperOverDiag = _scratch.GetUpperDiagonal();
-			assert(A.Rows() == invDiag.Size());
+			LA_ASSUME(A.Rows() == invDiag.Size());
 
 			using XT = std::decay_t<decltype(X)>;
 			using BT = std::decay_t<decltype(B)>;
@@ -203,7 +205,9 @@ namespace la
 			static_assert(IsRowWiseMatrix<XT> == IsRowWiseMatrix<BT>);
 			if constexpr (IsRowWiseMatrix<XT>)
 			{
-				assert(X.Rows() == A.Rows() && X.Rows() == B.Rows() && X.Cols() == B.Cols());
+				LA_ASSUME(X.Rows() == A.Rows());
+				LA_ASSUME(X.Rows() == B.Rows());
+				LA_ASSUME(X.Cols() == B.Cols());
 				if constexpr (simd::LaneCount<RealT>() == 1)
 				{
 					for (std::size_t j = 0; j < X.Cols(); ++j)
@@ -219,7 +223,8 @@ namespace la
 			}
 			else
 			{
-				assert(X.Size() == A.Rows() && B.Size() == A.Rows());
+				LA_ASSUME(X.Size() == A.Rows());
+				LA_ASSUME(B.Size() == A.Rows());
 				host::kernel::FusedMultiplySolveScalar(X.Data(), B.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
 													   lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size());
 			}
@@ -229,18 +234,18 @@ namespace la
 
 		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const TridiagonalMatrix<RealT, ProviderT>& A) const noexcept
 		{
-			assert(A.Rows() >= 3);
+			LA_ASSUME(A.Rows() >= 3);
 
 			const auto& lower = _scratch.GetLowerDiagonal();
 			const auto& invDiag = _scratch.GetDiagonal();
 			const auto& upperOverDiag = _scratch.GetUpperDiagonal();
-			assert(A.Rows() == invDiag.Size());
+			LA_ASSUME(A.Rows() == invDiag.Size());
 
 			using XT = std::decay_t<decltype(X)>;
 			static_assert(IsRowWiseMatrix<XT> || IsVector<XT>);
 			if constexpr (IsRowWiseMatrix<XT>)
 			{
-				assert(X.Rows() == A.Rows());
+				LA_ASSUME(X.Rows() == A.Rows());
 				if constexpr (simd::LaneCount<RealT>() == 1)
 				{
 					for (std::size_t j = 0; j < X.Cols(); ++j)
@@ -255,7 +260,7 @@ namespace la
 			}
 			else
 			{
-				assert(X.Size() == A.Rows());
+				LA_ASSUME(X.Size() == A.Rows());
 				host::kernel::FusedMultiplySolveScalar(X.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
 													   lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size());
 			}

@@ -34,9 +34,9 @@ namespace la
 		{
 			constexpr ExtentStorage() noexcept = default;
 #ifndef NDEBUG
-			constexpr explicit ExtentStorage(const std::size_t value) noexcept { assert(value == StaticValueT); }
+			constexpr explicit ExtentStorage(const std::size_t value) noexcept { LA_ASSUME(value == StaticValueT); }
 			[[nodiscard]] constexpr std::size_t Get() const noexcept { return StaticValueT; }
-			constexpr void Set(const std::size_t value) const noexcept { assert(value == StaticValueT); }
+			constexpr void Set(const std::size_t value) const noexcept { LA_ASSUME(value == StaticValueT); }
 #else
 			constexpr explicit ExtentStorage(const std::size_t) noexcept {}
 			[[nodiscard]] constexpr std::size_t Get() const noexcept { return StaticValueT; }

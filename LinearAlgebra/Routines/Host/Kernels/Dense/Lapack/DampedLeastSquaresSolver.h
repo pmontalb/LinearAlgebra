@@ -87,7 +87,7 @@ namespace la
 					if (norms[j] > RealT { 0 })
 					{
 						const RealT ratio = column(j)[k] / norms[j];
-						const RealT t = (std::max)(RealT { 0 }, RealT { 1 } - ratio * ratio);
+						const RealT t = std::max(RealT { 0 }, RealT { 1 } - ratio * ratio);
 						const RealT r = norms[j] / referenceNorms[j];
 						if (t * r * r <= downdateTolerance)
 						{
@@ -137,7 +137,7 @@ namespace la
 			{
 				const auto i = ip1 - 1;
 				const auto* const si = s + i * ldS;
-				assert(std::abs(si[i]) > RealT { 0 });
+				LA_ASSUME(std::abs(si[i]) > RealT { 0 });
 				const auto sum = (n - i - 1 > 0) ? Dot(si + i + 1, x + i + 1, n - i - 1) : RealT { 0 };
 				x[i] = (x[i] - sum) / si[i];
 			}
@@ -149,7 +149,7 @@ namespace la
 			for (std::size_t i = 0; i < n; ++i)
 			{
 				const auto* const si = s + i * ldS;
-				assert(std::abs(si[i]) > RealT { 0 });
+				LA_ASSUME(std::abs(si[i]) > RealT { 0 });
 				x[i] /= si[i];
 				if (n - i - 1 > 0)
 					ScaledMultiplyAddEqual(x + i + 1, si + i + 1, -x[i], n - i - 1);

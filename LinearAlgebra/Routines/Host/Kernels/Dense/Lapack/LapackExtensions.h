@@ -1,22 +1,18 @@
 #pragma once
 
 #include "Utilities/Assert.h"
-#include "Utilities/Concepts.h"
 #include "Utilities/Sentinel.h"
 
-#include <cassert>
 #include <cmath>
+#include <cstddef>
 #include <limits>
-#include <type_traits>
 
 namespace la::host::kernel
 {
-	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve1x1(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	template<typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve1x1(RealT* const __restrict x, const RealT* const __restrict A, const RealT* const __restrict b) noexcept
 	{
-		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
-		assert(x.Size() == 1 && b.Size() == 1);
-		const RealT det = A(0, 0);
+		const auto det = A[0];
 		if (std::abs(det) <= std::numeric_limits<RealT>::epsilon())
 		{
 			x[0] = la::Sentinel<RealT>();
@@ -26,50 +22,57 @@ namespace la::host::kernel
 		return true;
 	}
 
-	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve2x2(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	template<typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve2x2(RealT* const __restrict x, const RealT* const __restrict A, const RealT* const __restrict b,
+														   const std::size_t rowStrideA, const std::size_t colStrideA, const std::size_t strideX = 1,
+														   const std::size_t strideB = 1) noexcept
 	{
-		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
-		assert(x.Size() == 2 && b.Size() == 2);
-		const RealT det = A(0, 0) * A(1, 1) - A(0, 1) * A(1, 0);
+		const auto a = [&](const std::size_t r, const std::size_t c) noexcept { return A[r * rowStrideA + c * colStrideA]; };
+		const auto det = a(0, 0) * a(1, 1) - a(0, 1) * a(1, 0);
 		if (std::abs(det) <= std::numeric_limits<RealT>::epsilon())
 		{
 			x[0] = la::Sentinel<RealT>();
-			x[1] = la::Sentinel<RealT>();
+			x[strideX] = la::Sentinel<RealT>();
 			return false;
 		}
-		const RealT invDet = RealT { 1 } / det;
-		x[0] = (A(1, 1) * b[0] - A(0, 1) * b[1]) * invDet;
-		x[1] = (-A(1, 0) * b[0] + A(0, 0) * b[1]) * invDet;
+		const auto invDet = RealT { 1 } / det;
+		const auto b0 = b[0];
+		const auto b1 = b[strideB];
+		x[0] = (a(1, 1) * b0 - a(0, 1) * b1) * invDet;
+		x[strideX] = (-a(1, 0) * b0 + a(0, 0) * b1) * invDet;
 		return true;
 	}
 
-	template<IsVector OutVecT, IsMatrix MatrixT, IsVector RhsVecT>
-	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve3x3(OutVecT& x, const MatrixT& A, const RhsVecT& b) noexcept
+	template<typename RealT>
+	[[nodiscard]] LA_ALWAYS_INLINE constexpr bool Solve3x3(RealT* const __restrict x, const RealT* const __restrict A, const RealT* const __restrict b,
+														   const std::size_t rowStrideA, const std::size_t colStrideA, const std::size_t strideX = 1,
+														   const std::size_t strideB = 1) noexcept
 	{
-		using RealT = typename std::remove_cvref_t<MatrixT>::ScalarType;
-		assert(x.Size() == 3 && b.Size() == 3);
-		const RealT c00 = A(1, 1) * A(2, 2) - A(1, 2) * A(2, 1);
-		const RealT c01 = A(1, 2) * A(2, 0) - A(1, 0) * A(2, 2);
-		const RealT c02 = A(1, 0) * A(2, 1) - A(1, 1) * A(2, 0);
-		const RealT det = A(0, 0) * c00 + A(0, 1) * c01 + A(0, 2) * c02;
+		const auto a = [&](const std::size_t r, const std::size_t c) noexcept { return A[r * rowStrideA + c * colStrideA]; };
+		const auto c00 = a(1, 1) * a(2, 2) - a(1, 2) * a(2, 1);
+		const auto c01 = a(1, 2) * a(2, 0) - a(1, 0) * a(2, 2);
+		const auto c02 = a(1, 0) * a(2, 1) - a(1, 1) * a(2, 0);
+		const auto det = a(0, 0) * c00 + a(0, 1) * c01 + a(0, 2) * c02;
 		if (std::abs(det) <= std::numeric_limits<RealT>::epsilon())
 		{
 			x[0] = la::Sentinel<RealT>();
-			x[1] = la::Sentinel<RealT>();
-			x[2] = la::Sentinel<RealT>();
+			x[strideX] = la::Sentinel<RealT>();
+			x[2 * strideX] = la::Sentinel<RealT>();
 			return false;
 		}
-		const RealT invDet = RealT { 1 } / det;
-		const RealT c10 = A(0, 2) * A(2, 1) - A(0, 1) * A(2, 2);
-		const RealT c11 = A(0, 0) * A(2, 2) - A(0, 2) * A(2, 0);
-		const RealT c12 = A(0, 1) * A(2, 0) - A(0, 0) * A(2, 1);
-		const RealT c20 = A(0, 1) * A(1, 2) - A(0, 2) * A(1, 1);
-		const RealT c21 = A(0, 2) * A(1, 0) - A(0, 0) * A(1, 2);
-		const RealT c22 = A(0, 0) * A(1, 1) - A(0, 1) * A(1, 0);
-		x[0] = (c00 * b[0] + c10 * b[1] + c20 * b[2]) * invDet;
-		x[1] = (c01 * b[0] + c11 * b[1] + c21 * b[2]) * invDet;
-		x[2] = (c02 * b[0] + c12 * b[1] + c22 * b[2]) * invDet;
+		const auto invDet = RealT { 1 } / det;
+		const auto c10 = a(0, 2) * a(2, 1) - a(0, 1) * a(2, 2);
+		const auto c11 = a(0, 0) * a(2, 2) - a(0, 2) * a(2, 0);
+		const auto c12 = a(0, 1) * a(2, 0) - a(0, 0) * a(2, 1);
+		const auto c20 = a(0, 1) * a(1, 2) - a(0, 2) * a(1, 1);
+		const auto c21 = a(0, 2) * a(1, 0) - a(0, 0) * a(1, 2);
+		const auto c22 = a(0, 0) * a(1, 1) - a(0, 1) * a(1, 0);
+		const auto b0 = b[0];
+		const auto b1 = b[strideB];
+		const auto b2 = b[2 * strideB];
+		x[0] = (c00 * b0 + c10 * b1 + c20 * b2) * invDet;
+		x[strideX] = (c01 * b0 + c11 * b1 + c21 * b2) * invDet;
+		x[2 * strideX] = (c02 * b0 + c12 * b1 + c22 * b2) * invDet;
 		return true;
 	}
 }	 // namespace la::host::kernel

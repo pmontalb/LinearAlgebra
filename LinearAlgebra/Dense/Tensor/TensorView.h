@@ -31,7 +31,9 @@ namespace la
 							 const std::size_t strideCol, const std::size_t strideSlice) noexcept
 			: _nRows(nRows), _nCols(nCols), _nSlices(nSlices), _strideRow(strideRow), _strideCol(strideCol), _strideSlice(strideSlice), _data(ptr)
 		{
-			assert(strideRow >= 1 && strideCol >= 1 && strideSlice >= 1);
+			LA_ASSUME(strideRow >= 1);
+			LA_ASSUME(strideCol >= 1);
+			LA_ASSUME(strideSlice >= 1);
 		}
 
 		constexpr TensorView(T* const ptr, const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices) noexcept

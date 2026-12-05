@@ -346,4 +346,60 @@ namespace la::host::kernel
 		const auto invDiag = detail::ExtractInverseDiagonal(values, colIdx, rowPtr, n);
 		return BiCgStab(x, values, colIdx, rowPtr, n, b, invDiag.data(), maxIterations, tolerance);
 	}
+
+	namespace cg
+	{
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(RealT* const __restrict invDiag, const RealT* const __restrict values, const int* const __restrict colIdx,
+												   const int* const __restrict rowPtr, const std::size_t n) noexcept
+		{
+			return JacobiFactor(invDiag, values, colIdx, rowPtr, n);
+		}
+
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> Solve(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+																		  const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
+																		  const RealT* const __restrict invDiag, const std::size_t maxIterations = 0,
+																		  const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
+		{
+			return ConjugateGradient(x, values, colIdx, rowPtr, n, b, invDiag, maxIterations, tolerance);
+		}
+
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> Solve(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+																		  const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
+																		  const std::size_t maxIterations = 0,
+																		  const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
+		{
+			return ConjugateGradient(x, values, colIdx, rowPtr, n, b, maxIterations, tolerance);
+		}
+	}	 // namespace cg
+
+	namespace bicgstab
+	{
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(RealT* const __restrict invDiag, const RealT* const __restrict values, const int* const __restrict colIdx,
+												   const int* const __restrict rowPtr, const std::size_t n) noexcept
+		{
+			return JacobiFactor(invDiag, values, colIdx, rowPtr, n);
+		}
+
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> Solve(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+																		  const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
+																		  const RealT* const __restrict invDiag, const std::size_t maxIterations = 0,
+																		  const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
+		{
+			return BiCgStab(x, values, colIdx, rowPtr, n, b, invDiag, maxIterations, tolerance);
+		}
+
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE IterativeSolverResult<RealT> Solve(RealT* const __restrict x, const RealT* const __restrict values, const int* const __restrict colIdx,
+																		  const int* const __restrict rowPtr, const std::size_t n, const RealT* const __restrict b,
+																		  const std::size_t maxIterations = 0,
+																		  const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon()))
+		{
+			return BiCgStab(x, values, colIdx, rowPtr, n, b, maxIterations, tolerance);
+		}
+	}	 // namespace bicgstab
 }	 // namespace la::host::kernel

@@ -65,8 +65,9 @@ namespace la::sparse
 		{
 			if (!_isValid) [[unlikely]]
 				return false;
-			assert(B.Rows() == _matrix.Rows());
-			assert(X.Rows() == _matrix.Cols() && X.Cols() == B.Cols());
+			LA_ASSUME(B.Rows() == _matrix.Rows());
+			LA_ASSUME(X.Rows() == _matrix.Cols());
+			LA_ASSUME(X.Cols() == B.Cols());
 			bool allConverged = true;
 			for (std::size_t col = 0; col < B.Cols(); ++col)
 			{
@@ -91,7 +92,7 @@ namespace la::sparse
 		{
 			if (!_isValid) [[unlikely]]
 				return false;
-			assert(X.Rows() == _matrix.Rows());
+			LA_ASSUME(X.Rows() == _matrix.Rows());
 			bool allConverged = true;
 			Vector<RealT, ProviderT> bTmp(X.Rows());
 			for (std::size_t col = 0; col < X.Cols(); ++col)

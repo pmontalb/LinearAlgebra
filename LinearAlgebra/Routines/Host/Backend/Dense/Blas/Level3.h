@@ -6,7 +6,6 @@
 #include "Utilities/Config.h"
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level3.h"
-#include "Routines/Device/Dense/Blas/Level3.h"
 
 #ifdef LA_USE_EIGEN
 	#include "Routines/Host/Kernels/EigenMap.h"
@@ -25,10 +24,10 @@ namespace la::host::cblas
 		static_assert(IsHostObject<decltype(C)> && IsHostObject<decltype(A)> && IsHostObject<decltype(B)>);
 		const std::size_t m = (OpA == MatrixOperation::NoOp) ? A.Rows() : A.Cols();
 		const std::size_t kA = (OpA == MatrixOperation::NoOp) ? A.Cols() : A.Rows();
-		const std::size_t n = (OpB == MatrixOperation::NoOp) ? B.Cols() : B.Rows();
-		assert(kA == ((OpB == MatrixOperation::NoOp) ? B.Rows() : B.Cols()));
-		assert(C.Rows() == m);
-		assert(C.Cols() == n);
+		const auto n = (OpB == MatrixOperation::NoOp) ? B.Cols() : B.Rows();
+		LA_ASSUME(kA == ((OpB == MatrixOperation::NoOp) ? B.Rows() : B.Cols()));
+		LA_ASSUME(C.Rows() == m);
+		LA_ASSUME(C.Cols() == n);
 
 		if (m == 0 || n == 0 || kA == 0)
 			return;
@@ -90,46 +89,7 @@ namespace la::host::cblas
 		else if constexpr (std::is_same_v<RealT, float>)
 			cblas_sgemm(order, cblasOpA, cblasOpB, static_cast<int>(m), static_cast<int>(n), static_cast<int>(kA), alpha, A.Data(), ldA, B.Data(), ldB, beta, C.Data(), ldC);
 #else
-		kernel::Multiply<OpA, OpB>(C, A, B, alpha, beta);
+		kernel::Multiply<OpA, OpB>(C.Data(), A.Data(), B.Data(), m, n, kA, C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(), B.ColStride(), alpha, beta);
 #endif
 	}
 }	 // namespace la::host::cblas
-
-namespace la::device::cblas
-{
-	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>
-	LA_ALWAYS_INLINE void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::remove_cvref_t<decltype(C)>::ScalarType alpha = 1,
-						 const typename std::remove_cvref_t<decltype(C)>::ScalarType beta = 0) noexcept
-	{
-		using CType = std::remove_cvref_t<decltype(C)>;
-		using AType = std::remove_cvref_t<decltype(A)>;
-		using BType = std::remove_cvref_t<decltype(B)>;
-		static_assert(CType::IsMutable);
-		static_assert(!IsHostObject<CType> && !IsHostObject<AType> && !IsHostObject<BType>);
-		static_assert(CType::ProviderValue == AType::ProviderValue && CType::ProviderValue == BType::ProviderValue);
-		if (C.Empty() || A.Empty() || B.Empty())
-			return;
-		assert(C.IsInnerContiguous() && A.IsInnerContiguous() && B.IsInnerContiguous());
-		const std::size_t m = (OpA == MatrixOperation::None) ? A.Rows() : A.Cols();
-		const std::size_t k = (OpA == MatrixOperation::None) ? A.Cols() : A.Rows();
-		const std::size_t n = (OpB == MatrixOperation::None) ? B.Cols() : B.Rows();
-		const auto flip = [](const MatrixOperation op) constexpr noexcept
-		{
-			return (op == MatrixOperation::None) ? MatrixOperation::Transpose : MatrixOperation::None;
-		};
-		if constexpr (CType::Layout == MatrixLayout::ColumnMajor)
-		{
-			const auto effOpA = (AType::Layout == MatrixLayout::ColumnMajor) ? OpA : flip(OpA);
-			const auto effOpB = (BType::Layout == MatrixLayout::ColumnMajor) ? OpB : flip(OpB);
-			la::routines::device::SubMultiply<CType::ProviderValue>(C.Data(), C.LeadingDimension(), A.Data(), A.LeadingDimension(), B.Data(), B.LeadingDimension(), m, k, n, effOpA,
-																	effOpB, alpha, beta);
-		}
-		else
-		{
-			const auto effOpA = (BType::Layout == MatrixLayout::RowMajor) ? OpB : flip(OpB);
-			const auto effOpB = (AType::Layout == MatrixLayout::RowMajor) ? OpA : flip(OpA);
-			la::routines::device::SubMultiply<CType::ProviderValue>(C.Data(), C.LeadingDimension(), B.Data(), B.LeadingDimension(), A.Data(), A.LeadingDimension(), n, k, m, effOpA,
-																	effOpB, alpha, beta);
-		}
-	}
-}	 // namespace la::device::cblas

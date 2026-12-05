@@ -109,8 +109,8 @@ namespace la
 
 		for (const auto& t : sorted)
 		{
-			assert(t.rowIndex < nRows);
-			assert(t.colIndex < nCols);
+			LA_ASSUME(t.rowIndex < nRows);
+			LA_ASSUME(t.colIndex < nCols);
 			const std::size_t outer = FormatT == SparseFormat::CSR ? t.rowIndex : t.colIndex;
 			const std::size_t inner = FormatT == SparseFormat::CSR ? t.colIndex : t.rowIndex;
 
@@ -128,7 +128,7 @@ namespace la
 
 		for (std::size_t i = 0; i < outerSize; ++i)
 			outerPointers[i + 1] += outerPointers[i];
-		assert(static_cast<std::size_t>(outerPointers.back()) == values.size());
+		LA_ASSUME(static_cast<std::size_t>(outerPointers.back()) == values.size());
 
 		_nnz = values.size();
 
@@ -151,9 +151,9 @@ namespace la
 	SparseMatrix<T, ProviderT, FormatT>::SparseMatrix(const std::vector<T>& values, const std::vector<int>& innerIndices, const std::vector<int>& outerPointers, const std::size_t nRows,
 													  const std::size_t nCols) noexcept
 	{
-		assert(values.size() == innerIndices.size());
+		LA_ASSUME(values.size() == innerIndices.size());
 		const std::size_t outerSize = FormatT == SparseFormat::CSR ? nRows : nCols;
-		assert(outerSize == 0 ? outerPointers.empty() || outerPointers.size() == 1 : outerPointers.size() == outerSize + 1);
+		LA_ASSUME(outerSize == 0 ? outerPointers.empty() || outerPointers.size() == 1 : outerPointers.size() == outerSize + 1);
 
 		_nRows = nRows;
 		_nCols = nCols;
@@ -271,7 +271,7 @@ namespace la
 	void SparseMatrix<T, ProviderT, FormatT>::FromBinaryFile(const std::filesystem::path& file) noexcept
 	{
 		const auto shape = npypp::LoadCompressedFull<std::size_t>(file.string(), "shape").data;
-		assert(shape.size() == 2);
+		LA_ASSUME(shape.size() == 2);
 		const auto indptr = npypp::LoadCompressedFull<int>(file.string(), "indptr").data;
 		const auto indices = npypp::LoadCompressedFull<int>(file.string(), "indices").data;
 		const auto values = npypp::LoadCompressedFull<T>(file.string(), "data").data;
@@ -281,7 +281,7 @@ namespace la
 	template<typename T, Provider ProviderT, SparseFormat FormatT>
 	SparseMatrix<T, ProviderT, FormatT>& SparseMatrix<T, ProviderT, FormatT>::MakeIdentity() noexcept
 	{
-		assert(this->Rows() == this->Cols());
+		LA_ASSUME(this->Rows() == this->Cols());
 
 		std::vector<SparseKeyValueTriple> triples(this->Rows());
 		for (std::size_t i = 0; i < triples.size(); ++i)

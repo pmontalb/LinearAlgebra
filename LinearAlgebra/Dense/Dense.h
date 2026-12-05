@@ -2,16 +2,8 @@
 #pragma once
 
 #include "Vector/Vector.h"
-
-#include "Matrix/ColumnWiseMatrix.h"
-#include "Matrix/RowWiseMatrix.h"
-
-#include "Tensor/ColumnDepthRowTensor.h"
-#include "Tensor/ColumnRowDepthTensor.h"
-#include "Tensor/DepthColumnRowTensor.h"
-#include "Tensor/DepthRowColumnTensor.h"
-#include "Tensor/RowColumnDepthTensor.h"
-#include "Tensor/RowDepthColumnTensor.h"
+#include "Matrix/Matrix.h"
+#include "Tensor/Tensor.h"
 
 #include "Blas/BlasExtensions.h"
 #include "Blas/Level1.h"

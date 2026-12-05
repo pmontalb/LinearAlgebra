@@ -18,7 +18,10 @@ namespace la::routines::host
 										 const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && nRowsA > 0 && nColsA > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
 		la::host::kernel::AddEqualMatrix(A, B, nRowsA, nColsA, ldA, ldB, opA, opB, alpha, beta);
 	}
 
@@ -28,7 +31,10 @@ namespace la::routines::host
 									   const std::size_t ldZ) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && alpha != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(alpha != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::ScaleColumns(z, alpha, nRows, nCols, ldZ);
 	}
 
@@ -38,7 +44,10 @@ namespace la::routines::host
 										  const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && y != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::HadamardProduct<VectorOperation::Set>(z, x, y, count);
 		if (la::IsNotEqual(alpha, RealT { 1 }))
 			la::host::kernel::Scale(z, alpha, count);
@@ -49,7 +58,9 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const std::size_t count, const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::HadamardProduct(z, x, alpha, count);
 	}
 
@@ -59,7 +70,11 @@ namespace la::routines::host
 										   const std::size_t nCols, const std::size_t ldA, const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::KroneckerProduct(A, x, y, alpha, nRows, nCols, ldA);
 	}
 
@@ -70,7 +85,12 @@ namespace la::routines::host
 															const RealT* const __restrict y, const std::size_t ldY, const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(T != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0 && nCubes > 0);
+		LA_ASSUME(T != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t n = 0; n < nCubes; ++n)
 			la::host::kernel::KroneckerProduct(T + n * strideT, x + n * ldX, y + n * ldY, alpha, nRows, nCols, ldT);
@@ -81,7 +101,10 @@ namespace la::routines::host
 											  const std::size_t ldA) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(argMin != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMin != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::ColumnWiseArgAbsMinimum(argMin, A, nRows, nCols, ldA);
 	}
 
@@ -90,7 +113,10 @@ namespace la::routines::host
 											  const std::size_t ldA) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(argMax != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMax != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::ColumnWiseArgAbsMaximum(argMax, A, nRows, nCols, ldA);
 	}
 
@@ -99,7 +125,11 @@ namespace la::routines::host
 									const std::size_t ldIn) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(out != nullptr && in != nullptr && out != in && nRows > 0 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(in != nullptr);
+		LA_ASSUME(out != in);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::Transpose(out, in, nRows, nCols, ldOut, ldIn);
 	}
 }	 // namespace la::routines::host

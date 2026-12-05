@@ -18,7 +18,10 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void Factor(RealT* const __restrict lower, RealT* const __restrict diag, RealT* const __restrict upper, const std::size_t nRows) noexcept
 	{
-		LA_ASSUME(lower != nullptr && diag != nullptr && upper != nullptr && nRows >= 1);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(nRows >= 1);
 		LA_ASSUME(la::IsNotEqual(diag[0], RealT { 0 }));
 		RealT invPrevDiag = RealT { 1 } / diag[0];
 		diag[0] = invPrevDiag;
@@ -30,11 +33,11 @@ namespace la::host::kernel
 		{
 			const RealT li = lower[i];
 			const RealT mult = li * invPrevDiag;
-			assert(la::IsValid(mult));
+			LA_ASSUME(la::IsValid(mult));
 
 			const RealT newDiag = diag[i] - li * prevUpperOverDiag;
 			LA_ASSUME(la::IsNotEqual(newDiag, RealT { 0 }));
-			assert(la::IsValid(newDiag));
+			LA_ASSUME(la::IsValid(newDiag));
 
 			invPrevDiag = RealT { 1 } / newDiag;
 			lower[i] = mult;

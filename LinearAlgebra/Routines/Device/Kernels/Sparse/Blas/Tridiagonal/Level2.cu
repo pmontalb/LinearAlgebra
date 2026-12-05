@@ -47,7 +47,12 @@ namespace la::routines::cuda
 	[[nodiscard]] bool TridiagonalDot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 									  const RealT* const __restrict x, const std::size_t n, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(y != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && x != nullptr && n >= 3);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(n >= 3);
 
 		static constexpr unsigned int blockSize = 256;
 		const auto nBlocks = static_cast<unsigned int>(std::min<std::size_t>((n + blockSize - 1) / blockSize, 4096));

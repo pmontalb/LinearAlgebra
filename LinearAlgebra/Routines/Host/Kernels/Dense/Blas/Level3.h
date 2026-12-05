@@ -1,44 +1,36 @@
 #pragma once
 
-#include "Utilities/Assert.h"
-#include "Utilities/Concepts.h"
 #include "Dense/Enums/MatrixOperation.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 
-#include <cassert>
 #include <cstddef>
-#include <type_traits>
 
 namespace la::host::kernel
 {
-	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp>
-	LA_ALWAYS_INLINE constexpr void Multiply(IsMatrix auto&& C, const IsMatrix auto& A, const IsMatrix auto& B, const typename std::decay_t<decltype(C)>::ScalarType alpha = 1,
-								   const typename std::decay_t<decltype(C)>::ScalarType beta = 0) noexcept
+	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp, typename RealT>
+	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict C, const RealT* const __restrict A, const RealT* const __restrict B, const std::size_t m,
+											 const std::size_t n, const std::size_t k, const std::size_t rowStrideC, const std::size_t colStrideC,
+											 const std::size_t rowStrideA, const std::size_t colStrideA, const std::size_t rowStrideB, const std::size_t colStrideB,
+											 const RealT alpha = 1, const RealT beta = 0) noexcept
 	{
-		static_assert(IsHostObject<decltype(C)> && IsHostObject<decltype(A)> && IsHostObject<decltype(B)>);
-		const std::size_t m = (OpA == MatrixOperation::NoOp) ? A.Rows() : A.Cols();
-		const std::size_t kA = (OpA == MatrixOperation::NoOp) ? A.Cols() : A.Rows();
-		const std::size_t n = (OpB == MatrixOperation::NoOp) ? B.Cols() : B.Rows();
-		assert(kA == ((OpB == MatrixOperation::NoOp) ? B.Rows() : B.Cols()));
-		assert(C.Rows() == m && C.Cols() == n);
-
 		if (m == 0 || n == 0)
 			return;
 
-		using RealT = typename std::decay_t<decltype(C)>::ScalarType;
-		const bool betaIsZero = la::IsEqual(beta, RealT { 0 });
-		for (std::size_t i = 0; i < m; ++i)
+		const auto betaIsZero = la::IsEqual(beta, RealT { 0 });
+		for (auto i = std::size_t { 0 }; i < m; ++i)
 		{
-			for (std::size_t j = 0; j < n; ++j)
+			for (auto j = std::size_t { 0 }; j < n; ++j)
 			{
-				RealT sum { 0 };
-				for (std::size_t p = 0; p < kA; ++p)
+				auto sum = RealT { 0 };
+				for (auto p = std::size_t { 0 }; p < k; ++p)
 				{
-					const auto aVal = (OpA == MatrixOperation::NoOp) ? A(i, p) : A(p, i);
-					const auto bVal = (OpB == MatrixOperation::NoOp) ? B(p, j) : B(j, p);
+					const auto aVal = (OpA == MatrixOperation::NoOp) ? A[i * rowStrideA + p * colStrideA] : A[p * rowStrideA + i * colStrideA];
+					const auto bVal = (OpB == MatrixOperation::NoOp) ? B[p * rowStrideB + j * colStrideB] : B[j * rowStrideB + p * colStrideB];
 					sum += aVal * bVal;
 				}
-				C(i, j) = betaIsZero ? alpha * sum : beta * C(i, j) + alpha * sum;
+				auto& cRef = C[i * rowStrideC + j * colStrideC];
+				cRef = betaIsZero ? alpha * sum : beta * cRef + alpha * sum;
 			}
 		}
 	}

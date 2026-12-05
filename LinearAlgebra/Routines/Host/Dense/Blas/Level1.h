@@ -15,23 +15,33 @@ namespace la::routines::host
 								   const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && count > 0);
-		la::host::kernel::ScaledMultiplyAddEqual(z, x, alpha, count, strideZ, strideX);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
+		if (strideZ == 1 && strideX == 1)
+			la::host::kernel::ScaledMultiplyAddEqual(z, x, alpha, count);
+		else
+			la::host::kernel::ScaledMultiplyAddEqual(z, x, alpha, count, strideZ, strideX);
 	}
 
 	template<Provider ProviderT, typename RealT>
 	LA_ALWAYS_INLINE void Scale(RealT* const __restrict z, const std::size_t count, const std::size_t strideZ, const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && count > 0);
-		la::host::kernel::Scale(z, alpha, count, strideZ);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(count > 0);
+		if (strideZ == 1)
+			la::host::kernel::Scale(z, alpha, count);
+		else
+			la::host::kernel::Scale(z, alpha, count, strideZ);
 	}
 
 	template<Provider ProviderT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMin(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		if (strideX == 1)
 			return la::host::kernel::AbsoluteMinimumIndex(x, count);
 
@@ -53,7 +63,8 @@ namespace la::routines::host
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMax(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		if (strideX == 1)
 			return la::host::kernel::AbsoluteMaximumIndex(x, count);
 
@@ -76,7 +87,11 @@ namespace la::routines::host
 											 const std::size_t strideY = 1) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(x != nullptr && y != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
+		if (strideX == 1 && strideY == 1)
+			return la::host::kernel::Dot(x, y, count);
 		return la::host::kernel::Dot(x, strideX, y, strideY, count);
 	}
 
@@ -84,7 +99,10 @@ namespace la::routines::host
 	[[nodiscard]] LA_ALWAYS_INLINE RealT AbsoluteSum(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
+		if (strideX == 1)
+			return la::host::kernel::AbsoluteSum(x, count);
 		return la::host::kernel::AbsoluteSum(x, count, strideX);
 	}
 
@@ -92,7 +110,10 @@ namespace la::routines::host
 	[[nodiscard]] LA_ALWAYS_INLINE RealT EuclideanNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
+		if (strideX == 1)
+			return la::host::kernel::EuclideanNorm(x, count);
 		return la::host::kernel::EuclideanNorm(x, count, strideX);
 	}
 }	 // namespace la::routines::host

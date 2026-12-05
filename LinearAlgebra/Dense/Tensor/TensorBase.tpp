@@ -43,7 +43,9 @@ namespace la
 		const std::size_t nSlices) noexcept
 		requires IsMutable
 	{
-		assert(rowStart + nRows <= Rows() && colStart + nCols <= Cols() && sliceStart + nSlices <= Slices());
+		LA_ASSUME(rowStart + nRows <= Rows());
+		LA_ASSUME(colStart + nCols <= Cols());
+		LA_ASSUME(sliceStart + nSlices <= Slices());
 		return TensorView<ValueType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
 			Data() + rowStart * StrideRow() + colStart * StrideCol() + sliceStart * StrideSlice(), nRows, nCols, nSlices, StrideRow(), StrideCol(), StrideSlice());
 	}
@@ -55,7 +57,9 @@ namespace la
 		const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart, const std::size_t nCols, const std::size_t sliceStart,
 		const std::size_t nSlices) const noexcept
 	{
-		assert(rowStart + nRows <= Rows() && colStart + nCols <= Cols() && sliceStart + nSlices <= Slices());
+		LA_ASSUME(rowStart + nRows <= Rows());
+		LA_ASSUME(colStart + nCols <= Cols());
+		LA_ASSUME(sliceStart + nSlices <= Slices());
 		return TensorView<const ScalarType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
 			Data() + rowStart * StrideRow() + colStart * StrideCol() + sliceStart * StrideSlice(), nRows, nCols, nSlices, StrideRow(), StrideCol(), StrideSlice());
 	}
@@ -66,7 +70,7 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) noexcept
 		requires IsMutable
 	{
-		assert(slice < Slices());
+		LA_ASSUME(slice < Slices());
 		return DenseMatrixView<ValueType, ProviderT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
 																											   StrideCol());
 	}
@@ -76,7 +80,7 @@ namespace la
 	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) const noexcept
 	{
-		assert(slice < Slices());
+		LA_ASSUME(slice < Slices());
 		return DenseMatrixView<const ScalarType, ProviderT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
 																													 StrideCol());
 	}
@@ -87,7 +91,7 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) noexcept
 		requires IsMutable
 	{
-		assert(col < Cols());
+		LA_ASSUME(col < Cols());
 		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
 																														  StrideRow(), StrideSlice());
 	}
@@ -97,7 +101,7 @@ namespace la
 	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) const noexcept
 	{
-		assert(col < Cols());
+		LA_ASSUME(col < Cols());
 		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
 																																 StrideRow(), StrideSlice());
 	}
@@ -108,7 +112,7 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) noexcept
 		requires IsMutable
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
 																														  StrideCol(), StrideSlice());
 	}
@@ -118,7 +122,7 @@ namespace la
 	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) const noexcept
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
 																																 StrideCol(), StrideSlice());
 	}
@@ -130,7 +134,8 @@ namespace la
 																													   const std::size_t slice) noexcept
 		requires IsMutable
 	{
-		assert(col < Cols() && slice < Slices());
+		LA_ASSUME(col < Cols());
+		LA_ASSUME(slice < Slices());
 		return VectorView<ValueType, ProviderT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
 	}
 
@@ -140,7 +145,8 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberRow(const std::size_t col,
 																													   const std::size_t slice) const noexcept
 	{
-		assert(col < Cols() && slice < Slices());
+		LA_ASSUME(col < Cols());
+		LA_ASSUME(slice < Slices());
 		return VectorView<const ScalarType, ProviderT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
 	}
 
@@ -151,7 +157,8 @@ namespace la
 																													   const std::size_t slice) noexcept
 		requires IsMutable
 	{
-		assert(row < Rows() && slice < Slices());
+		LA_ASSUME(row < Rows());
+		LA_ASSUME(slice < Slices());
 		return VectorView<ValueType, ProviderT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
 	}
 
@@ -161,7 +168,8 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberCol(const std::size_t row,
 																													   const std::size_t slice) const noexcept
 	{
-		assert(row < Rows() && slice < Slices());
+		LA_ASSUME(row < Rows());
+		LA_ASSUME(slice < Slices());
 		return VectorView<const ScalarType, ProviderT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
 	}
 
@@ -172,7 +180,8 @@ namespace la
 																														 const std::size_t col) noexcept
 		requires IsMutable
 	{
-		assert(row < Rows() && col < Cols());
+		LA_ASSUME(row < Rows());
+		LA_ASSUME(col < Cols());
 		return VectorView<ValueType, ProviderT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
 	}
 
@@ -182,7 +191,8 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberSlice(const std::size_t row,
 																														 const std::size_t col) const noexcept
 	{
-		assert(row < Rows() && col < Cols());
+		LA_ASSUME(row < Rows());
+		LA_ASSUME(col < Cols());
 		return VectorView<const ScalarType, ProviderT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
 	}
 
@@ -191,7 +201,7 @@ namespace la
 	constexpr VectorView<T, ProviderT, Dynamic, 1> TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() noexcept
 		requires IsMutable
 	{
-		assert(IsContiguous());
+		LA_ASSUME(IsContiguous());
 		return VectorView<ValueType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
@@ -200,7 +210,7 @@ namespace la
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, 1>
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() const noexcept
 	{
-		assert(IsContiguous());
+		LA_ASSUME(IsContiguous());
 		return VectorView<const ScalarType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
@@ -272,7 +282,9 @@ namespace la
 		using OtherType = std::remove_cvref_t<OtherTenT>;
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
-		assert(Rows() == rhs.Rows() && Cols() == rhs.Cols() && Slices() == rhs.Slices());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
+		LA_ASSUME(Slices() == rhs.Slices());
 
 		if (Empty())
 			return Self();
@@ -307,7 +319,7 @@ namespace la
 	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
-		assert(Size() == rhs.size());
+		LA_ASSUME(Size() == rhs.size());
 		if (Empty())
 			return Self();
 		if (IsContiguous())
@@ -429,7 +441,7 @@ namespace la
 			la::routines::LinSpace<ProviderT>(Data(), x0, x1, Size());
 			return Self();
 		}
-		const std::size_t n = Size();
+		const auto n = Size();
 		if (n == 1)
 		{
 			Fill(x0);
@@ -486,7 +498,9 @@ namespace la
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherTenT>;
-		assert(Rows() == rhs.Rows() && Cols() == rhs.Cols() && Slices() == rhs.Slices());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
+		LA_ASSUME(Slices() == rhs.Slices());
 		if (Empty())
 			return Self();
 
@@ -547,7 +561,9 @@ namespace la
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherTenT>;
-		assert(Rows() == rhs.Rows() && Cols() == rhs.Cols() && Slices() == rhs.Slices());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
+		LA_ASSUME(Slices() == rhs.Slices());
 		if (Empty())
 			return Self();
 		if constexpr (OtherType::Layout == LayoutT)
@@ -600,7 +616,10 @@ namespace la
 	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedKroneckerProduct(
 		Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice>& out, const MatAT& lhs, const MatBT& rhs, const ScalarType alpha) noexcept
 	{
-		assert(out.Rows() == lhs.Rows() && out.Cols() == rhs.Rows() && out.Slices() == lhs.Cols() && lhs.Cols() == rhs.Cols());
+		LA_ASSUME(out.Rows() == lhs.Rows());
+		LA_ASSUME(out.Cols() == rhs.Rows());
+		LA_ASSUME(out.Slices() == lhs.Cols());
+		LA_ASSUME(lhs.Cols() == rhs.Cols());
 		if (out.Empty())
 			return;
 		if (out.IsContiguous() && lhs.IsContiguous() && rhs.IsContiguous() && std::remove_cvref_t<MatAT>::Layout == MatrixLayout::ColumnMajor
@@ -633,7 +652,8 @@ namespace la
 	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SliceWiseSum(OutMatT& out) const noexcept
 		requires std::remove_cvref_t<OutMatT>::IsMutable
 	{
-		assert(out.Rows() == Rows() && out.Cols() == Cols());
+		LA_ASSUME(out.Rows() == Rows());
+		LA_ASSUME(out.Cols() == Cols());
 		if (Empty())
 			return;
 		if constexpr (LayoutT == TensorLayout::RowColSlice && std::remove_cvref_t<OutMatT>::Layout == MatrixLayout::ColumnMajor)
@@ -843,7 +863,7 @@ namespace la
 		if (IsContiguous())
 			return la::routines::ArgAbsMin<ProviderT>(Data(), Size());
 		const auto hostVals = Get();
-		assert(!hostVals.empty());
+		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(hostVals[0]);
 		for (std::size_t i = 1; i < hostVals.size(); ++i)
@@ -865,7 +885,7 @@ namespace la
 		if (IsContiguous())
 			return la::routines::ArgAbsMax<ProviderT>(Data(), Size());
 		const auto hostVals = Get();
-		assert(!hostVals.empty());
+		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(hostVals[0]);
 		for (std::size_t i = 1; i < hostVals.size(); ++i)
@@ -887,10 +907,10 @@ namespace la
 	{
 		if (IsContiguous())
 			return la::routines::AbsMin<ProviderT>(Data(), Size());
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMinimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
-			best = (std::min)(best, Slice(k).AbsoluteMinimum());
+			best = std::min(best, Slice(k).AbsoluteMinimum());
 		return best;
 	}
 
@@ -901,10 +921,10 @@ namespace la
 	{
 		if (IsContiguous())
 			return la::routines::AbsMax<ProviderT>(Data(), Size());
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMaximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
-			best = (std::max)(best, Slice(k).AbsoluteMaximum());
+			best = std::max(best, Slice(k).AbsoluteMaximum());
 		return best;
 	}
 
@@ -915,10 +935,10 @@ namespace la
 	{
 		if (IsContiguous())
 			return la::routines::Min<ProviderT>(Data(), Size());
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Minimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
-			best = (std::min)(best, Slice(k).Minimum());
+			best = std::min(best, Slice(k).Minimum());
 		return best;
 	}
 
@@ -929,10 +949,10 @@ namespace la
 	{
 		if (IsContiguous())
 			return la::routines::Max<ProviderT>(Data(), Size());
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Maximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
-			best = (std::max)(best, Slice(k).Maximum());
+			best = std::max(best, Slice(k).Maximum());
 		return best;
 	}
 
@@ -1044,10 +1064,12 @@ namespace la
 		else
 			loaded = npypp::LoadCompressedFull<ScalarType>(file.c_str()).begin()->second;
 
-		assert(loaded.shape.size() == 3);
+		LA_ASSUME(loaded.shape.size() == 3);
 		if constexpr (DerivedT::IsView || RowsT != Dynamic || ColsT != Dynamic || SlicesT != Dynamic)
 		{
-			assert(Rows() == loaded.shape[0] && Cols() == loaded.shape[1] && Slices() == loaded.shape[2]);
+			LA_ASSUME(Rows() == loaded.shape[0]);
+			LA_ASSUME(Cols() == loaded.shape[1]);
+			LA_ASSUME(Slices() == loaded.shape[2]);
 			CopyFrom(loaded.data);
 		}
 		else

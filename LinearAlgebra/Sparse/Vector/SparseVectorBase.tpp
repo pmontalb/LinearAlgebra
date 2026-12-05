@@ -53,7 +53,7 @@ namespace la
 	Vector<typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::Add(
 		const VectorView<const ScalarType, ProviderT>& rhs, const ScalarType alpha) const noexcept
 	{
-		assert(rhs.Size() == Size());
+		LA_ASSUME(rhs.Size() == Size());
 		Vector<ScalarType, ProviderT> ret(rhs);
 		if (NonZeroes() > 0)
 			la::routines::SparseAddEqual<ProviderT>(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha);
@@ -75,8 +75,8 @@ namespace la
 	DerivedT& SparseVectorBase<DerivedT, T, ProviderT>::AddEqual(const OtherVecT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
-		assert(Size() == rhs.Size());
-		assert(NonZeroes() == rhs.NonZeroes());
+		LA_ASSUME(Size() == rhs.Size());
+		LA_ASSUME(NonZeroes() == rhs.NonZeroes());
 		if (NonZeroes() > 0)
 			Values().AddEqual(rhs.Values(), alpha);
 		return Self();

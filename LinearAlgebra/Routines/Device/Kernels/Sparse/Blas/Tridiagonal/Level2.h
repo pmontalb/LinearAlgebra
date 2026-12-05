@@ -27,7 +27,7 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool TridiagonalDot(RealT* const __restrict, const RealT* const __restrict, const RealT* const __restrict, const RealT* const __restrict,
 											 const RealT* const __restrict, const std::size_t, const MatrixOperation, const RealT, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

@@ -1,12 +1,16 @@
 #pragma once
 
 #include "Routines/Host/Backend/Dense/Blas/Level1.h"
-#include "../../Utilities/Concepts.h"
-#include "Utilities/Config.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
-#include "Dense/Vector/Extent.h"
 
-#include <cassert>
+#include "Routines/Device/Backend/Dense/Blas/Level1.h"
+#include "Routines/Device/Kernels/Dense/Blas/Level1.h"
+
+#include "Dense/Vector/Extent.h"
+#include "Utilities/Assert.h"
+#include "Utilities/Concepts.h"
+#include "Utilities/Config.h"
+
 #include <concepts>
 #include <cstddef>
 #include <type_traits>
@@ -18,11 +22,17 @@ namespace la
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
 		static_assert(XType::ProviderValue == YType::ProviderValue);
-		const std::size_t n = CommonSize(x, y);
+
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_L1)
+			const auto n = CommonSize(x, y);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				return host::kernel::Dot(x.Data(), y.Data(), n);
+			else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+				return host::kernel::Dot(x.Data(), x.Stride(), y.Data(), y.Stride(), n);
+			else if (x.Stride() == 1 && y.Stride() == 1)
 				return host::kernel::Dot(x.Data(), y.Data(), n);
 			else
 				return host::kernel::Dot(x.Data(), x.Stride(), y.Data(), y.Stride(), n);
@@ -31,7 +41,13 @@ namespace la
 #else
 			if constexpr (host::detail::overrideLevel1)
 			{
+				const auto n = CommonSize(x, y);
+				LA_ASSUME(n > 0);
 				if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+					return host::kernel::Dot(x.Data(), y.Data(), n);
+				else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+					return host::kernel::Dot(x.Data(), x.Stride(), y.Data(), y.Stride(), n);
+				else if (x.Stride() == 1 && y.Stride() == 1)
 					return host::kernel::Dot(x.Data(), y.Data(), n);
 				else
 					return host::kernel::Dot(x.Data(), x.Stride(), y.Data(), y.Stride(), n);
@@ -41,20 +57,25 @@ namespace la
 #endif
 		}
 		else
-		{
 			return device::cblas::Dot(x, y);
-		}
 	}
 
 	[[nodiscard]] inline auto EuclideanNormSquared(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
+
 		if constexpr (IsHostObject<XType>)
 		{
+			const auto n = CommonSize(x);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1)
-				return host::kernel::EuclideanNormSquared(x.Data(), CommonSize(x));
+				return host::kernel::EuclideanNormSquared(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				return host::kernel::EuclideanNormSquared(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				return host::kernel::EuclideanNormSquared(x.Data(), n);
 			else
-				return host::kernel::EuclideanNormSquared(x.Data(), CommonSize(x), x.Stride());
+				return host::kernel::EuclideanNormSquared(x.Data(), n, x.Stride());
 		}
 		else
 		{
@@ -66,80 +87,109 @@ namespace la
 	[[nodiscard]] inline auto EuclideanNorm(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
+
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_L1)
+			const auto n = CommonSize(x);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1)
-				return host::kernel::EuclideanNorm(x.Data(), CommonSize(x));
+				return host::kernel::EuclideanNorm(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				return host::kernel::EuclideanNorm(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				return host::kernel::EuclideanNorm(x.Data(), n);
 			else
-				return host::kernel::EuclideanNorm(x.Data(), CommonSize(x), x.Stride());
+				return host::kernel::EuclideanNorm(x.Data(), n, x.Stride());
 #elif defined(LA_FORCE_BACKEND_L1)
 			return host::cblas::EuclideanNorm(x);
 #else
 			if constexpr (host::detail::overrideLevel1)
 			{
+				const auto n = CommonSize(x);
+				LA_ASSUME(n > 0);
 				if constexpr (XType::StaticStride == 1)
-					return host::kernel::EuclideanNorm(x.Data(), CommonSize(x));
+					return host::kernel::EuclideanNorm(x.Data(), n);
+				else if constexpr (XType::StaticStride != Dynamic)
+					return host::kernel::EuclideanNorm(x.Data(), n, x.Stride());
+				else if (x.Stride() == 1)
+					return host::kernel::EuclideanNorm(x.Data(), n);
 				else
-					return host::kernel::EuclideanNorm(x.Data(), CommonSize(x), x.Stride());
+					return host::kernel::EuclideanNorm(x.Data(), n, x.Stride());
 			}
 			else
 				return host::cblas::EuclideanNorm(x);
 #endif
 		}
 		else
-		{
 			return device::cblas::EuclideanNorm(x);
-		}
 	}
 
 	[[nodiscard]] inline auto AbsoluteSum(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
+
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_L1)
+			const auto n = CommonSize(x);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1)
-				return host::kernel::AbsoluteSum(x.Data(), CommonSize(x));
+				return host::kernel::AbsoluteSum(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				return host::kernel::AbsoluteSum(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				return host::kernel::AbsoluteSum(x.Data(), n);
 			else
-				return host::kernel::AbsoluteSum(x.Data(), CommonSize(x), x.Stride());
+				return host::kernel::AbsoluteSum(x.Data(), n, x.Stride());
 #elif defined(LA_FORCE_BACKEND_L1)
 			return host::cblas::AbsoluteSum(x);
 #else
 			if constexpr (host::detail::overrideLevel1)
 			{
+				const auto n = CommonSize(x);
+				LA_ASSUME(n > 0);
 				if constexpr (XType::StaticStride == 1)
-					return host::kernel::AbsoluteSum(x.Data(), CommonSize(x));
+					return host::kernel::AbsoluteSum(x.Data(), n);
+				else if constexpr (XType::StaticStride != Dynamic)
+					return host::kernel::AbsoluteSum(x.Data(), n, x.Stride());
+				else if (x.Stride() == 1)
+					return host::kernel::AbsoluteSum(x.Data(), n);
 				else
-					return host::kernel::AbsoluteSum(x.Data(), CommonSize(x), x.Stride());
+					return host::kernel::AbsoluteSum(x.Data(), n, x.Stride());
 			}
 			else
 				return host::cblas::AbsoluteSum(x);
 #endif
 		}
 		else
-		{
 			return device::cblas::AbsoluteSum(x);
-		}
 	}
 
 	inline void Copy(IsVector auto&& x, const IsVector auto& y) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::IsMutable);
 		static_assert(XType::ProviderValue == YType::ProviderValue);
-		const std::size_t n = CommonSize(x, y);
+
+		const auto n = CommonSize(x, y);
+		LA_ASSUME(n > 0);
 		if constexpr (IsHostObject<XType>)
 		{
 			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				host::kernel::Copy(x.Data(), y.Data(), n);
+			else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+				host::kernel::Copy(x.Data(), y.Data(), n, x.Stride(), y.Stride());
+			else if (x.Stride() == 1 && y.Stride() == 1)
 				host::kernel::Copy(x.Data(), y.Data(), n);
 			else
 				host::kernel::Copy(x.Data(), y.Data(), n, x.Stride(), y.Stride());
 		}
 		else
 		{
-			device::kernel::Copy(x, y);
+			LA_ASSUME(x.IsContiguous());
+			LA_ASSUME(y.IsContiguous());
+			device::kernel::Copy(x.Data(), y.Data(), n);
 		}
 	}
 
@@ -147,32 +197,47 @@ namespace la
 								  const typename std::remove_cvref_t<decltype(x)>::ScalarType beta = 0) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(XType::IsMutable);
-		const std::size_t n = CommonSize(x, y);
+		using YType = std::remove_cvref_t<decltype(y)>;
+		static_assert(XType::ProviderValue == YType::ProviderValue);
+
+		const auto n = CommonSize(x, y);
+		LA_ASSUME(n > 0);
 		if constexpr (IsHostObject<XType>)
 		{
-			using YType = std::remove_cvref_t<decltype(y)>;
 			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				host::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n);
+			else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+				host::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n, x.Stride(), y.Stride());
+			else if (x.Stride() == 1 && y.Stride() == 1)
 				host::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n);
 			else
 				host::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n, x.Stride(), y.Stride());
 		}
 		else
 		{
-			device::kernel::ScaledMultiplyAdd(x, y, alpha, beta);
+			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				device::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n);
+			else
+				device::kernel::ScaledMultiplyAdd(x.Data(), y.Data(), alpha, beta, n, x.Stride(), y.Stride());
 		}
 	}
 
 	inline void ScaledMultiplyAddEqual(IsVector auto&& x, const IsVector auto& y, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(XType::IsMutable);
-		const std::size_t n = CommonSize(x, y);
+		using YType = std::remove_cvref_t<decltype(y)>;
+		static_assert(XType::ProviderValue == YType::ProviderValue);
+
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_L1)
-			using YType = std::remove_cvref_t<decltype(y)>;
+			const auto n = CommonSize(x, y);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n);
+			else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+				host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n, x.Stride(), y.Stride());
+			else if (x.Stride() == 1 && y.Stride() == 1)
 				host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n);
 			else
 				host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n, x.Stride(), y.Stride());
@@ -181,8 +246,13 @@ namespace la
 #else
 			if constexpr (host::detail::overrideLevel1)
 			{
-				using YType = std::remove_cvref_t<decltype(y)>;
+				const auto n = CommonSize(x, y);
+				LA_ASSUME(n > 0);
 				if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+					host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n);
+				else if constexpr ((XType::StaticStride != Dynamic && XType::StaticStride > 1) || (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+					host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n, x.Stride(), y.Stride());
+				else if (x.Stride() == 1 && y.Stride() == 1)
 					host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n);
 				else
 					host::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n, x.Stride(), y.Stride());
@@ -194,13 +264,14 @@ namespace la
 		else
 		{
 #if defined(LA_FORCE_KERNEL_L1)
-			device::kernel::ScaledMultiplyAddEqual(x, y, alpha);
-#elif defined(LA_FORCE_BACKEND_L1)
-			device::cblas::ScaledMultiplyAddEqual(x, y, alpha);
+			const auto n = CommonSize(x, y);
+			LA_ASSUME(n > 0);
+			if constexpr (XType::StaticStride == 1 && YType::StaticStride == 1)
+				device::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n);
+			else
+				device::kernel::ScaledMultiplyAddEqual(x.Data(), y.Data(), alpha, n, x.Stride(), y.Stride());
 #else
-			if (x.Empty())
-				return;
-			la::routines::AddEqual<XType::ProviderValue>(x.Data(), y.Data(), x.Size(), x.Stride(), y.Stride(), alpha);
+			device::cblas::ScaledMultiplyAddEqual(x, y, alpha);
 #endif
 		}
 	}
@@ -208,23 +279,35 @@ namespace la
 	inline void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(XType::IsMutable);
+
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_L1)
+			const auto n = CommonSize(x);
+			LA_ASSUME(n > 0);
 			if constexpr (XType::StaticStride == 1)
-				host::kernel::Scale(x.Data(), alpha, CommonSize(x));
+				host::kernel::Scale(x.Data(), alpha, n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				host::kernel::Scale(x.Data(), alpha, n, x.Stride());
+			else if (x.Stride() == 1)
+				host::kernel::Scale(x.Data(), alpha, n);
 			else
-				host::kernel::Scale(x.Data(), alpha, CommonSize(x), x.Stride());
+				host::kernel::Scale(x.Data(), alpha, n, x.Stride());
 #elif defined(LA_FORCE_BACKEND_L1)
 			host::cblas::Scale(x, alpha);
 #else
 			if constexpr (host::detail::overrideLevel1)
 			{
+				const auto n = CommonSize(x);
+				LA_ASSUME(n > 0);
 				if constexpr (XType::StaticStride == 1)
-					host::kernel::Scale(x.Data(), alpha, CommonSize(x));
+					host::kernel::Scale(x.Data(), alpha, n);
+				else if constexpr (XType::StaticStride != Dynamic)
+					host::kernel::Scale(x.Data(), alpha, n, x.Stride());
+				else if (x.Stride() == 1)
+					host::kernel::Scale(x.Data(), alpha, n);
 				else
-					host::kernel::Scale(x.Data(), alpha, CommonSize(x), x.Stride());
+					host::kernel::Scale(x.Data(), alpha, n, x.Stride());
 			}
 			else
 				host::cblas::Scale(x, alpha);
@@ -233,13 +316,14 @@ namespace la
 		else
 		{
 #if defined(LA_FORCE_KERNEL_L1)
-			device::kernel::Scale(x, alpha);
-#elif defined(LA_FORCE_BACKEND_L1)
-			device::cblas::Scale(x, alpha);
+			const auto n = CommonSize(x);
+			LA_ASSUME(n > 0);
+			if constexpr (XType::StaticStride == 1)
+				device::kernel::Scale(x.Data(), alpha, n);
+			else
+				device::kernel::Scale(x.Data(), alpha, n, x.Stride());
 #else
-			if (x.Empty())
-				return;
-			la::routines::Scale<XType::ProviderValue>(x.Data(), x.Size(), x.Stride(), alpha);
+			device::cblas::Scale(x, alpha);
 #endif
 		}
 	}

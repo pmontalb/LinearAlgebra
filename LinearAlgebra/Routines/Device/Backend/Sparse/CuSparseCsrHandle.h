@@ -32,13 +32,13 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool AllocateCsrHandle(std::uintptr_t&, const RealT* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t,
 												const std::size_t, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 	template<typename RealT>
 	[[nodiscard]] inline bool FreeCsrHandle(std::uintptr_t&) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

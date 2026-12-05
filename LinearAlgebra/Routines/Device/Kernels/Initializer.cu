@@ -55,7 +55,9 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Copy(RealT* const __restrict dest, const RealT* const __restrict source, const std::size_t count) noexcept
 	{
-		LA_ASSUME(dest != nullptr && source != nullptr && count > 0);
+		LA_ASSUME(dest != nullptr);
+		LA_ASSUME(source != nullptr);
+		LA_ASSUME(count > 0);
 		cudaMemcpy(dest, source, count * sizeof(RealT), cudaMemcpyDefault);
 		return device::cuda::CheckForErrors();
 	}
@@ -63,7 +65,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Zero(RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		cudaMemsetAsync(data, 0, count * sizeof(RealT));
 		return device::cuda::CheckForErrors();
 	}
@@ -71,7 +74,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Fill(RealT* const __restrict data, const RealT value, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		static constexpr unsigned int blockSize = 256;
 		const auto nBlocks = static_cast<unsigned int>(std::min<std::size_t>((count + blockSize - 1) / blockSize, 4096));
 		kernels::Fill<<<nBlocks, blockSize>>>(data, count, value);
@@ -81,7 +85,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Reciprocal(RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		static constexpr unsigned int blockSize = 256;
 		const auto nBlocks = static_cast<unsigned int>(std::min<std::size_t>((count + blockSize - 1) / blockSize, 4096));
 		kernels::Reciprocal<<<nBlocks, blockSize>>>(data, count);
@@ -91,7 +96,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool LinSpace(RealT* const __restrict data, const RealT x0, const RealT x1, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		if (count == 1)
 			return Fill(data, x0, 1);
 
@@ -105,7 +111,9 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Eye(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld) noexcept
 	{
-		LA_ASSUME(data != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		static constexpr dim3 blockDim(16, 16);
 		const dim3 gridDim { static_cast<unsigned>((nRows + 15u) / 16u), static_cast<unsigned>((nCols + 15u) / 16u) };
 		kernels::Eye<<<gridDim, blockDim>>>(data, nRows, nCols, ld);

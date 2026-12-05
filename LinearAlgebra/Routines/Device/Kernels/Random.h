@@ -70,35 +70,35 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] inline bool RandUniform(RealT* const __restrict, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool RandNormal(RealT* const __restrict, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool RandShuffle(RealT* const __restrict, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool RandShufflePair(RealT* const __restrict, RealT* const __restrict, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool RandShuffleColumns(RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
@@ -106,7 +106,7 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool RandShuffleColumnsPair(RealT* const __restrict, RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t,
 													 const std::size_t, const std::size_t, const unsigned) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

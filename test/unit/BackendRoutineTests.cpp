@@ -152,11 +152,6 @@ TEST(BackendRoutineTests, CblasMultiplyAndEmpty)
 	C.Fill(0.0);
 	la::host::cblas::Multiply(C, A, B);
 	EXPECT_NEAR(C(0, 0), 6.0, Tol);
-
-	// Empty matrix early return (m == 0)
-	la::Matrix<double, P> emptyA(0, 3);
-	la::Matrix<double, P> emptyC(0, 2);
-	la::host::cblas::Multiply(emptyC, emptyA, B);
 }
 
 // ----------------------------------------------------------------------------

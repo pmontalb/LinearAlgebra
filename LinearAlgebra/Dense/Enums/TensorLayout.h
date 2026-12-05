@@ -77,7 +77,7 @@ namespace la
 	[[nodiscard]] constexpr std::array<std::size_t, 3> ComputeTensorStrides(const std::size_t paddedRows, const std::size_t paddedCols, const std::size_t paddedSlices) noexcept
 	{
 		constexpr auto order = TensorLayoutTraits<LayoutT>::Order;
-		const std::array<std::size_t, 3> dims { paddedRows, paddedCols, paddedSlices };
+		const std::array dims { paddedRows, paddedCols, paddedSlices };
 		std::array<std::size_t, 3> strides {};
 		strides[order[0]] = 1;
 		strides[order[1]] = dims[order[0]];

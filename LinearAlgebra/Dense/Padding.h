@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Utilities/Assert.h"
 #include "Enums/Provider.h"
 #include <Simd.h>
 
@@ -11,7 +12,7 @@ namespace la
 	template<bool Pad, typename T, Provider ProviderT>
 	[[nodiscard]] constexpr std::size_t Padded(const std::size_t unpadded) noexcept
 	{
-		assert(unpadded > 0);
+		LA_ASSUME(unpadded > 0);
 		if constexpr (!Pad)
 			return unpadded;
 

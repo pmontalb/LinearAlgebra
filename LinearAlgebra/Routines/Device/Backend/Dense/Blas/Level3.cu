@@ -11,7 +11,12 @@ namespace la::routines::cuda
 								   const std::size_t ldC, const std::size_t m, const std::size_t kDim, const std::size_t n, const MatrixOperation opB, const MatrixOperation opC,
 								   const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
 		const auto& handle = detail::CublasHandle();
 
 		if constexpr (std::is_same_v<RealT, float>)
@@ -32,7 +37,13 @@ namespace la::routines::cuda
 									   const std::size_t n, const std::size_t kDim, const std::size_t nCubes, const MatrixOperation opB, const MatrixOperation opC,
 									   const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
+		LA_ASSUME(nCubes > 0);
 		const auto& handle = detail::CublasHandle();
 
 		if constexpr (std::is_same_v<RealT, float>)

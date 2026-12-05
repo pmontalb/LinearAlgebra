@@ -1,36 +1,33 @@
 #pragma once
 
 #include "Utilities/Assert.h"
-#include "Utilities/Concepts.h"
 #include "Dense/Enums/DiagonalType.h"
+#include "Dense/Enums/MatrixLayout.h"
 #include "Dense/Enums/MatrixOperation.h"
-#include "Enums/Provider.h"
 #include "Dense/Enums/TriangularMatrixType.h"
+#include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
-#include "Dense/Matrix/Extent.h"
-#include "Dense/Matrix/Matrix.h"
 #include <Simd.h>
 #include "Utilities/Compare.h"
+#include "Utilities/CompileTimeFor.h"
 #include "Utilities/Sentinel.h"
-#include "Dense/Vector/Vector.h"
 
 #include <algorithm>
-#include <cassert>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <limits>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace la::host::kernel
 {
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -52,7 +49,7 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		RealT norm = RealT { 0 };
 		for (std::size_t i = 0; i < count; ++i)
-			norm = (std::max)(norm, std::abs(x[i]));
+			norm = std::max(norm, std::abs(x[i]));
 		return norm;
 		// LCOV_EXCL_STOP
 	}
@@ -60,11 +57,11 @@ namespace la::host::kernel
 	template<std::floating_point RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT InfinityNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		RealT norm = RealT { 0 };
 		for (std::size_t i = 0; i < count; ++i)
-			norm = (std::max)(norm, std::abs(x[i * incX]));
+			norm = std::max(norm, std::abs(x[i * incX]));
 		return norm;
 	}
 
@@ -1219,30 +1216,25 @@ namespace la::host::kernel
 			}
 		}
 
-		LA_ALWAYS_INLINE void ForEachColumn(IsMatrix auto& B, auto&& solve) noexcept
+		template<MatrixLayout LayoutB, std::floating_point RealT>
+		LA_ALWAYS_INLINE void ForEachColumn(RealT* const __restrict b, const std::size_t nRows, const std::size_t nCols, const std::size_t ldB, auto&& solve) noexcept
 		{
-			using MatrixT = std::decay_t<decltype(B)>;
-			const auto nCols = CommonCols(B);
-			if constexpr (IsRowWiseMatrix<MatrixT>)
+			if constexpr (LayoutB == MatrixLayout::RowMajor)
 			{
-				using RealT = typename MatrixT::ScalarType;
-				const auto nRows = CommonRows(B);
-				Vector<RealT, MatrixT::ProviderValue> column(nRows);
-
+				std::vector<RealT> column(nRows);
 				for (std::size_t j = 0; j < nCols; ++j)
 				{
 					for (std::size_t i = 0; i < nRows; ++i)
-						column[i] = B(i, j);
-					solve(column.Data());
+						column[i] = b[i * ldB + j];
+					solve(column.data());
 					for (std::size_t i = 0; i < nRows; ++i)
-						B(i, j) = column[i];
+						b[i * ldB + j] = column[i];
 				}
 			}
 			else
 			{
-				const auto leadingDimension = CommonLeadingDimension(B);
 				for (std::size_t j = 0; j < nCols; ++j)
-					solve(B.Data() + j * leadingDimension);
+					solve(b + j * ldB);
 			}
 		}
 
@@ -1267,206 +1259,274 @@ namespace la::host::kernel
 			return true;
 		}
 
-		LA_ALWAYS_INLINE void ThinSvd(const IsMatrix auto& A, IsVector auto& sigma, auto&& use) noexcept
+		template<MatrixLayout LayoutA, std::floating_point RealT>
+		LA_ALWAYS_INLINE void ThinSvd(const RealT* const __restrict a, const std::size_t m, const std::size_t n, const std::size_t ldA, RealT* const __restrict sigma,
+									  auto&& use) noexcept
 		{
-			using MatrixT = std::decay_t<decltype(A)>;
-			using RealT = typename MatrixT::ScalarType;
 			using WorkT = std::common_type_t<RealT, double>;
+			const auto isTransposed = m < n;
+			const auto nRows = isTransposed ? n : m;
+			const auto nCols = isTransposed ? m : n;
 
-			const std::size_t m = CommonRows(A);
-			const std::size_t n = CommonCols(A);
-			const bool isTransposed = m < n;
-			const std::size_t nRows = isTransposed ? n : m;
-			const std::size_t nCols = isTransposed ? m : n;
-			assert(sigma.Size() == nCols);
+			std::vector<WorkT> t(nRows * nCols);
+			std::vector<WorkT> v(nCols * nCols);
+			std::vector<WorkT> singularValues(nCols);
 
-			ColumnWiseMatrix<WorkT, MatrixT::ProviderValue> t(nRows, nCols);
-			ColumnWiseMatrix<WorkT, MatrixT::ProviderValue> v(nCols, nCols);
-			Vector<WorkT, MatrixT::ProviderValue> singularValues(nCols);
+			const auto atA = [&](const std::size_t r, const std::size_t c) noexcept
+			{
+				if constexpr (LayoutA == MatrixLayout::RowMajor)
+					return a[r * ldA + c];
+				else
+					return a[c * ldA + r];
+			};
 
 			for (std::size_t c = 0; c < nCols; ++c)
 			{
 				for (std::size_t r = 0; r < nRows; ++r)
-					t(r, c) = ConvertTo<WorkT>(isTransposed ? A(c, r) : A(r, c));
+					t[c * nRows + r] = ConvertTo<WorkT>(isTransposed ? atA(c, r) : atA(r, c));
 			}
 
-			const std::size_t ldT = CommonLeadingDimension(t);
-			const std::size_t ldV = CommonLeadingDimension(v);
-			SvdWorker(t.Data(), v.Data(), singularValues.Data(), nRows, nCols, ldT, ldV);
+			SvdWorker(t.data(), v.data(), singularValues.data(), nRows, nCols, nRows, nCols);
 			for (std::size_t i = 0; i < nCols; ++i)
 				sigma[i] = ConvertTo<RealT>(singularValues[i]);
 
 			if (isTransposed)
-				use(std::as_const(v).Data(), ldV, std::as_const(t).Data(), ldT);
+				use(std::as_const(v).data(), nCols, std::as_const(t).data(), nRows);
 			else
-				use(std::as_const(t).Data(), ldT, std::as_const(v).Data(), ldV);
+				use(std::as_const(t).data(), nRows, std::as_const(v).data(), nCols);
 		}
 	}	 // namespace detail
 
-	[[nodiscard]] LA_ALWAYS_INLINE bool PluFactor(IsMatrix auto& A, IsVector auto& P) noexcept
+	namespace plu
 	{
-		assert(A.Cols() == A.Rows());
-		assert(P.Size() >= A.Rows());
-		detail::PluFactorWorker(A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A));
-		return detail::HasRegularDiagonal(A.Data(), CommonRows(A), CommonLeadingDimension(A));
-	}
-
-	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] LA_ALWAYS_INLINE bool PluSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& P) noexcept
-	{
-		assert(A.Cols() == A.Rows());
-		assert(B.Rows() == A.Rows());
-		assert(P.Size() >= A.Rows());
-
-		constexpr bool isTransposed = IsRowWiseMatrix<decltype(A)> == (OpM == MatrixOperation::NoOp);
-		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::PluSolveWorker<storedOpM>(x, A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A)); });
-		return true;
-	}
-
-	LA_ALWAYS_INLINE void QrFactor(IsMatrix auto& A, IsVector auto& tau) noexcept
-	{
-		assert(A.Cols() == A.Rows());
-		assert(tau.Size() >= A.Rows());
-		detail::QrFactorWorker(A.Data(), tau.Data(), CommonRows(A), CommonRows(A), CommonLeadingDimension(A));
-	}
-
-	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(IsMatrix auto& B, const IsMatrix auto& A, const IsVector auto& tau) noexcept
-	{
-		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
-		assert(A.Cols() == A.Rows());
-		assert(B.Rows() == A.Rows());
-		assert(tau.Size() >= A.Rows());
-
-		const std::size_t n = CommonRows(A);
-		const std::size_t ld = CommonLeadingDimension(A);
-		const RealT* const a = A.Data();
-		for (std::size_t k = 0; k < n; ++k)
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(RealT* const __restrict a, int* const __restrict p, const std::size_t n, const std::size_t ldA) noexcept
 		{
-			if (la::IsEqual(a[k + k * ld], RealT { 0 }))
-				return false;
+			detail::PluFactorWorker(a, p, n, ldA);
+			return detail::HasRegularDiagonal(a, n, ldA);
 		}
 
-		constexpr bool isTransposed = IsRowWiseMatrix<decltype(A)> == (OpM == MatrixOperation::NoOp);
-		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), n, n, ld); });
-		return true;
-	}
-
-	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	[[nodiscard]] LA_ALWAYS_INLINE bool QrLeastSquareSolve(IsMatrix auto& B, IsMatrix auto& A) noexcept
-	{
-		using MatrixT = std::decay_t<decltype(A)>;
-		using RealT = typename MatrixT::ScalarType;
-		assert(B.Rows() >= (std::max)(A.Rows(), A.Cols()));
-
-		constexpr bool isRowWise = IsRowWiseMatrix<MatrixT>;
-		const std::size_t m = isRowWise ? CommonCols(A) : CommonRows(A);
-		const std::size_t n = isRowWise ? CommonRows(A) : CommonCols(A);
-		const std::size_t ld = CommonLeadingDimension(A);
-		RealT* const a = A.Data();
-
-		constexpr bool isTransposed = isRowWise == (OpM == MatrixOperation::NoOp);
-		constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
-
-		Vector<RealT, MatrixT::ProviderValue> tau((std::min)(m, n));
-
-		if (m >= n)
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutB = MatrixLayout::ColumnMajor, MatrixOperation OpM = MatrixOperation::NoOp,
+				 std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(RealT* const __restrict b, const RealT* const __restrict a, const int* const __restrict p, const std::size_t n,
+												  const std::size_t nrhs, const std::size_t ldA, const std::size_t ldB) noexcept
 		{
-			detail::QrFactorWorker(a, tau.Data(), m, n, ld);
-			if (!detail::HasRegularDiagonal(a, n, ld))
-				return false;
-			detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
+			constexpr auto isTransposed = (LayoutA == MatrixLayout::RowMajor) == (OpM == MatrixOperation::NoOp);
+			constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
+			detail::ForEachColumn<LayoutB>(b, n, nrhs, ldB, [&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE { detail::PluSolveWorker<storedOpM>(x, a, p, n, ldA); });
+			return true;
 		}
-		else
+	}	 // namespace plu
+
+	namespace chol
+	{
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(RealT* const __restrict a, const std::size_t n, const std::size_t ldA) noexcept
 		{
-			Vector<RealT, MatrixT::ProviderValue> work(n);
-			detail::LqFactorWorker(a, tau.Data(), work.Data(), m, n, ld);
-			if (!detail::HasRegularDiagonal(a, m, ld))
-				return false;
-			detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::LqSolveWorker<storedOpM>(x, a, tau.Data(), m, n, ld); });
+			constexpr auto storedTriangle = (LayoutA == MatrixLayout::RowMajor) ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
+			return detail::CholeskyFactorWorker<storedTriangle>(a, n, ldA);
 		}
-		return true;
-	}
 
-	[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyFactor(IsMatrix auto& A) noexcept
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutB = MatrixLayout::ColumnMajor, std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(RealT* const __restrict b, const RealT* const __restrict a, const std::size_t n, const std::size_t nrhs,
+												  const std::size_t ldA, const std::size_t ldB) noexcept
+		{
+			constexpr auto storedTriangle = (LayoutA == MatrixLayout::RowMajor) ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
+			detail::ForEachColumn<LayoutB>(b, n, nrhs, ldB,
+										   [&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE { detail::CholeskySolveWorker<storedTriangle>(x, a, n, ldA); });
+			return true;
+		}
+	}	 // namespace chol
+
+	namespace qr
 	{
-		assert(A.Cols() == A.Rows());
-		constexpr auto storedTriangle = IsRowWiseMatrix<decltype(A)> ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
-		return detail::CholeskyFactorWorker<storedTriangle>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
-	}
+		template<std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t n, const std::size_t ldA) noexcept
+		{
+			detail::QrFactorWorker(a, tau, n, n, ldA);
+			return true;
+		}
 
-	[[nodiscard]] LA_ALWAYS_INLINE bool CholeskySolve(IsMatrix auto& B, const IsMatrix auto& A) noexcept
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutB = MatrixLayout::ColumnMajor, MatrixOperation OpM = MatrixOperation::NoOp,
+				 std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(RealT* const __restrict b, const RealT* const __restrict a, const RealT* const __restrict tau, const std::size_t n,
+												  const std::size_t nrhs, const std::size_t ldA, const std::size_t ldB) noexcept
+		{
+			for (std::size_t k = 0; k < n; ++k)
+			{
+				if (la::IsEqual(a[k + k * ldA], RealT { 0 }))
+					return false;
+			}
+
+			constexpr auto isTransposed = (LayoutA == MatrixLayout::RowMajor) == (OpM == MatrixOperation::NoOp);
+			constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
+			detail::ForEachColumn<LayoutB>(b, n, nrhs, ldB,
+										   [&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau, n, n, ldA); });
+			return true;
+		}
+
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutB = MatrixLayout::ColumnMajor, MatrixOperation OpM = MatrixOperation::NoOp,
+				 std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(RealT* const __restrict b, RealT* const __restrict a, const std::size_t rowsA, const std::size_t colsA,
+												  const std::size_t nrhs, const std::size_t ldA, const std::size_t ldB) noexcept
+		{
+			constexpr auto isRowWise = (LayoutA == MatrixLayout::RowMajor);
+			const auto m = isRowWise ? colsA : rowsA;
+			const auto n = isRowWise ? rowsA : colsA;
+			const auto bRows = std::max(rowsA, colsA);
+
+			constexpr auto isTransposed = isRowWise == (OpM == MatrixOperation::NoOp);
+			constexpr auto storedOpM = isTransposed ? MatrixOperation::Transpose : MatrixOperation::NoOp;
+
+			std::vector<RealT> tau(std::min(m, n));
+
+			if (m >= n)
+			{
+				detail::QrFactorWorker(a, tau.data(), m, n, ldA);
+				if (!detail::HasRegularDiagonal(a, n, ldA))
+					return false;
+				detail::ForEachColumn<LayoutB>(b, bRows, nrhs, ldB,
+											   [&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE { detail::QrSolveWorker<storedOpM>(x, a, tau.data(), m, n, ldA); });
+			}
+			else
+			{
+				std::vector<RealT> work(n);
+				detail::LqFactorWorker(a, tau.data(), work.data(), m, n, ldA);
+				if (!detail::HasRegularDiagonal(a, m, ldA))
+					return false;
+				detail::ForEachColumn<LayoutB>(b, bRows, nrhs, ldB,
+											   [&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE { detail::LqSolveWorker<storedOpM>(x, a, tau.data(), m, n, ldA); });
+			}
+			return true;
+		}
+	}	 // namespace qr
+
+	namespace svd
 	{
-		assert(A.Cols() == A.Rows());
-		assert(B.Rows() == A.Rows());
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutU = MatrixLayout::ColumnMajor, MatrixLayout LayoutVT = MatrixLayout::ColumnMajor,
+				 std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(const RealT* const __restrict a, RealT* const __restrict sigma, RealT* const __restrict u, RealT* const __restrict vt,
+												   const std::size_t m, const std::size_t n, const std::size_t ldA, const std::size_t ldU, const std::size_t ldVT) noexcept
+		{
+			const auto k = std::min(m, n);
+			detail::ThinSvd<LayoutA>(a, m, n, ldA, sigma,
+									 [&](const auto* const __restrict uBuf, const std::size_t ldUBuf, const auto* const __restrict vBuf,
+										 const std::size_t ldVBuf) LA_NOEXCEPT_ALWAYS_INLINE
+									 {
+										 for (auto i = std::size_t { 0 }; i < k; ++i)
+										 {
+											 for (auto r = std::size_t { 0 }; r < m; ++r)
+											 {
+												 const auto val = detail::ConvertTo<RealT>(uBuf[i * ldUBuf + r]);
+												 if constexpr (LayoutU == MatrixLayout::RowMajor)
+													 u[r * ldU + i] = val;
+												 else
+													 u[i * ldU + r] = val;
+											 }
+											 for (auto c = std::size_t { 0 }; c < n; ++c)
+											 {
+												 const auto val = detail::ConvertTo<RealT>(vBuf[i * ldVBuf + c]);
+												 if constexpr (LayoutVT == MatrixLayout::RowMajor)
+													 vt[i * ldVT + c] = val;
+												 else
+													 vt[c * ldVT + i] = val;
+											 }
+										 }
+									 });
+			return true;
+		}
 
-		constexpr auto storedTriangle = IsRowWiseMatrix<decltype(A)> ? TriangularMatrixType::Upper : TriangularMatrixType::Lower;
-		detail::ForEachColumn(B, [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE { detail::CholeskySolveWorker<storedTriangle>(x, A.Data(), CommonRows(A), CommonLeadingDimension(A)); });
-		return true;
-	}
+		template<MatrixLayout LayoutB = MatrixLayout::ColumnMajor, MatrixLayout LayoutU = MatrixLayout::ColumnMajor, MatrixLayout LayoutVT = MatrixLayout::ColumnMajor,
+				 std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(RealT* const __restrict b, const RealT* const __restrict sigma, const RealT* const __restrict u,
+												  const RealT* const __restrict vt, const std::size_t m, const std::size_t n, const std::size_t k, const std::size_t nrhs,
+												  const std::size_t ldB, const std::size_t ldU, const std::size_t ldVT) noexcept
+		{
+			const auto threshold = std::numeric_limits<RealT>::epsilon() * sigma[0];
+			std::vector<RealT> coeffs(k);
 
-	LA_ALWAYS_INLINE void SvdFactor(const IsMatrix auto& A, IsVector auto& sigma, IsMatrix auto& U, IsMatrix auto& VT) noexcept
-	{
-		const std::size_t m = CommonRows(A);
-		const std::size_t n = CommonCols(A);
-		const std::size_t k = (std::min)(m, n);
-		assert(U.Rows() == m);
-		assert(U.Cols() >= k);
-		assert(VT.Rows() >= k);
-		assert(VT.Cols() == n);
+			const auto atU = [&](const std::size_t r, const std::size_t c) noexcept
+			{
+				if constexpr (LayoutU == MatrixLayout::RowMajor)
+					return u[r * ldU + c];
+				else
+					return u[c * ldU + r];
+			};
+			const auto atVT = [&](const std::size_t r, const std::size_t c) noexcept
+			{
+				if constexpr (LayoutVT == MatrixLayout::RowMajor)
+					return vt[r * ldVT + c];
+				else
+					return vt[c * ldVT + r];
+			};
+			const auto atB = [&](const std::size_t r, const std::size_t c) noexcept -> RealT&
+			{
+				if constexpr (LayoutB == MatrixLayout::RowMajor)
+					return b[r * ldB + c];
+				else
+					return b[c * ldB + r];
+			};
 
-		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
-		detail::ThinSvd(A, sigma,
-						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) LA_NOEXCEPT_ALWAYS_INLINE
-						{
-							for (std::size_t i = 0; i < k; ++i)
-							{
-								for (std::size_t r = 0; r < m; ++r)
-									U(r, i) = detail::ConvertTo<RealT>(u[i * ldU + r]);
-								for (std::size_t c = 0; c < n; ++c)
-									VT(i, c) = detail::ConvertTo<RealT>(v[i * ldV + c]);
-							}
-						});
-	}
+			for (std::size_t col = 0; col < nrhs; ++col)
+			{
+				for (std::size_t i = 0; i < k; ++i)
+				{
+					if (sigma[i] > threshold)
+					{
+						auto dot = RealT { 0 };
+						for (auto r = std::size_t { 0 }; r < m; ++r)
+							dot += atU(r, i) * atB(r, col);
+						coeffs[i] = dot / sigma[i];
+					}
+					else
+						coeffs[i] = RealT { 0 };
+				}
+				for (auto r = std::size_t { 0 }; r < n; ++r)
+				{
+					auto sum = RealT { 0 };
+					for (auto i = std::size_t { 0 }; i < k; ++i)
+						sum += atVT(i, r) * coeffs[i];
+					atB(r, col) = sum;
+				}
+			}
+			return true;
+		}
 
-	[[nodiscard]] LA_ALWAYS_INLINE std::size_t SvdLeastSquareSolve(IsMatrix auto& B, const IsMatrix auto& A, IsVector auto& sigma,
-														 const typename std::decay_t<decltype(A)>::ScalarType rcond) noexcept
-	{
-		using RealT = typename std::decay_t<decltype(A)>::ScalarType;
-		const std::size_t m = CommonRows(A);
-		const std::size_t n = CommonCols(A);
-		const std::size_t k = (std::min)(m, n);
-		assert(B.Rows() >= (std::max)(m, n));
+		template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixLayout LayoutB = MatrixLayout::ColumnMajor, std::floating_point RealT>
+		[[nodiscard]] LA_ALWAYS_INLINE std::size_t Solve(RealT* const __restrict b, const RealT* const __restrict a, RealT* const __restrict sigma, const std::size_t m,
+														 const std::size_t n, const std::size_t nrhs, const std::size_t ldA, const std::size_t ldB,
+														 const RealT rcond = -1) noexcept
+		{
+			const auto k = std::min(m, n);
+			const auto bRows = std::max(m, n);
+			auto rank = std::size_t { 0 };
+			detail::ThinSvd<LayoutA>(a, m, n, ldA, sigma,
+									 [&](const auto* const __restrict uBuf, const std::size_t ldUBuf, const auto* const __restrict vBuf,
+										 const std::size_t ldVBuf) LA_NOEXCEPT_ALWAYS_INLINE
+									 {
+										 const auto threshold = (rcond < RealT { 0 } ? std::numeric_limits<RealT>::epsilon() : rcond) * sigma[0];
+										 while (rank < k && sigma[rank] > threshold)
+											 ++rank;
 
-		std::size_t rank = 0;
-		detail::ThinSvd(A, sigma,
-						[&](const auto* const u, const std::size_t ldU, const auto* const v, const std::size_t ldV) LA_NOEXCEPT_ALWAYS_INLINE
-						{
-							const RealT threshold = (rcond < RealT { 0 } ? std::numeric_limits<RealT>::epsilon() : rcond) * sigma[0];
-							while (rank < k && sigma[rank] > threshold)
-								++rank;
+										 using WorkT = std::remove_cvref_t<decltype(*uBuf)>;
+										 std::vector<WorkT> coefficients(k);
+										 std::vector<WorkT> column(bRows);
+										 detail::ForEachColumn<LayoutB>(b, bRows, nrhs, ldB,
+																		[&](RealT* const __restrict x) LA_NOEXCEPT_ALWAYS_INLINE
+																		{
+																			for (std::size_t r = 0; r < m; ++r)
+																				column[r] = detail::ConvertTo<WorkT>(x[r]);
+																			for (std::size_t i = 0; i < rank; ++i)
+																				coefficients[i] = Dot(uBuf + i * ldUBuf, column.data(), m) / detail::ConvertTo<WorkT>(sigma[i]);
 
-							using MatrixT = std::decay_t<decltype(A)>;
-							using WorkT = std::remove_cvref_t<decltype(*u)>;
-							Vector<WorkT, MatrixT::ProviderValue> coefficients(k);
-							Vector<WorkT, MatrixT::ProviderValue> column((std::max)(m, n));
-							detail::ForEachColumn(B,
-												  [&](auto* const x) LA_NOEXCEPT_ALWAYS_INLINE
-												  {
-													  for (std::size_t r = 0; r < m; ++r)
-														  column[r] = detail::ConvertTo<WorkT>(x[r]);
-													  for (std::size_t i = 0; i < rank; ++i)
-														  coefficients[i] = Dot(u + i * ldU, column.Data(), m) / detail::ConvertTo<WorkT>(sigma[i]);
-
-													  host::kernel::Zero(column.Data(), n);
-													  for (std::size_t i = 0; i < rank; ++i)
-														  ScaledMultiplyAddEqual(column.Data(), v + i * ldV, coefficients[i], n);
-													  for (std::size_t j = 0; j < n; ++j)
-														  x[j] = detail::ConvertTo<RealT>(column[j]);
-												  });
-						});
-		return rank;
-	}
+																			host::kernel::Zero(column.data(), n);
+																			for (std::size_t i = 0; i < rank; ++i)
+																				ScaledMultiplyAddEqual(column.data(), vBuf + i * ldVBuf, coefficients[i], n);
+																			for (std::size_t j = 0; j < n; ++j)
+																				x[j] = detail::ConvertTo<RealT>(column[j]);
+																		});
+									 });
+			return rank;
+		}
+	}	 // namespace svd
 }	 // namespace la::host::kernel

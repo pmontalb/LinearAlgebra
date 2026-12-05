@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Utilities/Assert.h"
+
 #include "Dense/Vector/Vector.h"
 #include "Sparse/Matrix/SparseMatrix.h"
 
@@ -23,7 +25,7 @@ namespace la
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
-				assert(false);
+				LA_FAIL();
 				x = {};
 				// LCOV_EXCL_STOP
 			}

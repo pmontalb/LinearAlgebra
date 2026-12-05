@@ -24,8 +24,7 @@ namespace la::host::kernel
 	template<VectorOperation OpV = VectorOperation::Set, typename RealT>
 	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -68,8 +67,8 @@ namespace la::host::kernel
 				return;
 			}
 		}
-		// LCOV_EXCL_START
 
+		// LCOV_EXCL_START
 		if constexpr (OpV == VectorOperation::Set)
 		{
 			for (std::size_t i = 0; i < count; ++i)
@@ -87,8 +86,11 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
 								   const std::size_t incZ, const std::size_t incX, const std::size_t incY) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incZ > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incY > 0);
+		LA_ASSUME(incZ > 1 || incX > 1 || incY > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -154,8 +156,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT alpha, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -192,8 +193,10 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT alpha, const std::size_t count,
 										  const std::size_t incZ, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incZ > 0);
+		LA_ASSUME(incX > 0);
+		LA_ASSUME(incZ > 1 || incX > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -234,8 +237,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Zero(RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated() && std::is_trivially_copyable_v<RealT>)
 		{
 			std::memset(x, 0, count * sizeof(RealT));
@@ -244,12 +246,14 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		for (std::size_t i = 0; i < count; ++i)
 			x[i] = RealT { 0 };
+		// LCOV_EXCL_STOP
 	}
-	// LCOV_EXCL_STOP
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Zero(RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		for (std::size_t i = 0; i < count; ++i)
 			x[i * incX] = RealT { 0 };
 	}
@@ -257,8 +261,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Fill(RealT* const __restrict x, const RealT value, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -291,6 +294,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Fill(RealT* const __restrict x, const RealT value, const std::size_t count, const std::size_t incX) noexcept
 	{
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		for (std::size_t i = 0; i < count; ++i)
 			x[i * incX] = value;
 	}
@@ -298,8 +303,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Reciprocal(RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -335,8 +339,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void Reciprocal(RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -372,8 +376,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void LinSpace(RealT* const __restrict x, const RealT x0, const RealT x1, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (count == 1)
 		{
 			x[0] = x0;
@@ -424,8 +427,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void LinSpace(RealT* const __restrict x, const RealT x0, const RealT x1, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (count == 1)
 		{
 			x[0] = x0;
@@ -480,8 +483,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Sum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(count <= static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max()) / sizeof(RealT));
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -509,8 +512,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Sum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -528,8 +531,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Minimum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -538,7 +540,7 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		RealT minVal = x[0];
 		for (std::size_t i = 1; i < count; ++i)
-			minVal = (std::min)(minVal, x[i]);
+			minVal = std::min(minVal, x[i]);
 		return minVal;
 		// LCOV_EXCL_STOP
 	}
@@ -546,19 +548,18 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Minimum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		RealT minVal = x[0];
 		for (std::size_t i = 1; i < count; ++i)
-			minVal = (std::min)(minVal, x[i * incX]);
+			minVal = std::min(minVal, x[i * incX]);
 		return minVal;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Maximum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -567,7 +568,7 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		RealT maxVal = x[0];
 		for (std::size_t i = 1; i < count; ++i)
-			maxVal = (std::max)(maxVal, x[i]);
+			maxVal = std::max(maxVal, x[i]);
 		return maxVal;
 		// LCOV_EXCL_STOP
 	}
@@ -575,19 +576,18 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Maximum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		RealT maxVal = x[0];
 		for (std::size_t i = 1; i < count; ++i)
-			maxVal = (std::max)(maxVal, x[i * incX]);
+			maxVal = std::max(maxVal, x[i * incX]);
 		return maxVal;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteMinimum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -596,7 +596,7 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		RealT minVal = static_cast<RealT>(std::abs(x[0]));
 		for (std::size_t i = 1; i < count; ++i)
-			minVal = (std::min)(minVal, static_cast<RealT>(std::abs(x[i])));
+			minVal = std::min(minVal, static_cast<RealT>(std::abs(x[i])));
 		return minVal;
 		// LCOV_EXCL_STOP
 	}
@@ -604,19 +604,18 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteMinimum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		RealT minVal = static_cast<RealT>(std::abs(x[0]));
 		for (std::size_t i = 1; i < count; ++i)
-			minVal = (std::min)(minVal, static_cast<RealT>(std::abs(x[i * incX])));
+			minVal = std::min(minVal, static_cast<RealT>(std::abs(x[i * incX])));
 		return minVal;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteMaximum(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -625,7 +624,7 @@ namespace la::host::kernel
 		// LCOV_EXCL_START
 		RealT maxVal = static_cast<RealT>(std::abs(x[0]));
 		for (std::size_t i = 1; i < count; ++i)
-			maxVal = (std::max)(maxVal, static_cast<RealT>(std::abs(x[i])));
+			maxVal = std::max(maxVal, static_cast<RealT>(std::abs(x[i])));
 		return maxVal;
 		// LCOV_EXCL_STOP
 	}
@@ -633,26 +632,25 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT AbsoluteMaximum(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		if (x == nullptr)
 		{
 			// LCOV_EXCL_START
-			assert(false);
+			LA_FAIL();
 			return RealT { 0 };
 			// LCOV_EXCL_STOP
 		}
 		RealT maxVal = static_cast<RealT>(std::abs(x[0]));
 		for (std::size_t i = 1; i < count; ++i)
-			maxVal = (std::max)(maxVal, static_cast<RealT>(std::abs(x[i * incX])));
+			maxVal = std::max(maxVal, static_cast<RealT>(std::abs(x[i * incX])));
 		return maxVal;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMinimumIndex(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -677,8 +675,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMinimumIndex(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(x[0]);
 		for (std::size_t i = 1; i < count; ++i)
@@ -696,8 +694,7 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMaximumIndex(const RealT* const __restrict x, const std::size_t count) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
 		if (!std::is_constant_evaluated())
 		{
 			if constexpr (std::floating_point<RealT>)
@@ -722,8 +719,8 @@ namespace la::host::kernel
 	template<typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMaximumIndex(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
-		assert(count > 0);
-		SIMD_ASSUME(count > 0);
+		LA_ASSUME(count > 0);
+		LA_ASSUME(incX > 1);
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(x[0]);
 		for (std::size_t i = 1; i < count; ++i)
@@ -746,7 +743,8 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ScaleColumns(RealT* const __restrict z, const RealT* const __restrict alpha, const std::size_t nRows, const std::size_t nCols,
 												   const std::size_t ldZ) noexcept
 	{
-		LA_ASSUME(nRows > 0 && nCols > 0);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		for (std::size_t j = 0; j < nCols; ++j)
 			Scale(z + j * ldZ, alpha[j], nRows);
 	}
@@ -755,7 +753,8 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void KroneckerProduct(RealT* const __restrict A, const RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha,
 													   const std::size_t nRows, const std::size_t nCols, const std::size_t ldA) noexcept
 	{
-		LA_ASSUME(nRows > 0 && nCols > 0);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		for (std::size_t j = 0; j < nCols; ++j)
 			ScaledMultiplyAddEqual(A + j * ldA, x, alpha * y[j], nRows);
 	}
@@ -765,7 +764,8 @@ namespace la::host::kernel
 													 const std::size_t ldA, const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha,
 													 const RealT beta) noexcept
 	{
-		LA_ASSUME(nRowsA > 0 && nColsA > 0);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
 		if (opA == MatrixOperation::None && opB == MatrixOperation::None)
 		{
 			for (std::size_t j = 0; j < nColsA; ++j)
@@ -803,7 +803,8 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ColumnWiseArgAbsMinimum(int* const __restrict out, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
 															  const std::size_t ldA) noexcept
 	{
-		LA_ASSUME(nRows > 0 && nCols > 0);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		for (std::size_t j = 0; j < nCols; ++j)
 			out[j] = AbsoluteMinimumIndex(A + j * ldA, nRows) + 1;
 	}
@@ -812,7 +813,8 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void ColumnWiseArgAbsMaximum(int* const __restrict out, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
 															  const std::size_t ldA) noexcept
 	{
-		LA_ASSUME(nRows > 0 && nCols > 0);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		for (std::size_t j = 0; j < nCols; ++j)
 			out[j] = AbsoluteMaximumIndex(A + j * ldA, nRows) + 1;
 	}

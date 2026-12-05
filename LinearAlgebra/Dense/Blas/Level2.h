@@ -1,13 +1,18 @@
 #pragma once
 
 #include "Routines/Host/Backend/Dense/Blas/Level2.h"
-#include "Utilities/Concepts.h"
-#include "Utilities/Config.h"
-#include "../Enums/DiagonalType.h"
-#include "Dense/Enums/MatrixOperation.h"
-#include "Dense/Enums/TriangularMatrixType.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
 
+#include "Routines/Device/Backend/Dense/Blas/Level2.h"
+
+#include "Dense/Enums/DiagonalType.h"
+#include "Dense/Enums/MatrixOperation.h"
+#include "Dense/Enums/TriangularMatrixType.h"
+#include "Utilities/Assert.h"
+#include "Utilities/Concepts.h"
+#include "Utilities/Config.h"
+
+#include <cstddef>
 #include <type_traits>
 
 namespace la
@@ -17,33 +22,65 @@ namespace la
 					const typename std::remove_cvref_t<decltype(y)>::ScalarType beta = 0) noexcept
 	{
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(YType::IsMutable);
+		using AType = std::remove_cvref_t<decltype(A)>;
+		using XType = std::remove_cvref_t<decltype(x)>;
+		static_assert(YType::ProviderValue == AType::ProviderValue);
+		static_assert(YType::ProviderValue == XType::ProviderValue);
+
 		if constexpr (IsHostObject<YType>)
 		{
 #if defined(LA_FORCE_KERNEL_L2)
-			host::kernel::Dot<OpM>(y, A, x, alpha, beta);
+			const auto nRows = A.Rows();
+			const auto nCols = A.Cols();
+			if constexpr (OpM == MatrixOperation::NoOp)
+			{
+				LA_ASSUME(y.Size() == nRows);
+				LA_ASSUME(x.Size() == nCols);
+			}
+			else
+			{
+				LA_ASSUME(y.Size() == nCols);
+				LA_ASSUME(x.Size() == nRows);
+			}
+			host::kernel::Dot<AType::Layout, OpM>(y.Data(), A.Data(), x.Data(), nRows, nCols, A.RowStride(), A.ColStride(), alpha, beta, y.Stride(), x.Stride());
 #elif defined(LA_FORCE_BACKEND_L2)
 			host::cblas::Dot<OpM>(y, A, x, alpha, beta);
 #else
 			if constexpr (host::detail::overrideLevel2)
-				host::kernel::Dot<OpM>(y, A, x, alpha, beta);
+			{
+				const auto nRows = A.Rows();
+				const auto nCols = A.Cols();
+				if constexpr (OpM == MatrixOperation::NoOp)
+				{
+					LA_ASSUME(y.Size() == nRows);
+					LA_ASSUME(x.Size() == nCols);
+				}
+				else
+				{
+					LA_ASSUME(y.Size() == nCols);
+					LA_ASSUME(x.Size() == nRows);
+				}
+				host::kernel::Dot<AType::Layout, OpM>(y.Data(), A.Data(), x.Data(), nRows, nCols, A.RowStride(), A.ColStride(), alpha, beta, y.Stride(), x.Stride());
+			}
 			else
 				host::cblas::Dot<OpM>(y, A, x, alpha, beta);
 #endif
 		}
 		else
-		{
 			device::cblas::Dot<OpM>(y, A, x, alpha, beta);
-		}
 	}
 
 	template<TriangularMatrixType T, DiagonalType D, MatrixOperation OpM = MatrixOperation::NoOp>
 	inline void TriangularSolve(IsVector auto&& b, const IsMatrix auto& A) noexcept
 	{
 		using BType = std::remove_cvref_t<decltype(b)>;
-		static_assert(BType::IsMutable);
-		static_assert(IsHostObject<BType>, "TriangularSolve is currently supported on host matrices");
-		host::cblas::TriangularSolve<T, D, OpM>(b, A);
+		using AType = std::remove_cvref_t<decltype(A)>;
+		static_assert(BType::ProviderValue == AType::ProviderValue);
+
+		if constexpr (IsHostObject<BType>)
+			host::cblas::TriangularSolve<T, D, OpM>(b, A);
+		else
+			device::cblas::TriangularSolve<T, D, OpM>(b, A);
 	}
 
 	template<MatrixOperation OpA = MatrixOperation::NoOp>
@@ -51,15 +88,17 @@ namespace la
 						   const typename std::remove_cvref_t<decltype(Y)>::ScalarType beta = 0) noexcept
 	{
 		using YType = std::remove_cvref_t<decltype(Y)>;
-		static_assert(YType::IsMutable);
+		using AType = std::remove_cvref_t<decltype(A)>;
+		using XType = std::remove_cvref_t<decltype(X)>;
+		static_assert(YType::ProviderValue == AType::ProviderValue);
+		static_assert(YType::ProviderValue == XType::ProviderValue);
+
 		if constexpr (IsHostObject<YType>)
 		{
 			for (std::size_t k = 0; k < A.Slices(); ++k)
 				Dot<OpA>(Y.Column(k), A.Slice(k), X.Column(k), alpha, beta);
 		}
 		else
-		{
-			A.BatchedDot(Y, X, OpA, alpha, beta);
-		}
+			device::cblas::BatchedDot<OpA>(Y, A, X, alpha, beta);
 	}
 }	 // namespace la

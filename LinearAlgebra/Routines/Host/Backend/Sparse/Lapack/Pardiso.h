@@ -58,7 +58,7 @@ namespace la::routines::host::mkl
 					_parameters.data(), &msglvl, nullptr, nullptr, &err);
 			return err == 0;
 #else
-			assert(false);
+			LA_FAIL();
 			return false;
 #endif
 		}
@@ -78,7 +78,7 @@ namespace la::routines::host::mkl
 					_parameters.data(), &msglvl, const_cast<T*>(rhs), solution, &err);
 			return err == 0;
 #else
-			assert(false);
+			LA_FAIL();
 			return false;
 #endif
 		}
@@ -95,7 +95,7 @@ namespace la::routines::host::mkl
 			pardiso(_handle, &maxfct, &mnum, &matrixType, &phase, &n, nullptr, nullptr, nullptr, permutation, nullptr, _parameters.data(), &msglvl, nullptr, nullptr, &err);
 			LA_ASSUME(err == 0);
 #else
-			assert(false);
+			LA_FAIL();
 #endif
 		}
 

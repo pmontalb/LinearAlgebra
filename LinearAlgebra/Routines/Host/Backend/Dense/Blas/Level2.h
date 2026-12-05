@@ -8,7 +8,6 @@
 #include "Dense/Enums/MatrixOperation.h"
 #include "Dense/Enums/TriangularMatrixType.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
-#include "Routines/Device/Dense/Blas/Level2.h"
 
 #ifdef LA_USE_EIGEN
 	#include "Routines/Host/Kernels/EigenMap.h"
@@ -45,7 +44,7 @@ namespace la::host::cblas
 		using RealT = typename MatT::ScalarType;
 		if (!A.IsInnerContiguous())
 		{
-			kernel::Dot<OpM>(y, A, x, alpha, beta);
+			kernel::Dot<MatT::Layout, OpM>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), alpha, beta, y.Stride(), x.Stride());
 			return;
 		}
 		const CBLAS_ORDER order = IsRowWiseMatrix<MatT> ? CblasRowMajor : CblasColMajor;
@@ -60,9 +59,10 @@ namespace la::host::cblas
 		else if constexpr (std::is_same_v<RealT, float>)
 			cblas_sgemv(order, trans, m, n, alpha, A.Data(), ld, x.Data(), incX, beta, y.Data(), incY);
 		else
-			kernel::Dot<OpM>(y, A, x, alpha, beta);
+			kernel::Dot<MatT::Layout, OpM>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), alpha, beta, y.Stride(), x.Stride());
 #else
-		kernel::Dot<OpM>(y, A, x, alpha, beta);
+		using MatT = std::decay_t<decltype(A)>;
+		kernel::Dot<MatT::Layout, OpM>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), alpha, beta, y.Stride(), x.Stride());
 #endif
 	}
 
@@ -70,8 +70,8 @@ namespace la::host::cblas
 	LA_ALWAYS_INLINE void TriangularSolve(IsVector auto&& b, const IsMatrix auto& A) noexcept
 	{
 		static_assert(IsHostObject<decltype(b)> && IsHostObject<decltype(A)>);
-		assert(A.Rows() == A.Cols());
-		assert(b.Size() == A.Rows());
+		LA_ASSUME(A.Rows() == A.Cols());
+		LA_ASSUME(b.Size() == A.Rows());
 #ifdef LA_USE_EIGEN
 		constexpr unsigned int triMode = static_cast<unsigned int>(T == TriangularMatrixType::Upper ? Eigen::Upper : Eigen::Lower) |
 										 (D == DiagonalType::Unit ? static_cast<unsigned int>(Eigen::UnitDiag) : 0u);
@@ -94,29 +94,7 @@ namespace la::host::cblas
 		else if constexpr (std::is_same_v<RealT, float>)
 			cblas_strsv(order, uplo, trans, diag, n, A.Data(), ld, b.Data(), incB);
 #else
-		assert(false && "TriangularSolve requires a CBLAS backend");
+		LA_FAIL();
 #endif
 	}
 }	 // namespace la::host::cblas
-
-namespace la::device::cblas
-{
-	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	LA_ALWAYS_INLINE void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const typename std::remove_cvref_t<decltype(y)>::ScalarType alpha = 1,
-					const typename std::remove_cvref_t<decltype(y)>::ScalarType beta = 0) noexcept
-	{
-		using YType = std::remove_cvref_t<decltype(y)>;
-		using MatT = std::remove_cvref_t<decltype(A)>;
-		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(YType::IsMutable);
-		static_assert(!IsHostObject<YType> && !IsHostObject<MatT> && !IsHostObject<XType>);
-		static_assert(YType::ProviderValue == MatT::ProviderValue && YType::ProviderValue == XType::ProviderValue);
-		if (A.Empty())
-			return;
-		assert(A.IsInnerContiguous() && y.IsContiguous() && x.IsContiguous());
-		const std::size_t colRows = (MatT::Layout == MatrixLayout::ColumnMajor) ? A.Rows() : A.Cols();
-		const std::size_t colCols = (MatT::Layout == MatrixLayout::ColumnMajor) ? A.Cols() : A.Rows();
-		const auto effOp = (MatT::Layout == MatrixLayout::ColumnMajor) ? OpM : (OpM == MatrixOperation::None ? MatrixOperation::Transpose : MatrixOperation::None);
-		la::routines::device::Dot<YType::ProviderValue>(y.Data(), A.Data(), colRows, colCols, A.LeadingDimension(), x.Data(), effOp, alpha, beta);
-	}
-}	 // namespace la::device::cblas

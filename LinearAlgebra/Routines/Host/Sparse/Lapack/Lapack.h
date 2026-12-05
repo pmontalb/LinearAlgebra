@@ -15,7 +15,14 @@ namespace la::routines::host
 										  const std::size_t nRows, const std::size_t nCols, const MatrixOperation opB) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(out != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && rhs != nullptr && workBuffer != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(rhs != nullptr);
+		LA_ASSUME(workBuffer != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 
 		const RealT* const __restrict lowerDiag = (opB == MatrixOperation::None) ? lower : (upper - 1);
 		const RealT* const __restrict upperDiag = (opB == MatrixOperation::None) ? upper : (lower + 1);
@@ -50,7 +57,12 @@ namespace la::routines::host
 												   const MatrixOperation opB) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(out != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 
 		std::vector<RealT> workBuffer(nRows);
 		const RealT* const __restrict lowerDiag = (opB == MatrixOperation::None) ? lower : (upper - 1);

@@ -16,7 +16,10 @@ namespace la::routines::cuda
 								 const std::size_t nnz, const RealT* const __restrict x, const std::size_t sizeX, std::uintptr_t& workPtr, std::size_t& workSize,
 								 const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(y != nullptr && x != nullptr && sizeY > 0 && sizeX > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(sizeY > 0);
+		LA_ASSUME(sizeX > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 
@@ -55,7 +58,7 @@ namespace la::routines::cuda
 			std::size_t bufferSize;
 			cusparseSpMV_bufferSize(cuSparseHandle, cusparseOperation[static_cast<int>(opA)], &alpha, reinterpret_cast<cusparseSpMatDescr_t>(sparseHandle), xDescr, &beta, yDescr,
 									detail::CuSparseTraits<domain>::Type, spmvAlg, &bufferSize);
-			assert(bufferSize == workSize);
+			LA_ASSUME(bufferSize == workSize);
 #endif
 		}
 
@@ -79,7 +82,14 @@ namespace la::routines::cuda
 										const std::size_t strideRowsA, const std::size_t strideValuesA, const std::size_t strideX, const MatrixOperation opA, const RealT alpha,
 										const RealT beta) noexcept
 	{
-		LA_ASSUME(y != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && x != nullptr && nRowsA > 0 && nColsA > 0 && nCubes > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nCubes > 0);
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 
 		static constexpr auto nStreams = 32;

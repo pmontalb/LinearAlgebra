@@ -34,7 +34,7 @@ namespace la
 	constexpr VectorView<T, ProviderT, Dynamic, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset, const std::size_t count) noexcept
 		requires IsMutable
 	{
-		assert(offset + count <= Size());
+		LA_ASSUME(offset + count <= Size());
 		return VectorView<ValueType, ProviderT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
 	}
 
@@ -42,7 +42,7 @@ namespace la
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset,
 																																				   const std::size_t count) const noexcept
 	{
-		assert(offset + count <= Size());
+		LA_ASSUME(offset + count <= Size());
 		return VectorView<const ScalarType, ProviderT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
 	}
 
@@ -52,7 +52,7 @@ namespace la
 		requires IsMutable
 	{
 		static_assert(SubSizeT != Dynamic, "Use SubVector(offset, count) for dynamic subvector sizes");
-		assert(offset + SubSizeT <= Size());
+		LA_ASSUME(offset + SubSizeT <= Size());
 		return VectorView<ValueType, ProviderT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
 	}
 
@@ -61,7 +61,7 @@ namespace la
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, SubSizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset) const noexcept
 	{
 		static_assert(SubSizeT != Dynamic, "Use SubVector(offset, count) for dynamic subvector sizes");
-		assert(offset + SubSizeT <= Size());
+		LA_ASSUME(offset + SubSizeT <= Size());
 		return VectorView<const ScalarType, ProviderT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
 	}
 
@@ -105,14 +105,21 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT, "Cannot CopyFrom across different providers");
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>, "ScalarType mismatch in CopyFrom");
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize), "Static vector sizes do not match");
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		if (Empty())
 			return Self();
 
 		if constexpr (OnHost<ProviderT>())
 		{
-			host::kernel::Copy(Data(), rhs.Data(), Size(), Stride(), rhs.Stride());
+			if constexpr (StrideT == 1 && OtherType::StaticStride == 1)
+				host::kernel::Copy(Data(), rhs.Data(), Size());
+			else if constexpr ((StrideT != Dynamic && StrideT > 1) || (OtherType::StaticStride != Dynamic && OtherType::StaticStride > 1))
+				host::kernel::Copy(Data(), rhs.Data(), Size(), Stride(), rhs.Stride());
+			else if (Stride() == 1 && rhs.Stride() == 1)
+				host::kernel::Copy(Data(), rhs.Data(), Size());
+			else
+				host::kernel::Copy(Data(), rhs.Data(), Size(), Stride(), rhs.Stride());
 		}
 		else
 		{
@@ -146,7 +153,7 @@ namespace la
 	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
-		assert(Size() == rhs.size());
+		LA_ASSUME(Size() == rhs.size());
 		if (Empty())
 			return Self();
 
@@ -205,7 +212,16 @@ namespace la
 			return Self();
 
 		if constexpr (OnHost<ProviderT>())
-			host::kernel::Reciprocal(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				host::kernel::Reciprocal(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				host::kernel::Reciprocal(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				host::kernel::Reciprocal(Data(), Size());
+			else
+				host::kernel::Reciprocal(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			la::routines::Reciprocal<ProviderT>(Data(), Size());
 		else
@@ -225,7 +241,16 @@ namespace la
 			return Self();
 
 		if constexpr (OnHost<ProviderT>())
-			host::kernel::LinSpace(Data(), x0, x1, Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				host::kernel::LinSpace(Data(), x0, x1, Size());
+			else if constexpr (StrideT != Dynamic)
+				host::kernel::LinSpace(Data(), x0, x1, Size(), Stride());
+			else if (Stride() == 1)
+				host::kernel::LinSpace(Data(), x0, x1, Size());
+			else
+				host::kernel::LinSpace(Data(), x0, x1, Size(), Stride());
+		}
 		else if (IsContiguous())
 			la::routines::LinSpace<ProviderT>(Data(), x0, x1, Size());
 		else
@@ -305,7 +330,7 @@ namespace la
 		using OtherType = std::remove_cvref_t<OtherVecT>;
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
-		assert(Size() == other.Size());
+		LA_ASSUME(Size() == other.Size());
 
 		if (Empty())
 			return Self();
@@ -334,7 +359,7 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		static constexpr std::size_t OutSizeT = detail::CommonStaticExtent(SizeT, OtherType::StaticSize);
 		Vector<ScalarType, ProviderT, OutSizeT> ret(*this);
@@ -353,7 +378,7 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		if (Empty())
 			return Self();
@@ -382,14 +407,21 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		if (Empty())
 			return Self();
 
 		if constexpr (OnHost<ProviderT>())
 		{
-			host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size(), Stride(), rhs.Stride());
+			if constexpr (StrideT == 1 && OtherType::StaticStride == 1)
+				host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size());
+			else if constexpr ((StrideT != Dynamic && StrideT > 1) || (OtherType::StaticStride != Dynamic && OtherType::StaticStride > 1))
+				host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size(), Stride(), rhs.Stride());
+			else if (Stride() == 1 && rhs.Stride() == 1)
+				host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size());
+			else
+				host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size(), Stride(), rhs.Stride());
 		}
 		else if (IsContiguous() && rhs.IsContiguous())
 		{
@@ -413,7 +445,7 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		if (Empty())
 			return ScalarType(0);
@@ -434,7 +466,16 @@ namespace la
 	int VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMinimumIndex() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::AbsoluteMinimumIndex(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::AbsoluteMinimumIndex(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::AbsoluteMinimumIndex(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::AbsoluteMinimumIndex(Data(), Size());
+			else
+				return host::kernel::AbsoluteMinimumIndex(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::ArgAbsMin<ProviderT>(Data(), Size(), Stride());
 		else
@@ -448,7 +489,16 @@ namespace la
 	int VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMaximumIndex() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::AbsoluteMaximumIndex(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::AbsoluteMaximumIndex(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::AbsoluteMaximumIndex(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::AbsoluteMaximumIndex(Data(), Size());
+			else
+				return host::kernel::AbsoluteMaximumIndex(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::ArgAbsMax<ProviderT>(Data(), Size(), Stride());
 		else
@@ -462,7 +512,16 @@ namespace la
 	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMinimum() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::AbsoluteMinimum(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::AbsoluteMinimum(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::AbsoluteMinimum(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::AbsoluteMinimum(Data(), Size());
+			else
+				return host::kernel::AbsoluteMinimum(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::AbsMin<ProviderT>(Data(), Size());
 		else
@@ -476,7 +535,16 @@ namespace la
 	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMaximum() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::AbsoluteMaximum(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::AbsoluteMaximum(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::AbsoluteMaximum(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::AbsoluteMaximum(Data(), Size());
+			else
+				return host::kernel::AbsoluteMaximum(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::AbsMax<ProviderT>(Data(), Size());
 		else
@@ -490,7 +558,16 @@ namespace la
 	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Minimum() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::Minimum(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::Minimum(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::Minimum(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::Minimum(Data(), Size());
+			else
+				return host::kernel::Minimum(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::Min<ProviderT>(Data(), Size());
 		else
@@ -504,7 +581,16 @@ namespace la
 	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Maximum() const noexcept
 	{
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::Maximum(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::Maximum(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::Maximum(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::Maximum(Data(), Size());
+			else
+				return host::kernel::Maximum(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::Max<ProviderT>(Data(), Size());
 		else
@@ -521,7 +607,16 @@ namespace la
 			return ScalarType(0);
 
 		if constexpr (OnHost<ProviderT>())
-			return host::kernel::Sum(Data(), Size(), Stride());
+		{
+			if constexpr (StrideT == 1)
+				return host::kernel::Sum(Data(), Size());
+			else if constexpr (StrideT != Dynamic)
+				return host::kernel::Sum(Data(), Size(), Stride());
+			else if (Stride() == 1)
+				return host::kernel::Sum(Data(), Size());
+			else
+				return host::kernel::Sum(Data(), Size(), Stride());
+		}
 		else if (IsContiguous())
 			return la::routines::Sum<ProviderT>(Data(), Size());
 		else
@@ -554,7 +649,7 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
-		assert(Size() == rhs.Size());
+		LA_ASSUME(Size() == rhs.Size());
 
 		static constexpr std::size_t OutSizeT = detail::CommonStaticExtent(SizeT, OtherType::StaticSize);
 		Vector<ScalarType, ProviderT, OutSizeT> ret(*this);
@@ -590,10 +685,10 @@ namespace la
 		else
 			loaded = npypp::LoadCompressedFull<ScalarType>(file.c_str()).begin()->second;
 
-		assert(loaded.shape.size() == 1);
+		LA_ASSUME(loaded.shape.size() == 1);
 		if constexpr (DerivedT::IsView || SizeT != Dynamic)
 		{
-			assert(Size() == loaded.shape[0]);
+			LA_ASSUME(Size() == loaded.shape[0]);
 			CopyFrom(loaded.data);
 		}
 		else

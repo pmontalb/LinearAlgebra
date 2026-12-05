@@ -22,7 +22,9 @@ namespace la::routines::host
 	[[nodiscard]] LA_ALWAYS_INLINE bool LuFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, int* const __restrict pivot) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && pivot != nullptr && nRows > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(pivot != nullptr);
+		LA_ASSUME(nRows > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr ((std::is_same_v<RealT, float> || std::is_same_v<RealT, double>) && std::is_same_v<int, lapack_int>)
@@ -80,7 +82,11 @@ namespace la::routines::host
 												const std::size_t nColsRhs, const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(luFactorization != nullptr && rhs != nullptr && pivot != nullptr && nRows > 0 && nColsRhs > 0);
+		LA_ASSUME(luFactorization != nullptr);
+		LA_ASSUME(rhs != nullptr);
+		LA_ASSUME(pivot != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nColsRhs > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr ((std::is_same_v<RealT, float> || std::is_same_v<RealT, double>) && std::is_same_v<int, lapack_int>)
@@ -164,7 +170,9 @@ namespace la::routines::host
 	[[nodiscard]] LA_ALWAYS_INLINE bool QrFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && tau != nullptr && nRows > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(tau != nullptr);
+		LA_ASSUME(nRows > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr (std::is_same_v<RealT, float> || std::is_same_v<RealT, double>)
@@ -220,7 +228,11 @@ namespace la::routines::host
 												const std::size_t nColsRhs, const std::size_t ldRhs, const RealT* const __restrict tau, const MatrixOperation opA) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(qrFactorization != nullptr && rhs != nullptr && tau != nullptr && nRows > 0 && nColsRhs > 0);
+		LA_ASSUME(qrFactorization != nullptr);
+		LA_ASSUME(rhs != nullptr);
+		LA_ASSUME(tau != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nColsRhs > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr (std::is_same_v<RealT, float> || std::is_same_v<RealT, double>)

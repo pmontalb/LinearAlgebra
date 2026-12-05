@@ -5,6 +5,7 @@
 #include "Utilities/Concepts.h"
 #include "Utilities/Config.h"
 #include "Dense/Enums/MatrixOperation.h"
+#include "Dense/Matrix/Extent.h"
 #include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
 
 #ifdef LA_USE_EIGEN
@@ -21,8 +22,16 @@ namespace la::host::lapacke
 {
 	[[nodiscard]] LA_ALWAYS_INLINE auto InfinityNorm(const IsVector auto& x) noexcept
 	{
-		static_assert(IsHostObject<decltype(x)>);
-		return kernel::InfinityNorm(x.Data(), x.Size(), x.Stride());
+		using XType = std::remove_cvref_t<decltype(x)>;
+		static_assert(IsHostObject<XType>);
+		if constexpr (XType::StaticStride == 1)
+			return kernel::InfinityNorm(x.Data(), x.Size());
+		else if constexpr (XType::StaticStride != Dynamic)
+			return kernel::InfinityNorm(x.Data(), x.Size(), x.Stride());
+		else if (x.Stride() == 1)
+			return kernel::InfinityNorm(x.Data(), x.Size());
+		else
+			return kernel::InfinityNorm(x.Data(), x.Size(), x.Stride());
 	}
 
 	namespace plu
@@ -48,9 +57,9 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-				return kernel::PluFactor(A, P);
+				return kernel::plu::Factor(A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A));
 #else
-			return kernel::PluFactor(A, P);
+			return kernel::plu::Factor(A.Data(), P.Data(), CommonRows(A), CommonLeadingDimension(A));
 #endif
 		}
 
@@ -79,9 +88,13 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-				return kernel::PluSolve<OpM>(B, A, P);
+				return kernel::plu::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), P.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																		   CommonLeadingDimension(B));
 #else
-			return kernel::PluSolve<OpM>(B, A, P);
+			using MatT = std::decay_t<decltype(A)>;
+			using RhsT = std::decay_t<decltype(B)>;
+			return kernel::plu::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), P.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																	   CommonLeadingDimension(B));
 #endif
 		}
 	}	 // namespace plu
@@ -107,9 +120,10 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-				return kernel::CholeskyFactor(A);
+				return kernel::chol::Factor<MatT::Layout>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
 #else
-			return kernel::CholeskyFactor(A);
+			using MatT = std::decay_t<decltype(A)>;
+			return kernel::chol::Factor<MatT::Layout>(A.Data(), CommonRows(A), CommonLeadingDimension(A));
 #endif
 		}
 
@@ -135,9 +149,11 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-				return kernel::CholeskySolve(B, A);
+				return kernel::chol::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A), CommonLeadingDimension(B));
 #else
-			return kernel::CholeskySolve(B, A);
+			using MatT = std::decay_t<decltype(A)>;
+			using RhsT = std::decay_t<decltype(B)>;
+			return kernel::chol::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A), CommonLeadingDimension(B));
 #endif
 		}
 	}	 // namespace chol
@@ -164,13 +180,9 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-			{
-				kernel::QrFactor(A, tau);
-				return true;
-			}
+				return kernel::qr::Factor(A.Data(), tau.Data(), CommonRows(A), CommonLeadingDimension(A));
 #else
-			kernel::QrFactor(A, tau);
-			return true;
+			return kernel::qr::Factor(A.Data(), tau.Data(), CommonRows(A), CommonLeadingDimension(A));
 #endif
 		}
 
@@ -225,18 +237,18 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-			{
-				kernel::QrSolve<OpM>(B, A, tau);
-				return true;
-			}
+				return kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), tau.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																		  CommonLeadingDimension(B));
 #else
-			kernel::QrSolve<OpM>(B, A, tau);
-			return true;
+			using MatT = std::decay_t<decltype(A)>;
+			using RhsT = std::decay_t<decltype(B)>;
+			return kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), tau.Data(), CommonRows(A), CommonCols(B), CommonLeadingDimension(A),
+																	  CommonLeadingDimension(B));
 #endif
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] LA_ALWAYS_INLINE bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, IsMatrix auto&& A) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)>);
 #if defined(LA_USE_EIGEN)
@@ -269,9 +281,13 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-				return kernel::QrLeastSquareSolve<OpM>(B, A);
+				return kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																		  CommonLeadingDimension(B));
 #else
-			return kernel::QrLeastSquareSolve<OpM>(B, A);
+			using MatT = std::decay_t<decltype(A)>;
+			using RhsT = std::decay_t<decltype(B)>;
+			return kernel::qr::Solve<MatT::Layout, RhsT::Layout, OpM>(B.Data(), A.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																	  CommonLeadingDimension(B));
 #endif
 		}
 	}	 // namespace qr
@@ -309,55 +325,32 @@ namespace la::host::lapacke
 				return info == 0;
 			}
 			else
-			{
-				kernel::SvdFactor(A, sigma, U, VT);
-				return true;
-			}
+				return kernel::svd::Factor<MatT::Layout, UT::Layout, VTT::Layout>(A.Data(), sigma.Data(), U.Data(), VT.Data(), CommonRows(A), CommonCols(A),
+																				  CommonLeadingDimension(A), CommonLeadingDimension(U), CommonLeadingDimension(VT));
 #else
-			kernel::SvdFactor(A, sigma, U, VT);
-			return true;
+			using MatT = std::decay_t<decltype(A)>;
+			using UT = std::decay_t<decltype(U)>;
+			using VTT = std::decay_t<decltype(VT)>;
+			return kernel::svd::Factor<MatT::Layout, UT::Layout, VTT::Layout>(A.Data(), sigma.Data(), U.Data(), VT.Data(), CommonRows(A), CommonCols(A),
+																			  CommonLeadingDimension(A), CommonLeadingDimension(U), CommonLeadingDimension(VT));
 #endif
 		}
 
 		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsVector auto& sigma, const IsMatrix auto& U, const IsMatrix auto& VT) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(sigma)> && IsHostObject<decltype(U)> && IsHostObject<decltype(VT)>);
-			using MatT = std::decay_t<decltype(U)>;
-			using RealT = typename MatT::ScalarType;
-			const std::size_t m = U.Rows();
-			const std::size_t k = sigma.Size();
-			const std::size_t n = VT.Cols();
-			assert(B.Rows() >= (std::max)(m, n));
-			const RealT threshold = std::numeric_limits<RealT>::epsilon() * sigma[0];
-			Vector<RealT, MatT::ProviderValue> coeffs(k);
-
-			for (std::size_t col = 0; col < B.Cols(); ++col)
-			{
-				for (std::size_t i = 0; i < k; ++i)
-				{
-					if (sigma[i] > threshold)
-					{
-						RealT dot = RealT { 0 };
-						for (std::size_t r = 0; r < m; ++r)
-							dot += U(r, i) * B(r, col);
-						coeffs[i] = dot / sigma[i];
-					}
-					else
-						coeffs[i] = RealT { 0 };
-				}
-				for (std::size_t r = 0; r < n; ++r)
-				{
-					RealT sum = RealT { 0 };
-					for (std::size_t i = 0; i < k; ++i)
-						sum += VT(i, r) * coeffs[i];
-					B(r, col) = sum;
-				}
-			}
-			return true;
+			using RhsT = std::decay_t<decltype(B)>;
+			using UT = std::decay_t<decltype(U)>;
+			using VTT = std::decay_t<decltype(VT)>;
+			const auto m = CommonRows(U);
+			const auto n = CommonCols(VT);
+			LA_ASSUME(B.Rows() >= std::max(m, n));
+			return kernel::svd::Solve<RhsT::Layout, UT::Layout, VTT::Layout>(B.Data(), sigma.Data(), U.Data(), VT.Data(), m, n, sigma.Size(), CommonCols(B),
+																			 CommonLeadingDimension(B), CommonLeadingDimension(U), CommonLeadingDimension(VT));
 		}
 
-		[[nodiscard]] LA_ALWAYS_INLINE bool LeastSquareSolve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
-												   const typename std::decay_t<decltype(A)>::ScalarType singularValueTolerance = -1) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
+												  const typename std::decay_t<decltype(A)>::ScalarType singularValueTolerance = -1) noexcept
 		{
 			static_assert(IsHostObject<decltype(B)> && IsHostObject<decltype(A)> && IsHostObject<decltype(sigma)>);
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
@@ -382,11 +375,15 @@ namespace la::host::lapacke
 			}
 			else
 			{
-				(void)kernel::SvdLeastSquareSolve(B, A, sigma, singularValueTolerance);
+				(void)kernel::svd::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), sigma.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																	 CommonLeadingDimension(B), singularValueTolerance);
 				return true;
 			}
 #else
-			(void)kernel::SvdLeastSquareSolve(B, A, sigma, singularValueTolerance);
+			using MatT = std::decay_t<decltype(A)>;
+			using RhsT = std::decay_t<decltype(B)>;
+			(void)kernel::svd::Solve<MatT::Layout, RhsT::Layout>(B.Data(), A.Data(), sigma.Data(), CommonRows(A), CommonCols(A), CommonCols(B), CommonLeadingDimension(A),
+																 CommonLeadingDimension(B), singularValueTolerance);
 			return true;
 #endif
 		}

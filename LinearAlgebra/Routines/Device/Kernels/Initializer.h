@@ -65,42 +65,42 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] inline bool Copy(RealT* const __restrict, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Zero(RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Fill(RealT* const __restrict, const RealT, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Reciprocal(RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool LinSpace(RealT* const __restrict, const RealT, const RealT, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Eye(RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

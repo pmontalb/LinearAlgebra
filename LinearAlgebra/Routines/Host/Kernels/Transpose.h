@@ -62,7 +62,8 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void Transpose(RealT* const __restrict out, const RealT* const __restrict in, const std::size_t nRows, const std::size_t nCols,
 												const std::size_t ldOut, const std::size_t ldIn) noexcept
 	{
-		LA_ASSUME(nRows > 0 && nCols > 0);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		if (!std::is_constant_evaluated())
 		{

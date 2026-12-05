@@ -11,7 +11,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool SparseAddEqual(RealT* const __restrict z, const std::size_t sizeZ, const RealT* const __restrict xValues, const int* const __restrict xIndices,
 									  const std::size_t nnz, const RealT alpha) noexcept
 	{
-		LA_ASSUME(z != nullptr && xValues != nullptr && xIndices != nullptr && sizeZ > 0 && nnz > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(xValues != nullptr);
+		LA_ASSUME(xIndices != nullptr);
+		LA_ASSUME(sizeZ > 0);
+		LA_ASSUME(nnz > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 		constexpr auto domain = DomainTypeTraits<RealT>::Domain;
 

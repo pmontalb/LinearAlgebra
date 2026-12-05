@@ -28,7 +28,10 @@ namespace la::routines::device
 									const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(y != nullptr && x != nullptr && sizeY > 0 && sizeX > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(sizeY > 0);
+		LA_ASSUME(sizeX > 0);
 		LA_INVOKE_DEVICE_SPARSE_L2(SparseDot, y, sizeY, csrHandle, values, colIndices, rowPtr, nRows, nCols, nnz, x, sizeX, workPtr, workSize, opA, alpha, beta);
 	}
 
@@ -40,7 +43,14 @@ namespace la::routines::device
 										   const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(y != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && x != nullptr && nRowsA > 0 && nColsA > 0 && nCubes > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nCubes > 0);
 		LA_INVOKE_DEVICE_SPARSE_L2(BatchedSparseDot, y, ldY, nRowsY, values, colIndices, rowPtr, nRowsA, nColsA, nnzPerCube, nCubes, x, ldX, nRowsX, strideRowsA, strideValuesA,
 								   strideX, opB, alpha, beta);
 	}
@@ -50,7 +60,12 @@ namespace la::routines::device
 										 const RealT* const __restrict x, const std::size_t n, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(y != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && x != nullptr && n >= 3);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(n >= 3);
 		LA_INVOKE_DEVICE_SPARSE_L2(TridiagonalDot, y, lower, diag, upper, x, n, opA, alpha, beta);
 	}
 

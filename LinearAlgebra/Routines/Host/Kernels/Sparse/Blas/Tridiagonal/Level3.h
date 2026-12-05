@@ -453,8 +453,7 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void MultiplyEqual(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower,
 													const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
 		if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
@@ -469,8 +468,7 @@ namespace la::host::kernel
 											   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 											   const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
 		if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
@@ -485,8 +483,7 @@ namespace la::host::kernel
 														   const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols,
 														   const std::size_t nPaddedCols, const std::size_t ld) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
 		if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
@@ -501,8 +498,7 @@ namespace la::host::kernel
 													  const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
 													  const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut, const std::size_t ld) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
 		if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
@@ -516,8 +512,7 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void MultiplyEqual(RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY, const RealT* const __restrict lower,
 								 const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 		std::size_t j = 0;
 		for (; j + detail::multiplyEqualColumnBlockSize <= ncY; j += detail::multiplyEqualColumnBlockSize)
 		{
@@ -548,8 +543,7 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict Out, const std::size_t ldOut, const RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY,
 							const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 		std::size_t j = 0;
 		for (; j + detail::multiplyEqualColumnBlockSize <= ncY; j += detail::multiplyEqualColumnBlockSize)
 		{

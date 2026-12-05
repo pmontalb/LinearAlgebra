@@ -21,7 +21,8 @@ namespace la::host::cblas
 		static_assert(YType::IsMutable);
 		static_assert(IsHostObject<YType> && IsHostObject<AType>);
 		static_assert(AType::Format == SparseFormat::CSR);
-		assert(y.IsContiguous() && x.IsContiguous());
+		LA_ASSUME(y.IsContiguous());
+		LA_ASSUME(x.IsContiguous());
 
 		if (A.NonZeroes() == 0)
 		{

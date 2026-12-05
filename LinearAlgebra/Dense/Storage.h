@@ -8,9 +8,11 @@
 
 namespace la::detail
 {
+	static constexpr std::size_t cacheLineBytes = 64;
+
 	// Inline 64-byte aligned stack storage for static-extent host containers (zero heap allocations).
 	template<typename T, std::size_t CapacityT>
-	struct alignas(64) StaticStorage
+	struct alignas(cacheLineBytes) StaticStorage
 	{
 		static constexpr bool IsStatic = true;
 		static constexpr std::size_t Capacity = CapacityT;
@@ -44,15 +46,16 @@ namespace la::detail
 
 		void Allocate(const std::size_t count) noexcept
 		{
+			LA_ASSUME(count > 0);
+
 			ptr = nullptr;
-			if (count > 0)
-				la::routines::Alloc<ProviderT>(ptr, count);
+			routines::Alloc<ProviderT>(ptr, count);
 		}
 
 		void Deallocate() noexcept
 		{
 			if (ptr != nullptr)
-				la::routines::Free<ProviderT>(ptr);
+				routines::Free<ProviderT>(ptr);
 		}
 	};
 }	 // namespace la::detail

@@ -36,7 +36,7 @@ namespace la
 	constexpr SparseVectorView<T, ProviderT> SparseMatrixBase<DerivedT, T, ProviderT, FormatT>::Row(const std::size_t row) noexcept
 		requires (IsMutable && FormatT == SparseFormat::CSR && OnHost<ProviderT>())
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		const int* const rowPtr = OuterPointersData();
 		const auto begin = static_cast<std::size_t>(rowPtr[row]);
 		const auto end = static_cast<std::size_t>(rowPtr[row + 1]);
@@ -48,7 +48,7 @@ namespace la
 		const std::size_t row) const noexcept
 		requires (FormatT == SparseFormat::CSR && OnHost<ProviderT>())
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		const int* const rowPtr = OuterPointersData();
 		const auto begin = static_cast<std::size_t>(rowPtr[row]);
 		const auto end = static_cast<std::size_t>(rowPtr[row + 1]);
@@ -59,7 +59,7 @@ namespace la
 	constexpr SparseVectorView<T, ProviderT> SparseMatrixBase<DerivedT, T, ProviderT, FormatT>::Column(const std::size_t col) noexcept
 		requires (IsMutable && FormatT == SparseFormat::CSC && OnHost<ProviderT>())
 	{
-		assert(col < Cols());
+		LA_ASSUME(col < Cols());
 		const int* const colPtr = OuterPointersData();
 		const auto begin = static_cast<std::size_t>(colPtr[col]);
 		const auto end = static_cast<std::size_t>(colPtr[col + 1]);
@@ -71,7 +71,7 @@ namespace la
 		const std::size_t col) const noexcept
 		requires (FormatT == SparseFormat::CSC && OnHost<ProviderT>())
 	{
-		assert(col < Cols());
+		LA_ASSUME(col < Cols());
 		const int* const colPtr = OuterPointersData();
 		const auto begin = static_cast<std::size_t>(colPtr[col]);
 		const auto end = static_cast<std::size_t>(colPtr[col + 1]);
@@ -194,7 +194,8 @@ namespace la
 																Vector<ScalarType, ProviderT>& workBuffer, const MatrixOperation lhsOperation, const ScalarType alpha,
 																const ScalarType beta) const noexcept
 	{
-		assert(out.IsContiguous() && rhs.IsContiguous());
+		LA_ASSUME(out.IsContiguous());
+		LA_ASSUME(rhs.IsContiguous());
 		if constexpr (FormatT == SparseFormat::CSC)
 		{
 			Transposed().Dot(out, rhs, workBuffer, detail::FlipMatrixOperation(lhsOperation), alpha, beta);
@@ -252,9 +253,9 @@ namespace la
 	DerivedT& SparseMatrixBase<DerivedT, T, ProviderT, FormatT>::AddEqual(const OtherMatT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
-		assert(Rows() == rhs.Rows());
-		assert(Cols() == rhs.Cols());
-		assert(NonZeroes() == rhs.NonZeroes());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
+		LA_ASSUME(NonZeroes() == rhs.NonZeroes());
 		if (NonZeroes() > 0)
 			Values().AddEqual(rhs.Values(), alpha);
 		return Self();
@@ -367,7 +368,7 @@ namespace la
 	SparseMatrix<typename SparseMatrixBase<DerivedT, T, ProviderT, FormatT>::ScalarType, ProviderT, SparseFormat::CSR> SparseMatrixBase<DerivedT, T, ProviderT, FormatT>::Multiply(
 		const OtherMatT& rhs) const noexcept
 	{
-		assert(Cols() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Rows());
 
 		if constexpr (FormatT != SparseFormat::CSR)
 		{

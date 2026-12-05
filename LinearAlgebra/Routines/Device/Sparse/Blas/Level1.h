@@ -25,7 +25,11 @@ namespace la::routines::device
 										 const std::size_t nnz, const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && xValues != nullptr && xIndices != nullptr && sizeZ > 0 && nnz > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(xValues != nullptr);
+		LA_ASSUME(xIndices != nullptr);
+		LA_ASSUME(sizeZ > 0);
+		LA_ASSUME(nnz > 0);
 		LA_INVOKE_DEVICE_SPARSE_L1(SparseAddEqual, z, sizeZ, xValues, xIndices, nnz, alpha);
 	}
 
@@ -34,7 +38,12 @@ namespace la::routines::device
 											const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nnz) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(csrHandle == 0 && values != nullptr && colIndices != nullptr && rowPtr != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(csrHandle == 0);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_SPARSE_L1(AllocateCsrHandle, csrHandle, values, colIndices, rowPtr, nRows, nCols, nnz);
 	}
 

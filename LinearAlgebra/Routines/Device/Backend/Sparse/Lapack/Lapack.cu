@@ -11,7 +11,13 @@ namespace la::routines::cuda
 									 const std::size_t nnz, const RealT* const __restrict b, const std::size_t nCols, const std::size_t ldB, RealT* const __restrict x,
 									 const std::size_t ldX) noexcept
 	{
-		LA_ASSUME(values != nullptr && colIndices != nullptr && rowPtr != nullptr && b != nullptr && x != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(b != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		const auto& handle = detail::CusolverSparseHandle();
 		const auto& description = detail::CsrMatrixDescription();
 		static constexpr auto metisReordering = 3;

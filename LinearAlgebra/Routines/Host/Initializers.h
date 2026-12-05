@@ -14,7 +14,9 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void Copy(RealT* const __restrict dest, const RealT* const __restrict source, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(dest != nullptr && source != nullptr && count > 0);
+		LA_ASSUME(dest != nullptr);
+		LA_ASSUME(source != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::Copy(dest, source, count);
 	}
 
@@ -22,7 +24,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE constexpr void Zero(RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::Zero(data, count);
 	}
 
@@ -30,7 +33,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE constexpr void Fill(RealT* const __restrict data, const RealT value, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::Fill(data, value, count);
 	}
 
@@ -38,7 +42,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE constexpr void Reciprocal(RealT* const __restrict data, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::Reciprocal(data, count);
 	}
 
@@ -46,7 +51,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE constexpr void LinSpace(RealT* const __restrict data, const RealT x0, const RealT x1, const std::size_t count) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		la::host::kernel::LinSpace(data, x0, x1, count);
 	}
 
@@ -54,7 +60,9 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE constexpr void Eye(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		for (std::size_t j = 0; j < nCols; ++j)
 			la::host::kernel::Zero(data + j * ld, nRows);

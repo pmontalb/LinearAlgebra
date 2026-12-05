@@ -22,7 +22,12 @@ namespace la::routines::host
 									  const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr (std::is_same_v<RealT, float> || std::is_same_v<RealT, double>)
@@ -63,7 +68,13 @@ namespace la::routines::host
 										  const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
+		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t b = 0; b < nCubes; ++b)
 			SubMultiply<ProviderT>(A + b * strideA, ldA, B + b * strideB, ldB, C + b * strideC, ldC, m, kDim, n, opB, opC, alpha, beta);

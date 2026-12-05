@@ -25,7 +25,10 @@ namespace la::routines::device
 										 const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(AddEqualMatrix, A, B, nRows, nCols, ldA, ldB, opA, opB, alpha, beta);
 	}
 
@@ -34,7 +37,10 @@ namespace la::routines::device
 									   const std::size_t ldZ) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && alpha != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(alpha != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(ScaleColumns, z, alpha, nRows, nCols, ldZ);
 	}
 
@@ -43,7 +49,10 @@ namespace la::routines::device
 										  const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && y != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
 		LA_INVOKE_DEVICE_EXT(HadamardProduct, z, x, y, count, alpha);
 	}
 
@@ -51,7 +60,9 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const std::size_t count, const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		LA_INVOKE_DEVICE_EXT(HadamardProduct, z, x, count, alpha);
 	}
 
@@ -60,7 +71,11 @@ namespace la::routines::device
 										   const std::size_t nCols, const std::size_t ldA, const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(KroneckerProduct, A, x, y, nRows, nCols, ldA, alpha);
 	}
 
@@ -70,7 +85,12 @@ namespace la::routines::device
 															const std::size_t ldY, const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(T != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0 && nCubes > 0);
+		LA_ASSUME(T != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
 		LA_INVOKE_DEVICE_EXT(BatchedTransposedKroneckerProduct, T, nRows, nCols, nCubes, ldT, x, ldX, y, ldY, alpha);
 	}
 
@@ -79,7 +99,10 @@ namespace la::routines::device
 											  const std::size_t ldA) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(argMin != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMin != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(ColumnWiseArgAbsMin, argMin, A, nRows, nCols, ldA);
 	}
 
@@ -88,7 +111,10 @@ namespace la::routines::device
 											  const std::size_t ldA) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(argMax != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMax != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(ColumnWiseArgAbsMax, argMax, A, nRows, nCols, ldA);
 	}
 
@@ -97,7 +123,11 @@ namespace la::routines::device
 									const std::size_t ldIn) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(out != nullptr && in != nullptr && out != in && nRows > 0 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(in != nullptr);
+		LA_ASSUME(out != in);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_EXT(Transpose, out, in, nRows, nCols, ldOut, ldIn);
 	}
 

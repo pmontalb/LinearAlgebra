@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Utilities/Assert.h"
+
 #include "Dense/Vector/Vector.h"
 #include "Routines/Host/Backend/Sparse/Lapack/Pardiso.h"
 #include "Sparse/Matrix/SparseMatrix.h"
@@ -29,7 +31,7 @@ namespace la
 
 		bool Precompute(const SparseMatrix<T, ProviderT>& A) noexcept
 		{
-			assert(!A.Empty());
+			LA_ASSUME(!A.Empty());
 			if (_permutations.Size() > 0)
 				_context.TearDown(_permutations.Data(), _permutations.Size());
 			_matrix = A.View();
@@ -44,7 +46,7 @@ namespace la
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
-				assert(false);
+				LA_FAIL();
 				x = {};
 				// LCOV_EXCL_STOP
 			}
@@ -53,13 +55,14 @@ namespace la
 
 		bool Solve(Matrix<T, ProviderT>& x, const MatrixView<const T, ProviderT>& b) noexcept
 		{
-			assert(!x.Empty());
-			assert(!b.Empty());
-			assert(x.Rows() == b.Rows() && x.Cols() == b.Cols());
+			LA_ASSUME(!x.Empty());
+			LA_ASSUME(!b.Empty());
+			LA_ASSUME(x.Rows() == b.Rows());
+			LA_ASSUME(x.Cols() == b.Cols());
 			if (!_context.IsConfigured())
 				return false;
 
-			const std::size_t nRows = b.Rows();
+			const auto nRows = b.Rows();
 			const std::size_t nCols = b.Cols();
 			if (nCols == 1 || (b.LeadingDimension() == nRows && x.LeadingDimension() == nRows))
 				return _context.Solve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), b.Data(), nCols, x.Data(),

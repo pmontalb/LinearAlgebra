@@ -16,6 +16,9 @@ namespace la
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
 	public:
+		using ScalarType = std::remove_const_t<T>;
+		static constexpr Provider ProviderValue = ProviderT;
+
 		struct Row
 		{
 			T low;

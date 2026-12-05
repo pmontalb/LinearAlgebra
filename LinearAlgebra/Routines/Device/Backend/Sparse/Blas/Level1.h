@@ -26,9 +26,40 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool SparseAddEqual(RealT* const __restrict, const std::size_t, const RealT* const __restrict, const int* const __restrict, const std::size_t,
 											 const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda
+
+#endif
+
+#ifndef __CUDACC__
+
+#include "Enums/Provider.h"
+#include "Utilities/Concepts.h"
+
+#include <cstdlib>
+#include <type_traits>
+
+namespace la::device::cblas
+{
+	LA_ALWAYS_INLINE void SparseAxpy(IsVector auto&& z, const SparseVectorExpression auto& x, const typename std::remove_cvref_t<decltype(z)>::ScalarType alpha = 1) noexcept
+	{
+		using ZType = std::remove_cvref_t<decltype(z)>;
+		using XType = std::remove_cvref_t<decltype(x)>;
+		static_assert(ZType::ProviderValue == XType::ProviderValue);
+		static_assert(!IsHostObject<ZType> && !IsHostObject<XType>);
+		LA_ASSUME(z.Size() == x.Size());
+		if (x.NonZeroes() == 0)
+			return;
+		if constexpr (ZType::ProviderValue == Provider::cuBlas)
+		{
+			if (!la::routines::cuda::SparseAddEqual(z.Data(), z.Size(), x.Values().Data(), x.Indices().Data(), x.NonZeroes(), alpha))
+				std::abort();	 // LCOV_EXCL_LINE
+		}
+		else
+			StaticAssertFail<ZType::ProviderValue>();
+	}
+}	 // namespace la::device::cblas
 
 #endif

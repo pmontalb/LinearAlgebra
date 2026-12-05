@@ -21,8 +21,12 @@ namespace la::host::kernel
 														 RealT& multBotMid, const RealT* const __restrict lower, const RealT* const __restrict diag,
 														 const RealT* const __restrict upper, const std::size_t n) noexcept
 	{
-		LA_ASSUME(mult != nullptr && invDiag != nullptr && backCoeff != nullptr);
-		LA_ASSUME(lower != nullptr && diag != nullptr && upper != nullptr);
+		LA_ASSUME(mult != nullptr);
+		LA_ASSUME(invDiag != nullptr);
+		LA_ASSUME(backCoeff != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
 		LA_ASSUME(n >= 1);
 
 		multTopMid = RealT { 0 };
@@ -66,7 +70,8 @@ namespace la::host::kernel
 
 			const RealT dTop = diag[i] - li * prevBackTop;
 			const RealT dBot = diag[j] - uj * prevBackBot;
-			LA_ASSUME(la::IsNotEqual(dTop, RealT { 0 }) && la::IsNotEqual(dBot, RealT { 0 }));
+			LA_ASSUME(la::IsNotEqual(dTop, RealT { 0 }));
+			LA_ASSUME(la::IsNotEqual(dBot, RealT { 0 }));
 
 			const RealT invTop = RealT { 1 } / dTop;
 			const RealT invBot = RealT { 1 } / dBot;
@@ -114,7 +119,11 @@ namespace la::host::kernel
 																  const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff, const RealT multTopMid,
 																  const RealT multBotMid, const std::size_t n) noexcept
 	{
-		LA_ASSUME(x != nullptr && b != nullptr && mult != nullptr && invDiag != nullptr && backCoeff != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(b != nullptr);
+		LA_ASSUME(mult != nullptr);
+		LA_ASSUME(invDiag != nullptr);
+		LA_ASSUME(backCoeff != nullptr);
 		LA_ASSUME(n >= 1);
 
 		if (n == 1)
@@ -190,7 +199,11 @@ namespace la::host::kernel
 			return;
 		}
 
-		LA_ASSUME(x != nullptr && b != nullptr && mult != nullptr && invDiag != nullptr && backCoeff != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(b != nullptr);
+		LA_ASSUME(mult != nullptr);
+		LA_ASSUME(invDiag != nullptr);
+		LA_ASSUME(backCoeff != nullptr);
 		LA_ASSUME(n >= 1);
 
 		if (n == 1)
@@ -258,7 +271,10 @@ namespace la::host::kernel
 														const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid, const std::size_t n,
 														const std::size_t stride = 1) noexcept
 	{
-		LA_ASSUME(x != nullptr && mult != nullptr && invDiag != nullptr && backCoeff != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(mult != nullptr);
+		LA_ASSUME(invDiag != nullptr);
+		LA_ASSUME(backCoeff != nullptr);
 		LA_ASSUME(n >= 1);
 
 		if (n == 1)

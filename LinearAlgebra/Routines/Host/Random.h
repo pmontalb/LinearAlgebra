@@ -15,7 +15,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void RandUniform(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		std::mt19937 mersenneEngine { seed };
 		std::uniform_real_distribution<RealT> uniformDistribution { RealT { 0 }, RealT { 1 } };
@@ -27,7 +28,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void RandNormal(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		std::mt19937 mersenneEngine { seed };
 		std::normal_distribution<RealT> normalDistribution { RealT { 0 }, RealT { 1 } };
@@ -39,7 +41,8 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void RandShuffle(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		std::mt19937 mersenneEngine { seed };
 		std::shuffle(data, data + count, mersenneEngine);
@@ -56,7 +59,9 @@ namespace la::routines::host
 	LA_ALWAYS_INLINE void RandShuffleColumns(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld, const unsigned seed) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(data != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		std::mt19937 mersenneEngine { seed };
 

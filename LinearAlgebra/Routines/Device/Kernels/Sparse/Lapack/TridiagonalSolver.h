@@ -55,7 +55,7 @@ namespace la::routines::cuda
 											  const RealT* const __restrict, const RealT* const __restrict, const std::size_t, RealT* const __restrict, const std::size_t,
 											  const std::size_t, const MatrixOperation) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
@@ -63,14 +63,14 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool CyclicShermanMorrisonSetup(RealT* const __restrict, RealT* const __restrict, RealT* const __restrict, const std::size_t, const RealT,
 														 const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool CyclicShermanMorrisonFinalize(RealT* const __restrict, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
@@ -78,7 +78,7 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool CyclicShermanMorrisonUpdate(RealT* const __restrict, const RealT* const __restrict, const RealT* const __restrict, const std::size_t,
 														  const std::size_t, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

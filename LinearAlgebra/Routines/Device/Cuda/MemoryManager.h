@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cassert>
+#include "Utilities/Assert.h"
 #include <cstddef>
 
 #ifdef LA_USE_CUDA
@@ -17,13 +17,13 @@ namespace la::routines::cuda
 {
 	[[nodiscard]] inline bool Alloc(void*&, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	[[nodiscard]] inline bool Free(void*&) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

@@ -28,7 +28,8 @@ namespace la
 		constexpr DenseMatrixView(T* const ptr, const std::size_t nRows, const std::size_t nCols, const std::size_t rowStride, const std::size_t colStride) noexcept
 			: _nRows(nRows), _nCols(nCols), _rowStride(rowStride), _colStride(colStride), _data(ptr)
 		{
-			assert(rowStride >= 1 && colStride >= 1);
+			LA_ASSUME(rowStride >= 1);
+			LA_ASSUME(colStride >= 1);
 		}
 
 		constexpr DenseMatrixView(T* const ptr, const std::size_t nRows, const std::size_t nCols, const std::size_t leadingDimension) noexcept

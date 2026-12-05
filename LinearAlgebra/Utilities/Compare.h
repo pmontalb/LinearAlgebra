@@ -62,7 +62,7 @@ __STOP_IGNORING_WARNINGS__
 	template<std::floating_point RealT>
 	[[nodiscard]] constexpr bool eqr(const RealT a, const RealT b, const RealT relTol = defaultTolerance<RealT>) noexcept
 	{
-		const RealT scale = (std::max)(detail::Abs(a), detail::Abs(b));
+		const RealT scale = std::max(detail::Abs(a), detail::Abs(b));
 		return detail::Abs(a - b) <= relTol * scale;
 	}
 
@@ -76,8 +76,8 @@ __STOP_IGNORING_WARNINGS__
 	template<std::floating_point RealT>
 	[[nodiscard]] constexpr bool eqx(const RealT a, const RealT b, const RealT absTol = defaultTolerance<RealT>, const RealT relTol = defaultTolerance<RealT>) noexcept
 	{
-		const RealT scale = (std::max)(detail::Abs(a), detail::Abs(b));
-		return detail::Abs(a - b) <= (std::max)(absTol, relTol * scale);
+		const RealT scale = std::max(detail::Abs(a), detail::Abs(b));
+		return detail::Abs(a - b) <= std::max(absTol, relTol * scale);
 	}
 
 	template<std::floating_point RealT>

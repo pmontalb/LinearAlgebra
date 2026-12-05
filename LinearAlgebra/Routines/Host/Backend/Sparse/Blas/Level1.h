@@ -19,8 +19,8 @@ namespace la::host::cblas
 		using XType = std::remove_cvref_t<SparseVecT>;
 		static_assert(ZType::IsMutable);
 		static_assert(IsHostObject<ZType> && IsHostObject<XType>);
-		assert(z.Size() == x.Size());
-		assert(z.IsContiguous());
+		LA_ASSUME(z.Size() == x.Size());
+		LA_ASSUME(z.IsContiguous());
 
 		if (x.NonZeroes() == 0)
 			return;

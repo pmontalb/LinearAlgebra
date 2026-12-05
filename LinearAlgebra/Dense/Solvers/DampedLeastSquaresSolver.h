@@ -12,14 +12,14 @@ namespace la
 		explicit DampedLeastSquaresSolver(const std::size_t nRows, const std::size_t nCols = N)
 			: _qr(nRows, nCols), _qtb(nRows), _r(nCols, nCols), _s(nCols, nCols), _z(nCols), _x(nCols), _d(nCols), _workspace(nCols), _norms(nCols), _referenceNorms(nCols), _permutation(nCols)
 		{
-			assert(nCols > 0);
-			assert(nRows >= nCols);
+			LA_ASSUME(nCols > 0);
+			LA_ASSUME(nRows >= nCols);
 		}
 
 		void Resize(const std::size_t nRows, const std::size_t nCols) noexcept
 		{
-			assert(nCols > 0);
-			assert(nRows >= nCols);
+			LA_ASSUME(nCols > 0);
+			LA_ASSUME(nRows >= nCols);
 			_qr = ColumnWiseMatrix<RealT, ProviderT>(nRows, nCols);
 			_qtb = Vector<RealT, ProviderT>(nRows);
 			if constexpr (N == std::dynamic_extent)
@@ -66,11 +66,11 @@ namespace la
 
 		void UpdateDamping(const IsVector auto& damping) noexcept
 		{
-			assert(damping.Size() == _d.Size());
+			LA_ASSUME(damping.Size() == _d.Size());
 			const auto n = _d.Size();
 			for (std::size_t j = 0; j < n; ++j)
 			{
-				assert(damping[_permutation[j]] >= RealT { 0 });
+				LA_ASSUME(damping[_permutation[j]] >= RealT { 0 });
 				_d[j] = std::sqrt(damping[_permutation[j]]);
 			}
 
@@ -86,15 +86,15 @@ namespace la
 			auto maxDiagonal = _s(0, 0);
 			for (std::size_t k = 1; k < _z.Size(); ++k)
 			{
-				minDiagonal = (std::min)(minDiagonal, _s(k, k));
-				maxDiagonal = (std::max)(maxDiagonal, _s(k, k));
+				minDiagonal = std::min(minDiagonal, _s(k, k));
+				maxDiagonal = std::max(maxDiagonal, _s(k, k));
 			}
 			return minDiagonal > std::numeric_limits<RealT>::epsilon() * static_cast<RealT>(_qr.Rows()) * maxDiagonal;
 		}
 
 		void Solve(IsVector auto&& x) noexcept
 		{
-			assert(x.Size() == _x.Size());
+			LA_ASSUME(x.Size() == _x.Size());
 			const auto n = _x.Size();
 			host::kernel::Copy(_x.Data(), _z.Data(), n);
 			host::kernel::SolveUpperTriangular(_x.Data(), _s.Data(), n, _s.LeadingDimension());
@@ -105,10 +105,10 @@ namespace la
 
 		[[nodiscard]] RealT ComputeSolutionNormSensitivity() noexcept
 		{
-			assert(_hasSolution);
+			LA_ASSUME(_hasSolution);
 			const auto n = _x.Size();
 			const auto xNorm = host::kernel::EuclideanNorm(_x.Data(), n);
-			assert(xNorm > RealT { 0 });
+			LA_ASSUME(xNorm > RealT { 0 });
 
 			const auto inverseXNorm = RealT { 1 } / xNorm;
 			for (std::size_t j = 0; j < n; ++j)

@@ -14,8 +14,7 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 					   const RealT* const __restrict x, const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		y[0] = diag[0] * x[0] + upper[0] * x[1];
 
@@ -101,8 +100,7 @@ namespace la::host::kernel
 	LA_ALWAYS_INLINE constexpr void DotEqual(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 							const std::size_t M) noexcept
 	{
-		assert(M >= 3);
-		SIMD_ASSUME(M >= 3);
+		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
 		// LCOV_EXCL_START

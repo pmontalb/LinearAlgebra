@@ -25,7 +25,7 @@ namespace la
 		constexpr VectorView(T* const ptr, const std::size_t size, const std::size_t stride = (StrideT == Dynamic ? std::size_t { 1 } : StrideT)) noexcept
 			: _size(size), _stride(stride), _data(ptr)
 		{
-			assert(stride >= 1);
+			LA_ASSUME(stride >= 1);
 		}
 
 		template<std::size_t OtherSizeT, std::size_t OtherPaddedSizeT>

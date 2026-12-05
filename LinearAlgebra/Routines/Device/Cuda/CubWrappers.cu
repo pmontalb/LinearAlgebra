@@ -16,7 +16,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Sum(RealT& sum, const RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		RealT* output = nullptr;
 		if (cudaMalloc(&output, sizeof(RealT)) != cudaSuccess)
 			return false;
@@ -37,7 +38,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Min(RealT& min, const RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		RealT* output = nullptr;
 		if (cudaMalloc(&output, sizeof(RealT)) != cudaSuccess)
 			return false;
@@ -58,7 +60,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool Max(RealT& max, const RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		RealT* output = nullptr;
 		if (cudaMalloc(&output, sizeof(RealT)) != cudaSuccess)
 			return false;
@@ -109,7 +112,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool AbsMin(RealT& min, const RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		RealT* output = nullptr;
 		if (cudaMalloc(&output, sizeof(RealT)) != cudaSuccess)
 			return false;
@@ -130,7 +134,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool AbsMax(RealT& max, const RealT* const __restrict data, const std::size_t count) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		RealT* output = nullptr;
 		if (cudaMalloc(&output, sizeof(RealT)) != cudaSuccess)
 			return false;

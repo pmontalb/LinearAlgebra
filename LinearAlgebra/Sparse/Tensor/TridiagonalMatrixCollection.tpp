@@ -108,7 +108,7 @@ namespace la
 			const auto diag = npypp::LoadCompressedFull<T>(file.string(), "diagonal").data;
 			const auto upper = npypp::LoadCompressedFull<T>(file.string(), "upper").data;
 
-			const std::size_t nRows = shape[0];
+			const auto nRows = shape[0];
 			const std::size_t nMatrices = shape[1];
 			_lowerDiagonals = Matrix<T, ProviderT>(nRows, nMatrices);
 			_diagonals = Matrix<T, ProviderT>(nRows, nMatrices);

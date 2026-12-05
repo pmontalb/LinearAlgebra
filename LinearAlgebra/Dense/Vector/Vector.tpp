@@ -9,20 +9,19 @@ namespace la
 	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
 	void Vector<T, ProviderT, SizeT, PaddedSizeT>::AllocatePadded(const std::size_t logicalSize, const std::size_t paddedSize) noexcept
 	{
-		assert(paddedSize >= logicalSize);
+		LA_ASSUME(logicalSize > 0);
+		LA_ASSUME(paddedSize >= logicalSize);
 		_size.Set(logicalSize);
 		_paddedSize.Set(paddedSize);
 		if constexpr (UseStaticStorage)
 		{
-			assert(paddedSize <= StaticCapacity);
-			if (paddedSize > 0)
-				this->ZeroPadding();
+			LA_ASSUME(paddedSize <= StaticCapacity);
+			this->ZeroPadding();
 		}
 		else
 		{
 			_storage.Allocate(paddedSize);
-			if (paddedSize > 0)
-				this->ZeroPadding();
+			this->ZeroPadding();
 		}
 	}
 
@@ -44,7 +43,7 @@ namespace la
 	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size) noexcept
 	{
 		if constexpr (SizeT != Dynamic)
-			assert(size == SizeT);
+			LA_ASSUME(size == SizeT);
 		const std::size_t padded = (PaddedSizeT != Dynamic) ? PaddedSizeT : (size == 0 ? std::size_t { 0 } : Padded<true, T, ProviderT>(size));
 		AllocatePadded(size, padded);
 	}
@@ -60,8 +59,8 @@ namespace la
 		requires (SizeT != Dynamic)
 	{
 		if constexpr (PaddedSizeT != Dynamic)
-			assert(paddedExtent.count == PaddedSizeT);
-		assert(paddedExtent.count >= SizeT);
+			LA_ASSUME(paddedExtent.count == PaddedSizeT);
+		LA_ASSUME(paddedExtent.count >= SizeT);
 		AllocatePadded(SizeT, paddedExtent.count);
 	}
 
@@ -69,10 +68,10 @@ namespace la
 	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const PaddedExtent paddedExtent) noexcept
 	{
 		if constexpr (SizeT != Dynamic)
-			assert(size == SizeT);
+			LA_ASSUME(size == SizeT);
 		if constexpr (PaddedSizeT != Dynamic)
-			assert(paddedExtent.count == PaddedSizeT);
-		assert(paddedExtent.count >= size);
+			LA_ASSUME(paddedExtent.count == PaddedSizeT);
+		LA_ASSUME(paddedExtent.count >= size);
 		AllocatePadded(size, paddedExtent.count);
 	}
 
@@ -145,7 +144,7 @@ namespace la
 				AllocatePadded(rhs.Size(), padded);
 			}
 			else
-				assert(false && "Cannot resize static Vector");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;
@@ -184,7 +183,7 @@ namespace la
 				AllocatePadded(rhs.Size(), padded);
 			}
 			else
-				assert(false && "Cannot resize static Vector");
+				LA_FAIL();
 		}
 		this->CopyFrom(rhs);
 		return *this;

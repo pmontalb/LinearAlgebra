@@ -12,10 +12,10 @@ namespace la::routines::cuda
 		template<typename T, bool UnitAlpha>
 		__global__ void HadamardProductKernel(T* const __restrict__ z, const T* const __restrict__ x, const T* const __restrict__ y, const std::size_t size, const T alpha)
 		{
-			const std::size_t tid = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-			const std::size_t step = static_cast<std::size_t>(gridDim.x) * blockDim.x;
+			const auto tid = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+			const auto step = static_cast<std::size_t>(gridDim.x) * blockDim.x;
 
-			for (std::size_t i = tid; i < size; i += step)
+			for (auto i = tid; i < size; i += step)
 			{
 				if constexpr (UnitAlpha)
 					z[i] = x[i] * y[i];
@@ -89,13 +89,29 @@ namespace la::routines::cuda
 			}
 		}
 
+		template<typename T, bool Add>
+		__global__ void HadamardProductStridedKernel(T* const __restrict__ z, const T* const __restrict__ x, const T* const __restrict__ y, const std::size_t size,
+													 const std::size_t strideZ, const std::size_t strideX, const std::size_t strideY)
+		{
+			const auto tid = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+			const auto step = static_cast<std::size_t>(gridDim.x) * blockDim.x;
+
+			for (auto i = tid; i < size; i += step)
+			{
+				if constexpr (Add)
+					z[i * strideZ] += x[i * strideX] * y[i * strideY];
+				else
+					z[i * strideZ] = x[i * strideX] * y[i * strideY];
+			}
+		}
+
 		template<typename T, bool UnitAlpha>
 		__global__ void HadamardProductInPlaceKernel(T* const __restrict__ z, const T* const __restrict__ x, const std::size_t size, const T alpha)
 		{
-			const std::size_t tid = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
-			const std::size_t step = static_cast<std::size_t>(gridDim.x) * blockDim.x;
+			const auto tid = static_cast<std::size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+			const auto step = static_cast<std::size_t>(gridDim.x) * blockDim.x;
 
-			for (std::size_t i = tid; i < size; i += step)
+			for (auto i = tid; i < size; i += step)
 			{
 				if constexpr (UnitAlpha)
 					z[i] *= x[i];
@@ -256,7 +272,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool ScaleColumns(RealT* const __restrict z, const RealT* const __restrict alpha, const std::size_t nRows, const std::size_t nCols,
 									const std::size_t ldZ) noexcept
 	{
-		LA_ASSUME(z != nullptr && alpha != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(alpha != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		static constexpr unsigned int blockX = 32;
 		static constexpr unsigned int blockY = 8;
@@ -271,7 +290,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
 									   const RealT alpha) noexcept
 	{
-		LA_ASSUME(z != nullptr && x != nullptr && y != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
 		static constexpr unsigned int blockSize = 256;
 		const bool unitAlpha = (alpha >= RealT { 1 }) && (alpha <= RealT { 1 });
 		const bool aligned16 = ((reinterpret_cast<std::uintptr_t>(z) | reinterpret_cast<std::uintptr_t>(x) | reinterpret_cast<std::uintptr_t>(y)) & 15U) == 0;
@@ -313,9 +335,31 @@ namespace la::routines::cuda
 	}
 
 	template<typename RealT>
+	[[nodiscard]] bool HadamardProductStrided(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
+											  const std::size_t strideZ, const std::size_t strideX, const std::size_t strideY, const VectorOperation op) noexcept
+	{
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
+		if (op == VectorOperation::Set && strideZ == 1 && strideX == 1 && strideY == 1)
+			return HadamardProduct(z, x, y, count, RealT { 1 });
+
+		static constexpr auto blockSize = 256u;
+		const auto gridSize = static_cast<unsigned int>(std::min<std::size_t>((count + blockSize - 1) / blockSize, 65535));
+		if (op == VectorOperation::Add)
+			kernels::HadamardProductStridedKernel<RealT, true><<<gridSize, blockSize>>>(z, x, y, count, strideZ, strideX, strideY);
+		else
+			kernels::HadamardProductStridedKernel<RealT, false><<<gridSize, blockSize>>>(z, x, y, count, strideZ, strideX, strideY);
+		return device::cuda::CheckForErrors();
+	}
+
+	template<typename RealT>
 	[[nodiscard]] bool HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const std::size_t count, const RealT alpha) noexcept
 	{
-		LA_ASSUME(z != nullptr && x != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		static constexpr unsigned int blockSize = 256;
 		const bool unitAlpha = (alpha >= RealT { 1 }) && (alpha <= RealT { 1 });
 		const bool aligned16 = ((reinterpret_cast<std::uintptr_t>(z) | reinterpret_cast<std::uintptr_t>(x)) & 15U) == 0;
@@ -361,7 +405,12 @@ namespace la::routines::cuda
 														 const std::size_t ldT, const RealT* const __restrict x, const std::size_t ldX, const RealT* const __restrict y,
 														 const std::size_t ldY, const RealT alpha) noexcept
 	{
-		LA_ASSUME(T != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0 && nCubes > 0);
+		LA_ASSUME(T != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
 
 		static constexpr unsigned int blockX = 32;
 		static constexpr unsigned int blockY = 8;
@@ -376,7 +425,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool ColumnWiseArgAbsMin(int* const __restrict argMin, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
 										   const std::size_t ldA) noexcept
 	{
-		LA_ASSUME(argMin != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMin != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		static constexpr unsigned int blockSize = 256;
 		const unsigned int gridSize = static_cast<unsigned int>(nCols);
@@ -388,7 +440,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool ColumnWiseArgAbsMax(int* const __restrict argMax, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
 										   const std::size_t ldA) noexcept
 	{
-		LA_ASSUME(argMax != nullptr && A != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(argMax != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		static constexpr unsigned int blockSize = 256;
 		const unsigned int gridSize = static_cast<unsigned int>(nCols);
@@ -406,6 +461,15 @@ namespace la::routines::cuda
 	template bool HadamardProduct(int* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const int) noexcept;
 	template bool HadamardProduct(unsigned char* const __restrict, const unsigned char* const __restrict, const unsigned char* const __restrict, const std::size_t,
 								  const unsigned char) noexcept;
+
+	template bool HadamardProductStrided(float* const __restrict, const float* const __restrict, const float* const __restrict, const std::size_t, const std::size_t,
+										 const std::size_t, const std::size_t, const VectorOperation) noexcept;
+	template bool HadamardProductStrided(double* const __restrict, const double* const __restrict, const double* const __restrict, const std::size_t, const std::size_t,
+										 const std::size_t, const std::size_t, const VectorOperation) noexcept;
+	template bool HadamardProductStrided(int* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+										 const std::size_t, const VectorOperation) noexcept;
+	template bool HadamardProductStrided(unsigned char* const __restrict, const unsigned char* const __restrict, const unsigned char* const __restrict, const std::size_t,
+										 const std::size_t, const std::size_t, const std::size_t, const VectorOperation) noexcept;
 
 	template bool HadamardProduct(float* const __restrict, const float* const __restrict, const std::size_t, const float) noexcept;
 	template bool HadamardProduct(double* const __restrict, const double* const __restrict, const std::size_t, const double) noexcept;

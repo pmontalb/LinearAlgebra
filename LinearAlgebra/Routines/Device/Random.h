@@ -14,7 +14,8 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void RandUniform(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{
@@ -29,7 +30,8 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void RandNormal(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{
@@ -44,7 +46,8 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void RandShuffle(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{
@@ -59,7 +62,9 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void RandShufflePair(RealT* const __restrict data1, RealT* const __restrict data2, const std::size_t count, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data1 != nullptr && data2 != nullptr && count > 0);
+		LA_ASSUME(data1 != nullptr);
+		LA_ASSUME(data2 != nullptr);
+		LA_ASSUME(count > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{
@@ -74,7 +79,9 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void RandShuffleColumns(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{
@@ -90,7 +97,11 @@ namespace la::routines::device
 												 const std::size_t nCols, const std::size_t ld1, const std::size_t ld2, const unsigned seed) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(data1 != nullptr && data2 != nullptr && nRows1 > 0 && nRows2 > 0 && nCols > 0);
+		LA_ASSUME(data1 != nullptr);
+		LA_ASSUME(data2 != nullptr);
+		LA_ASSUME(nRows1 > 0);
+		LA_ASSUME(nRows2 > 0);
+		LA_ASSUME(nCols > 0);
 
 		if constexpr (ProviderT == Provider::cuBlas)
 		{

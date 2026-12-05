@@ -215,7 +215,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool RandUniform(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		static constexpr auto nBlocks = 64;
 		dim3 block;
@@ -234,7 +235,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool RandNormal(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 
 		static constexpr auto nBlocks = 64;
 		dim3 block;
@@ -253,7 +255,8 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool RandShuffle(RealT* const __restrict data, const std::size_t count, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data != nullptr && count > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(count > 0);
 		if (count <= 1)
 			return true;
 
@@ -269,7 +272,9 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool RandShufflePair(RealT* const __restrict data1, RealT* const __restrict data2, const std::size_t count, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data1 != nullptr && data2 != nullptr && count > 0);
+		LA_ASSUME(data1 != nullptr);
+		LA_ASSUME(data2 != nullptr);
+		LA_ASSUME(count > 0);
 		if (count <= 1)
 			return true;
 
@@ -285,7 +290,9 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool RandShuffleColumns(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		if (nCols <= 1)
 			return true;
 
@@ -304,7 +311,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool RandShuffleColumnsPair(RealT* const __restrict data1, RealT* const __restrict data2, const std::size_t nRows1, const std::size_t nRows2,
 											  const std::size_t nCols, const std::size_t ld1, const std::size_t ld2, const unsigned seed) noexcept
 	{
-		LA_ASSUME(data1 != nullptr && data2 != nullptr && nRows1 > 0 && nRows2 > 0 && nCols > 0);
+		LA_ASSUME(data1 != nullptr);
+		LA_ASSUME(data2 != nullptr);
+		LA_ASSUME(nRows1 > 0);
+		LA_ASSUME(nRows2 > 0);
+		LA_ASSUME(nCols > 0);
 		if (nCols <= 1)
 			return true;
 

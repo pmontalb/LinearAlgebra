@@ -23,9 +23,14 @@ namespace la::host::kernel
 												  const std::size_t nRows, const std::size_t nBatches, const std::size_t ldLower, const std::size_t ldDiag,
 												  const std::size_t ldUpper) noexcept
 	{
-		LA_ASSUME(lowerOverDiagOut != nullptr && invDiagOut != nullptr && upperOverDiagOut != nullptr);
-		LA_ASSUME(lowerIn != nullptr && diagIn != nullptr && upperIn != nullptr);
-		LA_ASSUME(nRows >= 1 && nBatches >= 1);
+		LA_ASSUME(lowerOverDiagOut != nullptr);
+		LA_ASSUME(invDiagOut != nullptr);
+		LA_ASSUME(upperOverDiagOut != nullptr);
+		LA_ASSUME(lowerIn != nullptr);
+		LA_ASSUME(diagIn != nullptr);
+		LA_ASSUME(upperIn != nullptr);
+		LA_ASSUME(nRows >= 1);
+		LA_ASSUME(nBatches >= 1);
 
 		constexpr std::size_t lanes = simd::LaneCount<RealT>();
 		const auto oneVec = simd::Pack<RealT>::Broadcast(RealT { 1 });
@@ -93,8 +98,13 @@ namespace la::host::kernel
 														   const RealT* const __restrict upperOverDiag, RealT* const __restrict scratch, const std::size_t nRows,
 														   const std::size_t nBatches, const std::size_t ldX) noexcept
 	{
-		LA_ASSUME(X != nullptr && lowerOverDiag != nullptr && invDiag != nullptr && upperOverDiag != nullptr && scratch != nullptr);
-		LA_ASSUME(nRows >= 1 && nBatches >= 1);
+		LA_ASSUME(X != nullptr);
+		LA_ASSUME(lowerOverDiag != nullptr);
+		LA_ASSUME(invDiag != nullptr);
+		LA_ASSUME(upperOverDiag != nullptr);
+		LA_ASSUME(scratch != nullptr);
+		LA_ASSUME(nRows >= 1);
+		LA_ASSUME(nBatches >= 1);
 		constexpr std::size_t lanes = simd::LaneCount<RealT>();
 
 		std::size_t k = 0;

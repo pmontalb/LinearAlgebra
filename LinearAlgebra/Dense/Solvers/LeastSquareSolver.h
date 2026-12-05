@@ -15,7 +15,7 @@ namespace la
 	class LeastSquaresSolver
 	{
 	public:
-		explicit LeastSquaresSolver(MatrixT& matrix) noexcept : _matrix(matrix), _scratch((std::min)(matrix.Rows(), matrix.Cols())) {}
+		explicit LeastSquaresSolver(MatrixT& matrix) noexcept : _matrix(matrix), _scratch(std::min(matrix.Rows(), matrix.Cols())) {}
 
 		[[nodiscard]] bool Solve(IsMatrix auto& x, const IsMatrix auto& b, const bool accurate = false) noexcept
 		{
@@ -29,8 +29,8 @@ namespace la
 				return false;
 			_hasRun = true;
 			if (accurate)
-				return svd::LeastSquareSolve(x, _matrix, _scratch);
-			return qr::LeastSquareSolve(x, _matrix);
+				return svd::Solve(x, _matrix, _scratch);
+			return qr::Solve(x, _matrix);
 		}
 
 	private:

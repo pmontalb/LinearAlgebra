@@ -2,7 +2,7 @@
 #pragma once
 
 #include "Utilities/Assert.h"
-#include "Utilities/Concepts.h"
+#include "Dense/Enums/MatrixLayout.h"
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Utilities/Compare.h"
@@ -54,7 +54,7 @@ namespace la::host::kernel
 			for (std::size_t i = 0; i < numResults; ++i)
 			{
 				const RealT* const __restrict rowPtr = A + i * outerStride;
-				const RealT prod = Dot(rowPtr, innerStride, x, incX, dotLength);
+				const auto prod = (innerStride == 1 && incX == 1) ? Dot(rowPtr, x, dotLength) : Dot(rowPtr, innerStride, x, incX, dotLength);
 				if (la::IsEqual(beta, RealT { 0 }))
 					y[i * incY] = alpha * prod;
 				else
@@ -366,52 +366,35 @@ namespace la::host::kernel
 		}
 	}	 // namespace detail
 
-	template<MatrixOperation OpM = MatrixOperation::NoOp>
-	LA_ALWAYS_INLINE constexpr void Dot(IsVector auto&& y, const IsMatrix auto& A, const IsVector auto& x, const std::decay_t<decltype(y.Data()[0])> alpha = 1,
-					   const std::decay_t<decltype(y.Data()[0])> beta = 0) noexcept
+	template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixOperation OpM = MatrixOperation::NoOp, typename RealT>
+	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t nRows,
+										const std::size_t nCols, const std::size_t rowStrideA, const std::size_t colStrideA, const RealT alpha = 1, const RealT beta = 0,
+										const std::size_t strideY = 1, const std::size_t strideX = 1) noexcept
 	{
-		static_assert(IsHostObject<decltype(y)> && IsHostObject<decltype(A)> && IsHostObject<decltype(x)>);
-
-		const std::size_t nRows = A.Rows();
-		const std::size_t nCols = A.Cols();
-		if constexpr (OpM == MatrixOperation::NoOp)
-		{
-			assert(y.Size() == nRows);
-			assert(x.Size() == nCols);
-		}
-		else
-		{
-			assert(y.Size() == nCols);
-			assert(x.Size() == nRows);
-		}
-
 		if (nRows == 0 || nCols == 0)
 			return;
 
-		constexpr bool isRowMajor = IsRowWiseMatrix<std::decay_t<decltype(A)>>;
+		constexpr auto isRowMajor = (LayoutA == MatrixLayout::RowMajor);
+		const auto outerStride = isRowMajor ? rowStrideA : colStrideA;
+		const auto innerStride = isRowMajor ? colStrideA : rowStrideA;
 		if constexpr (isRowMajor == (OpM == MatrixOperation::NoOp))
 		{
-			const std::size_t numResults = (OpM == MatrixOperation::NoOp) ? nRows : nCols;
-			const std::size_t dotLength = (OpM == MatrixOperation::NoOp) ? nCols : nRows;
-			const std::size_t outerStride = isRowMajor ? A.RowStride() : A.ColStride();
-			const std::size_t innerStride = isRowMajor ? A.ColStride() : A.RowStride();
-			detail::GemvDot(y.Data(), y.Stride(), A.Data(), x.Data(), x.Stride(), alpha, beta, numResults, dotLength, outerStride, innerStride);
+			const auto numResults = (OpM == MatrixOperation::NoOp) ? nRows : nCols;
+			const auto dotLength = (OpM == MatrixOperation::NoOp) ? nCols : nRows;
+			detail::GemvDot(y, strideY, A, x, strideX, alpha, beta, numResults, dotLength, outerStride, innerStride);
 		}
 		else
 		{
-			const std::size_t runLength = (OpM == MatrixOperation::NoOp) ? nRows : nCols;
-			const std::size_t count = (OpM == MatrixOperation::NoOp) ? nCols : nRows;
-			const std::size_t outerStride = isRowMajor ? A.RowStride() : A.ColStride();
-			const std::size_t innerStride = isRowMajor ? A.ColStride() : A.RowStride();
-			using RealT = std::decay_t<decltype(y.Data()[0])>;
-			if (!std::is_constant_evaluated() && std::floating_point<RealT> && simd::LaneCount<RealT>() > 1 && y.Stride() == 1 && x.Stride() == 1 && innerStride == 1 &&
+			const auto runLength = (OpM == MatrixOperation::NoOp) ? nRows : nCols;
+			const auto count = (OpM == MatrixOperation::NoOp) ? nCols : nRows;
+			if (!std::is_constant_evaluated() && std::floating_point<RealT> && simd::LaneCount<RealT>() > 1 && strideY == 1 && strideX == 1 && innerStride == 1 &&
 				runLength >= simd::LaneCount<RealT>())
 			{
-				detail::GemvAxpyDynamic(y.Data(), A.Data(), x.Data(), alpha, beta, runLength, count, outerStride);
+				detail::GemvAxpyDynamic(y, A, x, alpha, beta, runLength, count, outerStride);
 			}
 			else
 			{
-				detail::GemvAxpy(y.Data(), y.Stride(), A.Data(), x.Data(), x.Stride(), alpha, beta, runLength, count, outerStride, innerStride);
+				detail::GemvAxpy(y, strideY, A, x, strideX, alpha, beta, runLength, count, outerStride, innerStride);
 			}
 		}
 	}

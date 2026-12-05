@@ -42,8 +42,8 @@ namespace la
 																								   const std::size_t nCols) noexcept
 		requires IsMutable
 	{
-		assert(rowStart + nRows <= Rows());
-		assert(colStart + nCols <= Cols());
+		LA_ASSUME(rowStart + nRows <= Rows());
+		LA_ASSUME(colStart + nCols <= Cols());
 		return DenseMatrixView<ValueType, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
 																										RowStride(), ColStride());
 	}
@@ -53,8 +53,8 @@ namespace la
 	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart,
 																								   const std::size_t nCols) const noexcept
 	{
-		assert(rowStart + nRows <= Rows());
-		assert(colStart + nCols <= Cols());
+		LA_ASSUME(rowStart + nRows <= Rows());
+		LA_ASSUME(colStart + nCols <= Cols());
 		return DenseMatrixView<const ScalarType, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
 																											   RowStride(), ColStride());
 	}
@@ -66,8 +66,8 @@ namespace la
 		requires IsMutable
 	{
 		static_assert(SubRowsT != Dynamic && SubColsT != Dynamic);
-		assert(rowStart + SubRowsT <= Rows());
-		assert(colStart + SubColsT <= Cols());
+		LA_ASSUME(rowStart + SubRowsT <= Rows());
+		LA_ASSUME(colStart + SubColsT <= Cols());
 		return DenseMatrixView<ValueType, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT, SubColsT,
 																										  RowStride(), ColStride());
 	}
@@ -78,8 +78,8 @@ namespace la
 	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t colStart) const noexcept
 	{
 		static_assert(SubRowsT != Dynamic && SubColsT != Dynamic);
-		assert(rowStart + SubRowsT <= Rows());
-		assert(colStart + SubColsT <= Cols());
+		LA_ASSUME(rowStart + SubRowsT <= Rows());
+		LA_ASSUME(colStart + SubColsT <= Cols());
 		return DenseMatrixView<const ScalarType, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT,
 																												 SubColsT, RowStride(), ColStride());
 	}
@@ -104,7 +104,7 @@ namespace la
 	constexpr VectorView<T, ProviderT, RowsT, RowStrideT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) noexcept
 		requires IsMutable
 	{
-		assert(column < Cols());
+		LA_ASSUME(column < Cols());
 		return VectorView<ValueType, ProviderT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
 	}
 
@@ -112,7 +112,7 @@ namespace la
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, RowsT, RowStrideT>
 	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) const noexcept
 	{
-		assert(column < Cols());
+		LA_ASSUME(column < Cols());
 		return VectorView<const ScalarType, ProviderT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
 	}
 
@@ -120,7 +120,7 @@ namespace la
 	constexpr VectorView<T, ProviderT, ColsT, ColStrideT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) noexcept
 		requires IsMutable
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		return VectorView<ValueType, ProviderT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
 	}
 
@@ -128,7 +128,7 @@ namespace la
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, ColsT, ColStrideT>
 	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) const noexcept
 	{
-		assert(row < Rows());
+		LA_ASSUME(row < Rows());
 		return VectorView<const ScalarType, ProviderT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
 	}
 
@@ -136,14 +136,14 @@ namespace la
 	constexpr VectorView<T, ProviderT, Dynamic, 1> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() noexcept
 		requires IsMutable
 	{
-		assert(IsContiguous());
+		LA_ASSUME(IsContiguous());
 		return VectorView<ValueType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
 	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, 1> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() const noexcept
 	{
-		assert(IsContiguous());
+		LA_ASSUME(IsContiguous());
 		return VectorView<const ScalarType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
@@ -202,7 +202,8 @@ namespace la
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(RowsT, OtherType::StaticRows));
 		static_assert(detail::AreStaticExtentsCompatible(ColsT, OtherType::StaticCols));
-		assert(Rows() == rhs.Rows() && Cols() == rhs.Cols());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
 
 		if (Empty())
 			return Self();
@@ -251,7 +252,7 @@ namespace la
 	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
-		assert(Size() == rhs.size());
+		LA_ASSUME(Size() == rhs.size());
 		if (Empty())
 			return Self();
 
@@ -263,7 +264,7 @@ namespace la
 
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
-			assert(IsInnerContiguous());
+			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t j = 0; j < Cols(); ++j)
 			{
 				la::routines::Copy<ProviderT>(Column(j).Data(), rhs.data() + j * Rows(), Rows());
@@ -272,7 +273,7 @@ namespace la
 		}
 		else
 		{
-			assert(IsInnerContiguous());
+			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t i = 0; i < Rows(); ++i)
 			{
 				la::routines::Copy<ProviderT>(Row(i).Data(), rhs.data() + i * Cols(), Cols());
@@ -334,7 +335,7 @@ namespace la
 			for (std::size_t o = 0; o < outerDim; ++o)
 			{
 				if constexpr (OnHost<ProviderT>())
-					host::kernel::Zero(Data() + o * outerStride + innerDim, innerPad, 1);
+					host::kernel::Zero(Data() + o * outerStride + innerDim, innerPad);
 				else
 					la::routines::Fill<ProviderT>(Data() + o * outerStride + innerDim, ScalarType(0), innerPad);
 			}
@@ -344,7 +345,7 @@ namespace la
 		{
 			const std::size_t tailElems = (paddedOuter - outerDim) * outerStride;
 			if constexpr (OnHost<ProviderT>())
-				host::kernel::Zero(Data() + outerDim * outerStride, tailElems, 1);
+				host::kernel::Zero(Data() + outerDim * outerStride, tailElems);
 			else
 				la::routines::Fill<ProviderT>(Data() + outerDim * outerStride, ScalarType(0), tailElems);
 		}
@@ -409,7 +410,7 @@ namespace la
 	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::MakeIdentity() noexcept
 		requires IsMutable
 	{
-		assert(Rows() == Cols());
+		LA_ASSUME(Rows() == Cols());
 		if (Empty())
 			return Self();
 
@@ -433,7 +434,7 @@ namespace la
 		}
 		else
 		{
-			assert(Rows() == Cols());
+			LA_ASSUME(Rows() == Cols());
 			const DenseMatrix<ScalarType, ProviderT, LayoutT, RowsT, ColsT> transposed(TransposeView());
 			return CopyFrom(transposed);
 		}
@@ -466,10 +467,10 @@ namespace la
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 
-		const std::size_t nRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
+		const auto nRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
 		const std::size_t nCols = lhsOperation == MatrixOperation::None ? Cols() : Rows();
-		assert(nRows == (rhsOperation == MatrixOperation::None ? rhs.Rows() : rhs.Cols()));
-		assert(nCols == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
+		LA_ASSUME(nRows == (rhsOperation == MatrixOperation::None ? rhs.Rows() : rhs.Cols()));
+		LA_ASSUME(nCols == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
 
 		DenseMatrix<ScalarType, ProviderT, LayoutT> out(nRows, nCols, ScalarType(0));
 		if (!out.Empty())
@@ -614,7 +615,8 @@ namespace la
 		using OtherType = std::remove_cvref_t<OtherMatT>;
 		static_assert(OtherType::ProviderValue == ProviderT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
-		assert(Rows() == rhs.Rows() && Cols() == rhs.Cols());
+		LA_ASSUME(Rows() == rhs.Rows());
+		LA_ASSUME(Cols() == rhs.Cols());
 
 		if (Empty())
 			return Self();
@@ -690,8 +692,8 @@ namespace la
 																								const ScalarType alpha, const ScalarType beta) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
-		assert(out.Size() == (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
-		assert(rhs.Size() == (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
+		LA_ASSUME(out.Size() == (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
+		LA_ASSUME(rhs.Size() == (lhsOperation == MatrixOperation::None ? Cols() : Rows()));
 		if (Empty())
 			return;
 
@@ -742,7 +744,7 @@ namespace la
 		if (Empty())
 			return Self();
 
-		assert(rowWise ? (rhs.Size() == Cols() && cache.Size() == Rows()) : (rhs.Size() == Rows() && cache.Size() == Cols()));
+		LA_ASSUME(rowWise ? (rhs.Size() == Cols() && cache.Size() == Rows()) : (rhs.Size() == Rows() && cache.Size() == Cols()));
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			if (IsInnerContiguous() && rhs.IsContiguous() && cache.IsContiguous())
@@ -773,7 +775,8 @@ namespace la
 																											  const ScalarType alpha) noexcept
 		requires std::remove_cvref_t<OutMatT>::IsMutable
 	{
-		assert(out.Rows() == lhs.Size() && out.Cols() == rhs.Size());
+		LA_ASSUME(out.Rows() == lhs.Size());
+		LA_ASSUME(out.Cols() == rhs.Size());
 		if (out.Empty())
 			return;
 
@@ -853,7 +856,7 @@ namespace la
 	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScaleColumns(const VecT& rhs) noexcept
 		requires IsMutable
 	{
-		assert(Cols() == rhs.Size());
+		LA_ASSUME(Cols() == rhs.Size());
 		if (Empty())
 			return Self();
 
@@ -898,8 +901,8 @@ namespace la
 		requires std::remove_cvref_t<OutMatT>::IsMutable
 	{
 		assert((lhsOperation == MatrixOperation::None ? Cols() : Rows()) == (rhsOperation == MatrixOperation::None ? rhs.Rows() : rhs.Cols()));
-		assert(out.Rows() == (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
-		assert(out.Cols() == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
+		LA_ASSUME(out.Rows() == (lhsOperation == MatrixOperation::None ? Rows() : Cols()));
+		LA_ASSUME(out.Cols() == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
 		if (Empty() || rhs.Empty())
 			return;
 
@@ -1049,17 +1052,17 @@ namespace la
 		{
 			return la::routines::AbsMin<ProviderT>(Data(), Size());
 		}
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMinimum() : Row(0).AbsoluteMinimum();
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 1; j < Cols(); ++j)
-				best = (std::min)(best, Column(j).AbsoluteMinimum());
+				best = std::min(best, Column(j).AbsoluteMinimum());
 		}
 		else
 		{
 			for (std::size_t i = 1; i < Rows(); ++i)
-				best = (std::min)(best, Row(i).AbsoluteMinimum());
+				best = std::min(best, Row(i).AbsoluteMinimum());
 		}
 		return best;
 	}
@@ -1072,17 +1075,17 @@ namespace la
 		{
 			return la::routines::AbsMax<ProviderT>(Data(), Size());
 		}
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMaximum() : Row(0).AbsoluteMaximum();
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 1; j < Cols(); ++j)
-				best = (std::max)(best, Column(j).AbsoluteMaximum());
+				best = std::max(best, Column(j).AbsoluteMaximum());
 		}
 		else
 		{
 			for (std::size_t i = 1; i < Rows(); ++i)
-				best = (std::max)(best, Row(i).AbsoluteMaximum());
+				best = std::max(best, Row(i).AbsoluteMaximum());
 		}
 		return best;
 	}
@@ -1095,17 +1098,17 @@ namespace la
 		{
 			return la::routines::Min<ProviderT>(Data(), Size());
 		}
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Minimum() : Row(0).Minimum();
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 1; j < Cols(); ++j)
-				best = (std::min)(best, Column(j).Minimum());
+				best = std::min(best, Column(j).Minimum());
 		}
 		else
 		{
 			for (std::size_t i = 1; i < Rows(); ++i)
-				best = (std::min)(best, Row(i).Minimum());
+				best = std::min(best, Row(i).Minimum());
 		}
 		return best;
 	}
@@ -1118,17 +1121,17 @@ namespace la
 		{
 			return la::routines::Max<ProviderT>(Data(), Size());
 		}
-		assert(!Empty());
+		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Maximum() : Row(0).Maximum();
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 1; j < Cols(); ++j)
-				best = (std::max)(best, Column(j).Maximum());
+				best = std::max(best, Column(j).Maximum());
 		}
 		else
 		{
 			for (std::size_t i = 1; i < Rows(); ++i)
-				best = (std::max)(best, Row(i).Maximum());
+				best = std::max(best, Row(i).Maximum());
 		}
 		return best;
 	}
@@ -1175,7 +1178,7 @@ namespace la
 	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMinimum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
-		assert(out.Size() == Cols());
+		LA_ASSUME(out.Size() == Cols());
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
@@ -1203,7 +1206,7 @@ namespace la
 	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMaximum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
-		assert(out.Size() == Cols());
+		LA_ASSUME(out.Size() == Cols());
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
@@ -1286,10 +1289,11 @@ namespace la
 		else
 			loaded = npypp::LoadCompressedFull<ScalarType>(file.c_str()).begin()->second;
 
-		assert(loaded.shape.size() == 2);
+		LA_ASSUME(loaded.shape.size() == 2);
 		if constexpr (DerivedT::IsView || RowsT != Dynamic || ColsT != Dynamic)
 		{
-			assert(Rows() == loaded.shape[0] && Cols() == loaded.shape[1]);
+			LA_ASSUME(Rows() == loaded.shape[0]);
+			LA_ASSUME(Cols() == loaded.shape[1]);
 			CopyFrom(loaded.data);
 		}
 		else

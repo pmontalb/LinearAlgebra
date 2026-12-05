@@ -176,6 +176,54 @@ namespace la
 
 	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
 			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using ColumnDepthRowTensor = Tensor<T, ProviderT, TensorLayout::ColumnDepthRow, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using ColumnDepthRowTensorView = TensorView<T, ProviderT, TensorLayout::ColumnDepthRow, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using ColumnRowDepthTensor = Tensor<T, ProviderT, TensorLayout::ColumnRowDepth, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using ColumnRowDepthTensorView = TensorView<T, ProviderT, TensorLayout::ColumnRowDepth, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using DepthColumnRowTensor = Tensor<T, ProviderT, TensorLayout::DepthColumnRow, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using DepthColumnRowTensorView = TensorView<T, ProviderT, TensorLayout::DepthColumnRow, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using DepthRowColumnTensor = Tensor<T, ProviderT, TensorLayout::DepthRowColumn, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using DepthRowColumnTensorView = TensorView<T, ProviderT, TensorLayout::DepthRowColumn, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using RowColumnDepthTensor = Tensor<T, ProviderT, TensorLayout::RowColumnDepth, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using RowColumnDepthTensorView = TensorView<T, ProviderT, TensorLayout::RowColumnDepth, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
+	using RowDepthColumnTensor = Tensor<T, ProviderT, TensorLayout::RowDepthColumn, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,
+			 std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
+	using RowDepthColumnTensorView = TensorView<T, ProviderT, TensorLayout::RowDepthColumn, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>;
+
+	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t PaddedRowsT = Dynamic,
+			 std::size_t PaddedColsT = Dynamic, std::size_t PaddedSlicesT = Dynamic>
 	using Cube = Tensor<T, ProviderT, TensorLayout::RowColSlice, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>;
 
 	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic,

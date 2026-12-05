@@ -91,13 +91,13 @@ namespace la
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i) const noexcept
 			requires (OnHost<ProviderT>())
 		{
-			assert(i < Size());
+			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
 		}
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i) noexcept
 			requires (IsMutable && OnHost<ProviderT>())
 		{
-			assert(i < Size());
+			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
 		}
 

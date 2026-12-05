@@ -21,7 +21,11 @@ namespace la::routines::host
 							  const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(y != nullptr && A != nullptr && x != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 
 #if defined(LA_USE_MKL) || defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		if constexpr (std::is_same_v<RealT, float> || std::is_same_v<RealT, double>)
@@ -47,7 +51,12 @@ namespace la::routines::host
 									 const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && nRowsB > 0 && nColsB > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t k = 0; k < nCubes; ++k)
 		{

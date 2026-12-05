@@ -15,7 +15,10 @@ namespace la::routines::host
 										 const RealT alpha) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(z != nullptr && xValues != nullptr && xIndices != nullptr && nnz > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(xValues != nullptr);
+		LA_ASSUME(xIndices != nullptr);
+		LA_ASSUME(nnz > 0);
 		la::host::kernel::SparseAxpy(z, xValues, xIndices, nnz, alpha);
 	}
 
@@ -24,7 +27,8 @@ namespace la::routines::host
 											const std::size_t nCols) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(values != nullptr && csrHandle == 0x0);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(csrHandle == 0x0);
 
 		if constexpr (ProviderT == Provider::Mkl)
 			la::routines::host::mkl::AllocateCsrHandle(csrHandle, values, colIndices, rowPtr, nRows, nCols);

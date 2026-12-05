@@ -45,7 +45,7 @@ namespace
 	void RunCudaVectorTests()
 	{
 		constexpr auto D = la::Provider::cuBlas;
-		const std::size_t n = 10;
+		const auto n = 10;
 		la::Vector<RealT, D> a(n);
 		la::Vector<RealT, D> b(n);
 		const std::vector<RealT> hA { 1, -2, 3, -4, 5, -6, 7, -8, 9, -10 };

@@ -48,7 +48,7 @@ namespace la
 
 		for (const auto& kv : sorted)
 		{
-			assert(kv.denseIndex < denseSize);
+			LA_ASSUME(kv.denseIndex < denseSize);
 			if (!indices.empty() && static_cast<std::size_t>(indices.back()) == kv.denseIndex)
 				values.back() += kv.value;
 			else
@@ -137,10 +137,10 @@ namespace la
 	void SparseVector<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file) noexcept
 	{
 		const auto shape = npypp::LoadCompressedFull<std::size_t>(file.string(), "shape").data;
-		assert(shape.size() == 1);
+		LA_ASSUME(shape.size() == 1);
 		const auto indices = npypp::LoadCompressedFull<int>(file.string(), "indices").data;
 		const auto values = npypp::LoadCompressedFull<T>(file.string(), "data").data;
-		assert(indices.size() == values.size());
+		LA_ASSUME(indices.size() == values.size());
 
 		std::vector<SparseKeyValuePair> pairs;
 		pairs.reserve(values.size());

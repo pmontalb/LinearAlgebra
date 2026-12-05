@@ -27,7 +27,12 @@ namespace la::routines::device
 										 std::size_t& workSize, const bool preprocess, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && C != nullptr && nRowsA > 0 && nColsA > 0 && nRowsC > 0 && nColsC > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nRowsC > 0);
+		LA_ASSUME(nColsC > 0);
 		LA_INVOKE_DEVICE_SPARSE_L3(SparseMultiply, A, nRowsA, nColsA, ldA, csrHandle, C, nRowsC, nColsC, ldC, workPtr, workSize, preprocess, opB, alpha, beta);
 	}
 
@@ -39,7 +44,13 @@ namespace la::routines::device
 												const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && C != nullptr && nRowsA > 0 && nColsA > 0 && nCubes > 0 && nRowsC > 0 && nColsC > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsA > 0);
+		LA_ASSUME(nColsA > 0);
+		LA_ASSUME(nCubes > 0);
+		LA_ASSUME(nRowsC > 0);
+		LA_ASSUME(nColsC > 0);
 		LA_INVOKE_DEVICE_SPARSE_L3(BatchedSparseMultiply, A, nRowsA, nColsA, ldA, nCubes, csrHandle, C, nRowsC, nColsC, ldC, nCubesC, workPtr, workSize, preprocess, strideRowsB,
 								   strideValuesB, strideC, opB, alpha, beta);
 	}
@@ -50,7 +61,13 @@ namespace la::routines::device
 											  const std::size_t nCols, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && C != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 		LA_INVOKE_DEVICE_SPARSE_L3(TridiagonalMultiply, A, ldA, lower, diag, upper, C, ldC, nRows, nCols, opB, alpha, beta);
 	}
 

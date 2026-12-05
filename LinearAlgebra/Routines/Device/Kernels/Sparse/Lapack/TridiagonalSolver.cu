@@ -101,7 +101,14 @@ namespace la::routines::cuda
 									   const RealT* const __restrict upper, const RealT* const __restrict rhs, const std::size_t ldRhs, RealT* const __restrict workBuffer,
 									   const std::size_t nRows, const std::size_t nCols, const MatrixOperation opB) noexcept
 	{
-		LA_ASSUME(out != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && rhs != nullptr && workBuffer != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(rhs != nullptr);
+		LA_ASSUME(workBuffer != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 
 		const auto nThreads = static_cast<unsigned int>(std::min<std::size_t>(std::max<std::size_t>(nCols, 1), 256));
 		if (opB == MatrixOperation::None)
@@ -116,7 +123,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool CyclicShermanMorrisonSetup(RealT* const __restrict diag, RealT* const __restrict u, RealT* const __restrict deviceScalars, const std::size_t nRows,
 												  const RealT bottomLeft, const RealT topRight) noexcept
 	{
-		LA_ASSUME(diag != nullptr && u != nullptr && deviceScalars != nullptr && nRows >= 2);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(u != nullptr);
+		LA_ASSUME(deviceScalars != nullptr);
+		LA_ASSUME(nRows >= 2);
 		kernels::CyclicShermanMorrisonSetup<<<1, 1>>>(diag, u, deviceScalars, nRows, bottomLeft, topRight);
 		return device::cuda::CheckForErrors();
 	}
@@ -124,7 +134,9 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] bool CyclicShermanMorrisonFinalize(RealT* const __restrict deviceScalars, const RealT* const __restrict z, const std::size_t nRows) noexcept
 	{
-		LA_ASSUME(deviceScalars != nullptr && z != nullptr && nRows >= 2);
+		LA_ASSUME(deviceScalars != nullptr);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(nRows >= 2);
 		kernels::CyclicShermanMorrisonFinalize<<<1, 1>>>(deviceScalars, z, nRows);
 		return device::cuda::CheckForErrors();
 	}
@@ -133,7 +145,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool CyclicShermanMorrisonUpdate(RealT* const __restrict X, const RealT* const __restrict z, const RealT* const __restrict deviceScalars,
 												   const std::size_t nRows, const std::size_t nCols, const std::size_t ldX) noexcept
 	{
-		LA_ASSUME(X != nullptr && z != nullptr && deviceScalars != nullptr && nRows >= 2 && nCols >= 1);
+		LA_ASSUME(X != nullptr);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(deviceScalars != nullptr);
+		LA_ASSUME(nRows >= 2);
+		LA_ASSUME(nCols >= 1);
 		static constexpr unsigned int blockSize = 256;
 		const auto gridX = static_cast<unsigned int>(std::min<std::size_t>((nRows + blockSize - 1) / blockSize, 4096));
 		const dim3 grid(gridX, static_cast<unsigned int>(nCols), 1);

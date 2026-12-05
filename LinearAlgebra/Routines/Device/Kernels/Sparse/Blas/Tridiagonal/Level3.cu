@@ -56,7 +56,13 @@ namespace la::routines::cuda
 										   const RealT* const __restrict upper, const RealT* const __restrict C, const std::size_t ldC, const std::size_t nRows,
 										   const std::size_t nCols, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && C != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 
 		static constexpr unsigned int tileX = 32;
 		static constexpr unsigned int tileY = 8;

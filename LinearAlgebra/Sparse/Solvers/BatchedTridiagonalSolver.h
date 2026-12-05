@@ -36,7 +36,8 @@ namespace la
 			ReleaseWorkBuffer();
 			_nRows = A.Rows();
 			_nBatches = A.Matrices();
-			LA_ASSUME(_nRows >= 1 && _nBatches >= 1);
+			LA_ASSUME(_nRows >= 1);
+			LA_ASSUME(_nBatches >= 1);
 
 			if constexpr (OnHost<ProviderT>())
 			{
@@ -67,7 +68,8 @@ namespace la
 		template<IsColumnWiseMatrix MatT>
 		bool SolveInPlace(MatT&& x) const noexcept
 		{
-			LA_ASSUME(x.Rows() == _nRows && x.Cols() == _nBatches);
+			LA_ASSUME(x.Rows() == _nRows);
+			LA_ASSUME(x.Cols() == _nBatches);
 			if constexpr (OnHost<ProviderT>())
 			{
 				host::kernel::SolveBatchedColumnWise(x.Data(), _lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), _tileScratch.data(), _nRows, _nBatches,
@@ -81,7 +83,7 @@ namespace la
 																  MatrixOperation::None);
 				return true;
 #else
-				assert(false);
+				LA_FAIL();
 				return false;
 #endif
 			}
@@ -100,7 +102,7 @@ namespace la
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
-				assert(false);
+				LA_FAIL();
 				x = {};
 				// LCOV_EXCL_STOP
 			}

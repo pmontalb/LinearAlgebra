@@ -12,7 +12,12 @@ namespace la::routines::cuda
 										  const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, std::uintptr_t& workPtr,
 										  std::size_t& workSize, const MatrixOperation opA) noexcept
 	{
-		LA_ASSUME(out != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 
 		const RealT* const lowerDiagonal = opA == MatrixOperation::None ? lower : upper;
@@ -65,7 +70,12 @@ namespace la::routines::cuda
 												const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 												std::uintptr_t& workPtr, std::size_t& workSize, const MatrixOperation opA) noexcept
 	{
-		LA_ASSUME(out != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 		const auto& cuSparseHandle = detail::CusparseHandle();
 
 		const RealT* const lowerDiagonal = opA == MatrixOperation::None ? lower : upper;

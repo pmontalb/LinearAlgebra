@@ -32,7 +32,7 @@ namespace la
 
 		bool Factor(const TridiagonalMatrix<RealT, ProviderT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
 		{
-			const std::size_t n = matrix.Rows();
+			const auto n = matrix.Rows();
 			LA_ASSUME(n >= 2);
 
 			_modified = matrix;
@@ -63,7 +63,7 @@ namespace la
 			if (!_isValid) [[unlikely]]
 				return false;
 
-			const std::size_t n = _z.Size();
+			const auto n = _z.Size();
 			LA_ASSUME(x.Size() == n);
 
 			if (!_tridiagSolver.Solve(x))
@@ -83,7 +83,7 @@ namespace la
 			if (!_isValid) [[unlikely]]
 				return false;
 
-			const std::size_t n = _z.Size();
+			const auto n = _z.Size();
 			LA_ASSUME(X.Rows() == n);
 
 			if (!_tridiagSolver.Solve(X))

@@ -18,7 +18,7 @@ namespace la
 	{
 	public:
 		explicit SvdSolver(const IsMatrix auto& matrix)
-			: _matrix(matrix.Rows(), matrix.Cols()), _u(matrix.Rows(), matrix.Rows()), _vt(matrix.Cols(), matrix.Cols()), _sigma((std::min)(matrix.Rows(), matrix.Cols()))
+			: _matrix(matrix.Rows(), matrix.Cols()), _u(matrix.Rows(), matrix.Rows()), _vt(matrix.Cols(), matrix.Cols()), _sigma(std::min(matrix.Rows(), matrix.Cols()))
 		{
 			_matrix.CopyFrom(matrix);
 			Factor();
@@ -34,7 +34,7 @@ namespace la
 
 		[[nodiscard]] bool Solve(IsMatrix auto&& x) noexcept
 		{
-			assert(_isValid);
+			LA_ASSUME(_isValid);
 			return svd::Solve(x, _sigma, _u, _vt);
 		}
 

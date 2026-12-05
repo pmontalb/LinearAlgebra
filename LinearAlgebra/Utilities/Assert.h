@@ -7,22 +7,31 @@
 #ifndef LA_ASSUME
 	#ifndef NDEBUG
 		#define LA_ASSUME(expr) assert(expr)
-	#elif (defined(__GNUC__) || defined(__clang__)) && !defined(__CUDACC__)
-		#define LA_ASSUME(expr) \
-			do \
-			{ \
-				if (!(expr)) \
-					__builtin_unreachable(); \
-			} while (false)
-	#elif __cplusplus >= 202302L && defined(__has_cpp_attribute) && __has_cpp_attribute(assume) >= 202207L
-		#define LA_ASSUME(expr) [[assume(expr)]]
-	#elif defined(_MSC_VER)
-		#define LA_ASSUME(expr) __assume(expr)
-	#elif defined(__clang__)
-		#define LA_ASSUME(expr) __builtin_assume(expr)
 	#else
-		#define LA_ASSUME(expr)
+		#if defined(__has_cpp_attribute) && !defined(__CUDACC__)
+			#if __cplusplus >= 202302L && __has_cpp_attribute(assume) >= 202207L
+				#define LA_ASSUME(expr) [[assume(expr)]]
+			#endif
+		#endif
+		#ifndef LA_ASSUME
+			#if defined(_MSC_VER) && !defined(__clang__) && !defined(__CUDACC__)
+				#define LA_ASSUME(expr) __assume(expr)
+			#elif (defined(__GNUC__) || defined(__clang__)) && !defined(__CUDACC__)
+				#define LA_ASSUME(expr) \
+					do \
+					{ \
+						if (!(expr)) \
+							__builtin_unreachable(); \
+					} while (false)
+			#else
+				#define LA_ASSUME(expr) static_cast<void>(0)
+			#endif
+		#endif
 	#endif
+#endif
+
+#ifndef LA_FAIL
+	#define LA_FAIL() assert(false)
 #endif
 
 #ifndef LA_ALWAYS_INLINE

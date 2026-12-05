@@ -1,14 +1,17 @@
 #pragma once
 
-#include "../Enums/VectorOperation.h"
-#include "Dense/Vector/Extent.h"
-#include "Routines/Device/Extensions.h"
-#include "Routines/Device/Initializers.h"
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
+
+#include "Routines/Device/Backend/Dense/Blas/BlasExtensions.h"
+#include "Routines/Device/Kernels/Dense/Blas/BlasExtensions.h"
+
+#include "Dense/Enums/VectorOperation.h"
+#include "Dense/Vector/Extent.h"
 #include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 
-#include <cassert>
+#include <cstddef>
+#include <type_traits>
 
 namespace la
 {
@@ -20,51 +23,77 @@ namespace la
 	constexpr void HadamardProduct(IsVector auto&& z, const IsVector auto& x, const IsVector auto& y) noexcept
 	{
 		using ZType = std::remove_cvref_t<decltype(z)>;
-		static_assert(ZType::IsMutable);
-		static_assert(IsHostObject<ZType>, "HadamardProduct free function currently supports host vectors");
-		const std::size_t n = CommonSize(z, x, y);
-		host::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n, z.Stride(), x.Stride(), y.Stride());
+		using XType = std::remove_cvref_t<decltype(x)>;
+		using YType = std::remove_cvref_t<decltype(y)>;
+		static_assert(ZType::ProviderValue == XType::ProviderValue);
+		static_assert(ZType::ProviderValue == YType::ProviderValue);
+
+		const auto n = CommonSize(z, x, y);
+		LA_ASSUME(n > 0);
+		if constexpr (IsHostObject<ZType>)
+		{
+			if constexpr (ZType::StaticStride == 1 && XType::StaticStride == 1 && YType::StaticStride == 1)
+				host::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n);
+			else if constexpr ((ZType::StaticStride != Dynamic && ZType::StaticStride > 1) || (XType::StaticStride != Dynamic && XType::StaticStride > 1) ||
+							   (YType::StaticStride != Dynamic && YType::StaticStride > 1))
+				host::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n, z.Stride(), x.Stride(), y.Stride());
+			else if (z.Stride() == 1 && x.Stride() == 1 && y.Stride() == 1)
+				host::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n);
+			else
+				host::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n, z.Stride(), x.Stride(), y.Stride());
+		}
+		else
+		{
+			if constexpr (ZType::StaticStride == 1 && XType::StaticStride == 1 && YType::StaticStride == 1)
+				device::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n);
+			else
+				device::kernel::HadamardProduct<OpV>(z.Data(), x.Data(), y.Data(), n, z.Stride(), x.Stride(), y.Stride());
+		}
 	}
 
 	inline void Zero(IsVector auto&& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(XType::IsMutable);
-		const std::size_t n = CommonSize(x);
-		if (n == 0)
-			return;
+
+		const auto n = CommonSize(x);
+		LA_ASSUME(n > 0);
 		if constexpr (IsHostObject<XType>)
-			host::kernel::Zero(x.Data(), n, x.Stride());
-		else
 		{
-			LA_ASSUME(x.Stride() == 1);
-			routines::device::Zero<XType::ProviderValue>(x.Data(), n);
+			if constexpr (XType::StaticStride == 1)
+				host::kernel::Zero(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				host::kernel::Zero(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				host::kernel::Zero(x.Data(), n);
+			else
+				host::kernel::Zero(x.Data(), n, x.Stride());
 		}
+		else
+			device::kernel::Zero(x.Data(), n);
 	}
 
 	inline void Zero(IsMatrix auto&& A, IsContiguousTag) noexcept
 	{
 		using MatT = std::remove_cvref_t<decltype(A)>;
-		static_assert(MatT::IsMutable);
 		LA_ASSUME(A.IsContiguous());
-		const std::size_t n = A.Size();
-		if (n == 0)
-			return;
+
+		const auto n = A.Size();
+		LA_ASSUME(n > 0);
 		if constexpr (IsHostObject<MatT>)
-			host::kernel::Zero(A.Data(), n, 1);
+			host::kernel::Zero(A.Data(), n);
 		else
-			routines::device::Zero<MatT::ProviderValue>(A.Data(), n);
+			device::kernel::Zero(A.Data(), n);
 	}
 
 	inline void Zero(IsMatrix auto&& A) noexcept
 	{
 		using MatT = std::remove_cvref_t<decltype(A)>;
-		static_assert(MatT::IsMutable);
 		if (A.IsContiguous())
 		{
 			Zero(A, IsContiguousTag {});
 			return;
 		}
+
 		if constexpr (IsColumnWiseMatrix<MatT>)
 		{
 			for (std::size_t j = 0; j < A.Cols(); ++j)
@@ -80,16 +109,30 @@ namespace la
 	[[nodiscard]] inline auto Sum(const IsVector auto& x) noexcept
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
-		using ScalarT = typename XType::ScalarType;
-		const std::size_t n = CommonSize(x);
-		if (n == 0)
-			return ScalarT { 0 };
+
+		const auto n = CommonSize(x);
+		LA_ASSUME(n > 0);
 		if constexpr (IsHostObject<XType>)
-			return host::kernel::Sum(x.Data(), n, x.Stride());
+		{
+			if constexpr (XType::StaticStride == 1)
+				return host::kernel::Sum(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				return host::kernel::Sum(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				return host::kernel::Sum(x.Data(), n);
+			else
+				return host::kernel::Sum(x.Data(), n, x.Stride());
+		}
 		else
 		{
-			LA_ASSUME(x.Stride() == 1);
-			return routines::device::Sum<XType::ProviderValue>(x.Data(), n);
+			if constexpr (XType::StaticStride == 1)
+				return device::kernel::Sum(x.Data(), n);
+			else if constexpr (XType::StaticStride != Dynamic)
+				return device::kernel::Sum(x.Data(), n, x.Stride());
+			else if (x.Stride() == 1)
+				return device::kernel::Sum(x.Data(), n);
+			else
+				return device::kernel::Sum(x.Data(), n, x.Stride());
 		}
 	}
 }	 // namespace la

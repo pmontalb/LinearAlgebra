@@ -41,21 +41,21 @@ namespace la::routines::cuda
 	[[nodiscard]] inline bool AddEqualMatrix(RealT* const __restrict, const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, const std::size_t,
 											 const MatrixOperation, const MatrixOperation, const RealT, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 	template<typename RealT>
 	[[nodiscard]] inline bool KroneckerProduct(RealT* const __restrict, const RealT* const __restrict, const RealT* const __restrict, const std::size_t, const std::size_t,
 											   const std::size_t, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 	template<typename RealT>
 	[[nodiscard]] inline bool Transpose(RealT* const __restrict, const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t,
 										const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

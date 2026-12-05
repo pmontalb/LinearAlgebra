@@ -16,7 +16,14 @@ namespace la::routines::host
 										 const std::size_t ldC, const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && C != nullptr && nRowsB > 0 && nColsB > 0 && nColsC > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nColsC > 0);
 		la::host::kernel::CsrSpMm(A, ldA, values, colIndices, rowPtr, nRowsB, nColsB, C, ldC, nColsC, opB, alpha, beta);
 	}
 
@@ -28,7 +35,15 @@ namespace la::routines::host
 												const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && C != nullptr && nRowsB > 0 && nColsB > 0 && nColsC > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nColsC > 0);
+		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t k = 0; k < nCubes; ++k)
 		{
@@ -45,7 +60,13 @@ namespace la::routines::host
 											  const std::size_t nCols, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(A != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && C != nullptr && nRows >= 3 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
 
 		for (std::size_t j = 0; j < nCols; ++j)
 			TridiagonalDot<ProviderT>(A + j * ldA, lower, diag, upper, C + j * ldC, nRows, opB, alpha, beta);

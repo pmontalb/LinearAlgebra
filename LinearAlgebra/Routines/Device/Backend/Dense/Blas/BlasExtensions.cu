@@ -10,7 +10,10 @@ namespace la::routines::cuda
 	[[nodiscard]] bool AddEqualMatrix(RealT* const __restrict A, const RealT* const __restrict B, const std::size_t nRows, const std::size_t nCols, const std::size_t ldA,
 									  const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
-		LA_ASSUME(A != nullptr && B != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		const auto& handle = detail::CublasHandle();
 		if constexpr (std::is_same_v<RealT, float>)
 			cublasSgeam(handle, cublasOperation[static_cast<unsigned>(opA)], cublasOperation[static_cast<unsigned>(opB)], static_cast<int>(nRows), static_cast<int>(nCols), &alpha,
@@ -27,7 +30,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool KroneckerProduct(RealT* const __restrict A, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t nRows,
 										const std::size_t nCols, const std::size_t ldA, const RealT alpha) noexcept
 	{
-		LA_ASSUME(A != nullptr && x != nullptr && y != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		const auto& handle = detail::CublasHandle();
 
 		if constexpr (std::is_same_v<RealT, float>)
@@ -44,7 +51,11 @@ namespace la::routines::cuda
 	[[nodiscard]] bool Transpose(RealT* const __restrict out, const RealT* const __restrict in, const std::size_t nRows, const std::size_t nCols, const std::size_t ldOut,
 								 const std::size_t ldIn) noexcept
 	{
-		LA_ASSUME(out != nullptr && in != nullptr && out != in && nRows > 0 && nCols > 0);
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(in != nullptr);
+		LA_ASSUME(out != in);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		static constexpr auto zero = RealT(0);
 		static constexpr auto one = RealT(1);
 

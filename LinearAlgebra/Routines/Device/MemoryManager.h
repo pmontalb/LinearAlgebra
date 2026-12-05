@@ -13,7 +13,8 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void Alloc(T*& ptr, const std::size_t count) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(ptr == nullptr && count > 0);
+		LA_ASSUME(ptr == nullptr);
+		LA_ASSUME(count > 0);
 
 		void* raw = nullptr;
 		if constexpr (ProviderT == Provider::cuBlas)

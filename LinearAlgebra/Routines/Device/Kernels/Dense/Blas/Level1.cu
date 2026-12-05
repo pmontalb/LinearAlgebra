@@ -136,7 +136,9 @@ namespace la::routines::cuda
 		[[nodiscard]] bool AddEqual(RealT* const __restrict z, const RealT* const __restrict x, const std::size_t count, const std::size_t strideZ, const std::size_t strideX,
 									const RealT alpha) noexcept
 		{
-			LA_ASSUME(z != nullptr && x != nullptr && count > 0);
+			LA_ASSUME(z != nullptr);
+			LA_ASSUME(x != nullptr);
+			LA_ASSUME(count > 0);
 
 			static constexpr std::size_t blockSize = 256;
 			const auto nBlocks = static_cast<unsigned int>(std::min<std::size_t>((count + blockSize - 1) / blockSize, 4096));
@@ -151,7 +153,8 @@ namespace la::routines::cuda
 		template<typename RealT>
 		[[nodiscard]] bool Scale(RealT* const __restrict z, const std::size_t count, const std::size_t strideZ, const RealT alpha) noexcept
 		{
-			LA_ASSUME(z != nullptr && count > 0);
+			LA_ASSUME(z != nullptr);
+			LA_ASSUME(count > 0);
 
 			static constexpr std::size_t blockSize = 256;
 			const auto nBlocks = static_cast<unsigned int>(std::min<std::size_t>((count + blockSize - 1) / blockSize, 4096));

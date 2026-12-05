@@ -18,7 +18,13 @@ namespace la::routines::host
 									const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(y != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && x != nullptr && nRows > 0 && nCols > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
 		la::host::kernel::CsrSpMv(y, values, colIndices, rowPtr, nRows, nCols, x, opA, alpha, beta);
 	}
 
@@ -29,7 +35,14 @@ namespace la::routines::host
 										   const std::size_t strideX, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(y != nullptr && values != nullptr && colIndices != nullptr && rowPtr != nullptr && x != nullptr && nRows > 0 && nCols > 0 && nCubes > 0);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t k = 0; k < nCubes; ++k)
 		{
@@ -45,7 +58,12 @@ namespace la::routines::host
 										 const RealT* const __restrict x, const std::size_t n, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnHost<ProviderT>());
-		LA_ASSUME(y != nullptr && lower != nullptr && diag != nullptr && upper != nullptr && x != nullptr && n >= 3);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(n >= 3);
 
 		if constexpr (std::floating_point<RealT>)
 		{

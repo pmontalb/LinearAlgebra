@@ -6,6 +6,7 @@
 
 #include <cassert>
 #include <cstddef>
+#include <span>
 #include <type_traits>
 
 namespace la
@@ -15,7 +16,7 @@ namespace la
 	{
 		using CleanT = std::remove_cvref_t<T>;
 		if constexpr (requires { CleanT::StaticSize; })
-			return (CleanT::StaticSize == 0) ? Dynamic : CleanT::StaticSize;
+			return CleanT::StaticSize == 0 ? Dynamic : CleanT::StaticSize;
 		else
 			return Dynamic;
 	}();
@@ -40,7 +41,7 @@ namespace la
 
 #ifndef NDEBUG
 		if (!std::is_constant_evaluated())
-			((assert(first.Size() == rest.Size())), ...);
+			((LA_ASSUME(first.Size() == rest.Size())), ...);
 #endif
 
 		if constexpr (staticExtent<FirstVecT> != Dynamic)

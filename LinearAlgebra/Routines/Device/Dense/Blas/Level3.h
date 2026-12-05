@@ -25,7 +25,12 @@ namespace la::routines::device
 									  const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
 		LA_INVOKE_DEVICE_L3(SubMultiply, A, ldA, B, ldB, C, ldC, m, kDim, n, opB, opC, alpha, beta);
 	}
 
@@ -36,7 +41,13 @@ namespace la::routines::device
 										  const RealT alpha, const RealT beta) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(A != nullptr && B != nullptr && C != nullptr && m > 0 && n > 0 && kDim > 0 && nCubes > 0);
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(m > 0);
+		LA_ASSUME(n > 0);
+		LA_ASSUME(kDim > 0);
+		LA_ASSUME(nCubes > 0);
 		LA_INVOKE_DEVICE_L3(BatchedMultiply, A, ldA, strideA, B, ldB, strideB, C, ldC, strideC, m, n, kDim, nCubes, opB, opC, alpha, beta);
 	}
 

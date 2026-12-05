@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include <cassert>
+#include "Utilities/Assert.h"
 #include <iostream>
 
 namespace la
@@ -31,7 +31,7 @@ inline std::ostream& operator<<(std::ostream& os, const la::SparseFormat format)
 		// LCOV_EXCL_START
 		default:
 			os << "?";
-			assert(false);
+			LA_FAIL();
 			break;
 		// LCOV_EXCL_STOP
 	}

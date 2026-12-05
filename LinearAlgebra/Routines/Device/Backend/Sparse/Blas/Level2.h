@@ -48,7 +48,7 @@ namespace la::routines::cuda
 										const int* const __restrict, const std::size_t, const std::size_t, const std::size_t, const RealT* const __restrict, const std::size_t,
 										std::uintptr_t&, std::size_t&, const MatrixOperation, const RealT, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 	template<typename RealT>
@@ -57,9 +57,69 @@ namespace la::routines::cuda
 											   const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, const std::size_t, const std::size_t,
 											   const MatrixOperation, const RealT, const RealT) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda
+
+#endif
+
+#ifndef __CUDACC__
+
+#include "Enums/Provider.h"
+#include "Routines/Device/Backend/Sparse/CuSparseCsrHandle.h"
+#include "Routines/Device/MemoryManager.h"
+#include "Utilities/Concepts.h"
+
+#include <cstdlib>
+#include <type_traits>
+
+namespace la::device::cblas
+{
+	template<MatrixOperation OpA = MatrixOperation::NoOp>
+	LA_ALWAYS_INLINE void CsrSpMv(IsVector auto&& y, const SparseMatrixExpression auto& A, const IsVector auto& x,
+								  const typename std::remove_cvref_t<decltype(y)>::ScalarType alpha = 1,
+								  const typename std::remove_cvref_t<decltype(y)>::ScalarType beta = 0) noexcept
+	{
+		using YType = std::remove_cvref_t<decltype(y)>;
+		using AType = std::remove_cvref_t<decltype(A)>;
+		using XType = std::remove_cvref_t<decltype(x)>;
+		using RealT = typename YType::ScalarType;
+		static_assert(YType::ProviderValue == AType::ProviderValue);
+		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(!IsHostObject<YType> && !IsHostObject<AType> && !IsHostObject<XType>);
+		LA_ASSUME(y.IsContiguous());
+		LA_ASSUME(x.IsContiguous());
+		if constexpr (YType::ProviderValue == Provider::cuBlas)
+		{
+			auto handle = A.ThirdPartyHandle();
+			const auto tempHandle = (handle == 0x0);
+			if (tempHandle)
+			{
+				if (!la::routines::cuda::AllocateCsrHandle(handle, const_cast<RealT*>(A.Values().Data()), const_cast<int*>(A.InnerIndices().Data()),
+														   const_cast<int*>(A.OuterPointers().Data()), A.Rows(), A.Cols(), A.NonZeroes()))
+					std::abort();	 // LCOV_EXCL_LINE
+			}
+			auto workPtr = std::uintptr_t { 0x0 };
+			auto workSize = std::size_t { 0 };
+			if (!la::routines::cuda::SparseDot(y.Data(), y.Size(), handle, A.Values().Data(), A.InnerIndices().Data(), A.OuterPointers().Data(), A.Rows(), A.Cols(), A.NonZeroes(),
+											   x.Data(), x.Size(), workPtr, workSize, OpA, alpha, beta))
+				std::abort();	 // LCOV_EXCL_LINE
+			if (workPtr != 0x0)
+			{
+				// NOLINTNEXTLINE
+				auto* ptr = reinterpret_cast<RealT*>(workPtr);
+				la::routines::device::Free<YType::ProviderValue>(ptr);
+			}
+			if (tempHandle)
+			{
+				if (!la::routines::cuda::FreeCsrHandle<RealT>(handle))
+					std::abort();	 // LCOV_EXCL_LINE
+			}
+		}
+		else
+			StaticAssertFail<YType::ProviderValue>();
+	}
+}	 // namespace la::device::cblas
 
 #endif

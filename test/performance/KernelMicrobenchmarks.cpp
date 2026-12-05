@@ -115,7 +115,7 @@ namespace
 		for (const double raw : obs)
 		{
 			const double v = raw * scaleMultiplier;
-			const std::size_t idx = (std::min)(static_cast<std::size_t>((v - minVal) / binWidth), numBins - 1);
+			const std::size_t idx = std::min(static_cast<std::size_t>((v - minVal) / binWidth), numBins - 1);
 			++counts[idx];
 		}
 		const auto bestIt = std::max_element(counts.begin(), counts.end());
@@ -275,7 +275,7 @@ namespace
 			run("Gemv", "KernelStatic", N, iters2, inner2,
 				[&]() noexcept
 				{
-					la::host::kernel::Dot(y, A, x, 1.0, 0.0);
+					la::host::kernel::Dot(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0);
 					perf::DoNotOptimize(y.Data());
 				});
 			run("Gemv", "BackendStatic", N, iters2, inner2,
@@ -308,7 +308,7 @@ namespace
 			run("Gemm", "KernelStatic", N, iters3, inner3,
 				[&]() noexcept
 				{
-					la::host::kernel::Multiply(C, A, B, 1.0, 0.0);
+					la::host::kernel::Multiply(C.Data(), A.Data(), B.Data(), C.Rows(), C.Cols(), A.Cols(), C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
 					perf::DoNotOptimize(C.Data());
 				});
 			run("Gemm", "BackendStatic", N, iters3, inner3,
@@ -336,7 +336,7 @@ namespace
 				[&]() noexcept
 				{
 					Awork.CopyFrom(Aorig);
-					auto ok = la::host::kernel::PluFactor(Awork, piv);
+					auto ok = la::host::kernel::plu::Factor(Awork.Data(), piv.Data(), Awork.Rows(), Awork.LeadingDimension());
 					perf::DoNotOptimize(ok);
 				});
 			run("PluFactor", "BackendStatic", N, itersLap, innerLap,
@@ -358,7 +358,7 @@ namespace
 				[&]() noexcept
 				{
 					Awork.CopyFrom(Aorig);
-					auto ok = la::host::kernel::CholeskyFactor(Awork);
+					auto ok = la::host::kernel::chol::Factor(Awork.Data(), Awork.Rows(), Awork.LeadingDimension());
 					perf::DoNotOptimize(ok);
 				});
 			run("CholeskyFactor", "BackendStatic", N, itersLap, innerLap,
@@ -380,7 +380,7 @@ namespace
 				[&]() noexcept
 				{
 					Awork.CopyFrom(Aorig);
-					la::host::kernel::QrFactor(Awork, tau);
+					(void)la::host::kernel::qr::Factor(Awork.Data(), tau.Data(), Awork.Rows(), Awork.LeadingDimension());
 					perf::DoNotOptimize(Awork.Data());
 				});
 			run("QrFactor", "BackendStatic", N, itersLap, innerLap,
@@ -407,7 +407,7 @@ namespace
 				[&]() noexcept
 				{
 					Awork.CopyFrom(Aorig);
-					la::host::kernel::SvdFactor(Awork, sigma, U, VT);
+					(void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(), VT.LeadingDimension());
 					perf::DoNotOptimize(sigma.Data());
 				});
 			run("SvdFactor", "BackendStatic", N, svdIters, svdInner,
@@ -622,7 +622,7 @@ int main(int argc, char** argv)
 		run("Gemv", "Kernel", n, iters2, inner2,
 				 [&]() noexcept
 				 {
-					 la::host::kernel::Dot(y, A, x, 1.0, 0.0);
+					 la::host::kernel::Dot(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0);
 					 perf::DoNotOptimize(y.Data());
 				 });
 		run("Gemv", "Backend", n, iters2, inner2,
@@ -691,7 +691,7 @@ int main(int argc, char** argv)
 				run("Gemm", "Kernel", n, (n <= 64) ? 100 : 30, (n <= 16) ? 50 : ((n <= 64) ? 10 : 1),
 					[&]() noexcept
 					{
-						la::host::kernel::Multiply(C, A, B, 1.0, 0.0);
+						la::host::kernel::Multiply(C.Data(), A.Data(), B.Data(), C.Rows(), C.Cols(), A.Cols(), C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
 						perf::DoNotOptimize(C.Data());
 					});
 			}
@@ -905,7 +905,7 @@ int main(int argc, char** argv)
 				 [&]() noexcept
 				 {
 					 Awork.CopyFrom(Aorig);
-					 auto ok = la::host::kernel::PluFactor(Awork, piv);
+					 auto ok = la::host::kernel::plu::Factor(Awork.Data(), piv.Data(), Awork.Rows(), Awork.LeadingDimension());
 					 perf::DoNotOptimize(ok);
 				 });
 		run("PluFactor", "Backend", n, itersLap, innerLap,
@@ -926,7 +926,7 @@ int main(int argc, char** argv)
 				 [&]() noexcept
 				 {
 					 Awork.CopyFrom(Aorig);
-					 auto ok = la::host::kernel::CholeskyFactor(Awork);
+					 auto ok = la::host::kernel::chol::Factor(Awork.Data(), Awork.Rows(), Awork.LeadingDimension());
 					 perf::DoNotOptimize(ok);
 				 });
 		run("CholeskyFactor", "Backend", n, itersLap, innerLap,
@@ -947,7 +947,7 @@ int main(int argc, char** argv)
 				 [&]() noexcept
 				 {
 					 Awork.CopyFrom(Aorig);
-					 la::host::kernel::QrFactor(Awork, tau);
+					 (void)la::host::kernel::qr::Factor(Awork.Data(), tau.Data(), Awork.Rows(), Awork.LeadingDimension());
 					 perf::DoNotOptimize(Awork.Data());
 				 });
 		run("QrFactor", "Backend", n, itersLap, innerLap,
@@ -1027,7 +1027,7 @@ int main(int argc, char** argv)
 					 [&]() noexcept
 					 {
 						 Awork.CopyFrom(Aorig);
-						 la::host::kernel::SvdFactor(Awork, sigma, U, VT);
+						 (void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(), VT.LeadingDimension());
 						 perf::DoNotOptimize(sigma.Data());
 					 });
 			run("SvdFactor", "Backend", n, svdIters, svdInner,
@@ -1145,7 +1145,7 @@ int main(int argc, char** argv)
 			colIdx.reserve(nRows * nnzPerRow);
 			vals.reserve(nRows * nnzPerRow);
 
-			const std::size_t step = (std::max)(std::size_t { 1 }, nRows / nnzPerRow);
+			const std::size_t step = std::max(std::size_t { 1 }, nRows / nnzPerRow);
 			for (std::size_t r = 0; r < nRows; ++r)
 			{
 				for (std::size_t k = 0; k < nnzPerRow; ++k)
@@ -1190,7 +1190,7 @@ int main(int argc, char** argv)
 		constexpr std::array<std::size_t, 4> gridSides = { 8, 16, 32, 64 };
 		for (const std::size_t side : gridSides)
 		{
-			const std::size_t n = side * side;
+			const auto n = side * side;
 			const std::size_t iters = (n <= 256) ? 50 : ((n <= 1024) ? 20 : 10);
 			const std::size_t inner = (n <= 256) ? 10 : ((n <= 1024) ? 3 : 1);
 

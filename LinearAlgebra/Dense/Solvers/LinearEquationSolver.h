@@ -4,7 +4,7 @@
 #include "../../Utilities/Concepts.h"
 #include "Dense/Lapack/Lapack.h"
 #include "Dense/Lapack/LapackExtensions.h"
-#include "Dense/Matrix/ColumnWiseMatrix.h"
+#include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
 
 #include <cassert>
@@ -20,7 +20,9 @@ namespace la
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RealT = typename MatT::ScalarType;
 		constexpr Provider P = MatT::ProviderValue;
-		assert(A.Rows() == A.Cols() && A.Rows() == b.Size() && x.Size() == b.Size());
+		LA_ASSUME(A.Rows() == A.Cols());
+		LA_ASSUME(A.Rows() == b.Size());
+		LA_ASSUME(x.Size() == b.Size());
 
 		ColumnWiseMatrix<RealT, P, MatT::StaticRows, MatT::StaticCols> lu(A);
 		Vector<int, P, MatT::StaticRows> pivots(A.Rows());
@@ -39,7 +41,9 @@ namespace la
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RealT = typename MatT::ScalarType;
 		constexpr Provider P = MatT::ProviderValue;
-		assert(A.Rows() == A.Cols() && A.Rows() == b.Size() && x.Size() == b.Size());
+		LA_ASSUME(A.Rows() == A.Cols());
+		LA_ASSUME(A.Rows() == b.Size());
+		LA_ASSUME(x.Size() == b.Size());
 
 		ColumnWiseMatrix<RealT, P, MatT::StaticRows, MatT::StaticCols> cholMat(A);
 		if (!chol::Factor(cholMat))

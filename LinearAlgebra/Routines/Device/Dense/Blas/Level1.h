@@ -23,7 +23,9 @@ namespace la::routines::device
 								   const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && x != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		LA_INVOKE_DEVICE_L1(AddEqual, z, x, count, strideZ, strideX, alpha);
 	}
 
@@ -31,7 +33,8 @@ namespace la::routines::device
 	LA_ALWAYS_INLINE void Scale(RealT* const __restrict z, const std::size_t count, const std::size_t strideZ, const RealT alpha) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(z != nullptr && count > 0);
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(count > 0);
 		LA_INVOKE_DEVICE_L1(Scale, z, count, strideZ, alpha);
 	}
 
@@ -39,7 +42,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMin(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		int argMin = -1;
 		LA_INVOKE_DEVICE_L1(ArgAbsMin, argMin, x, count, strideX);
 		return argMin;
@@ -49,7 +53,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMax(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		int argMax = -1;
 		LA_INVOKE_DEVICE_L1(ArgAbsMax, argMax, x, count, strideX);
 		return argMax;
@@ -60,7 +65,9 @@ namespace la::routines::device
 											 const std::size_t strideY = 1) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(x != nullptr && y != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
 		RealT result {};
 		LA_INVOKE_DEVICE_L1(Dot, result, x, y, count, strideX, strideY);
 		return result;
@@ -70,7 +77,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT AbsoluteSum(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		RealT result {};
 		LA_INVOKE_DEVICE_L1(AbsoluteSum, result, x, count, strideX);
 		return result;
@@ -80,7 +88,8 @@ namespace la::routines::device
 	[[nodiscard]] LA_ALWAYS_INLINE RealT EuclideanNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
 		static_assert(OnDevice<ProviderT>());
-		LA_ASSUME(x != nullptr && count > 0);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(count > 0);
 		RealT norm {};
 		LA_INVOKE_DEVICE_L1(EuclideanNorm, norm, x, count, strideX);
 		return norm;

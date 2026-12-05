@@ -57,35 +57,35 @@ namespace la::routines::cuda
 	template<typename RealT>
 	[[nodiscard]] inline bool Sum(RealT&, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Min(RealT&, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool Max(RealT&, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool AbsMin(RealT&, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 
 	template<typename RealT>
 	[[nodiscard]] inline bool AbsMax(RealT&, const RealT* const __restrict, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		return false;
 	}
 }	 // namespace la::routines::cuda

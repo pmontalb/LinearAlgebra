@@ -125,7 +125,7 @@ namespace la
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i) const noexcept
 			requires (OnHost<ProviderT>())
 		{
-			assert(i < Size());
+			LA_ASSUME(i < Size());
 			if (IsContiguous())
 				return Data()[i];
 			if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -137,7 +137,7 @@ namespace la
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i) noexcept
 			requires (IsMutable && OnHost<ProviderT>())
 		{
-			assert(i < Size());
+			LA_ASSUME(i < Size());
 			if (IsContiguous())
 				return Data()[i];
 			if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -149,14 +149,16 @@ namespace la
 		[[nodiscard]] constexpr ScalarType operator()(const std::size_t i, const std::size_t j) const noexcept
 			requires (OnHost<ProviderT>())
 		{
-			assert(i < Rows() && j < Cols());
+			LA_ASSUME(i < Rows());
+			LA_ASSUME(j < Cols());
 			return Data()[i * RowStride() + j * ColStride()];
 		}
 
 		[[nodiscard]] constexpr ScalarType& operator()(const std::size_t i, const std::size_t j) noexcept
 			requires (IsMutable && OnHost<ProviderT>())
 		{
-			assert(i < Rows() && j < Cols());
+			LA_ASSUME(i < Rows());
+			LA_ASSUME(j < Cols());
 			return Data()[i * RowStride() + j * ColStride()];
 		}
 

@@ -61,25 +61,25 @@ namespace la::routines::host::mkl
 {
 	[[noreturn]] inline void Alloc(void*&, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		std::abort();
 	}
 	[[noreturn]] inline void Free(void*&) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		std::abort();
 	}
 
 	template<typename RealT>
 	[[noreturn]] inline void AllocateCsrHandle(std::uintptr_t&, RealT*, int*, int*, const std::size_t, const std::size_t) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		std::abort();
 	}
 
 	[[noreturn]] inline void FreeCsrHandle(std::uintptr_t&) noexcept
 	{
-		assert(false);
+		LA_FAIL();
 		std::abort();
 	}
 }	 // namespace la::routines::host::mkl
