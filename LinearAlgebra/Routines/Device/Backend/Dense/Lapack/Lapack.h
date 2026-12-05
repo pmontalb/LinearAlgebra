@@ -234,7 +234,7 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Device/Extensions.h"
 #include "Routines/Device/MemoryManager.h"
 #include "Utilities/Concepts.h"
@@ -248,7 +248,7 @@ namespace la::device::lapacke
 		using XType = std::remove_cvref_t<decltype(x)>;
 		static_assert(!IsHostObject<XType>);
 		LA_ASSUME(x.IsContiguous());
-		return la::routines::device::AbsMax<XType::ProviderValue>(x.Data(), x.Size());
+		return la::routines::device::AbsMax<XType::DomainValue>(x.Data(), x.Size());
 	}
 
 	namespace plu
@@ -257,14 +257,14 @@ namespace la::device::lapacke
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(MatT::ProviderValue == PivT::ProviderValue);
+			static_assert(MatT::DomainValue == PivT::DomainValue);
 			static_assert(!IsHostObject<MatT> && !IsHostObject<PivT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(P.IsContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::plu::Factor(A.Data(), A.Rows(), A.LeadingDimension(), P.Data());
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
@@ -273,16 +273,16 @@ namespace la::device::lapacke
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == PivT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == PivT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<MatT> && !IsHostObject<PivT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(B.IsInnerContiguous());
 			LA_ASSUME(P.IsContiguous());
-			if constexpr (RhsT::ProviderValue == Provider::cuBlas)
+			if constexpr (RhsT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::plu::Solve(A.Data(), A.Rows(), A.LeadingDimension(), B.Data(), B.Cols(), B.LeadingDimension(), P.Data(), OpM);
 			else
-				StaticAssertFail<RhsT::ProviderValue>();
+				StaticAssertFail<RhsT::DomainValue>();
 		}
 	}	 // namespace plu
 
@@ -293,24 +293,24 @@ namespace la::device::lapacke
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			static_assert(!IsHostObject<MatT>);
 			LA_ASSUME(A.IsInnerContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::chol::Factor(A.Data(), A.Rows(), A.LeadingDimension());
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 
 		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A) noexcept
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<MatT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(B.IsInnerContiguous());
-			if constexpr (RhsT::ProviderValue == Provider::cuBlas)
+			if constexpr (RhsT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::chol::Solve(A.Data(), A.Rows(), A.LeadingDimension(), B.Data(), B.Cols(), B.LeadingDimension());
 			else
-				StaticAssertFail<RhsT::ProviderValue>();
+				StaticAssertFail<RhsT::DomainValue>();
 		}
 	}	 // namespace chol
 
@@ -320,14 +320,14 @@ namespace la::device::lapacke
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(MatT::ProviderValue == TauT::ProviderValue);
+			static_assert(MatT::DomainValue == TauT::DomainValue);
 			static_assert(!IsHostObject<MatT> && !IsHostObject<TauT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(tau.IsContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::qr::Factor(A.Data(), A.Rows(), A.LeadingDimension(), tau.Data(), workPtr, workSize);
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 
 		[[nodiscard]] LA_ALWAYS_INLINE bool Factor(IsMatrix auto&& A, IsVector auto&& tau) noexcept
@@ -340,7 +340,7 @@ namespace la::device::lapacke
 			{
 				// NOLINTNEXTLINE
 				auto* ptr = reinterpret_cast<typename MatT::ScalarType*>(workPtr);
-				la::routines::device::Free<MatT::ProviderValue>(ptr);
+				la::routines::device::Free<MatT::DomainValue>(ptr);
 			}
 			return ok;
 		}
@@ -352,16 +352,16 @@ namespace la::device::lapacke
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == TauT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == TauT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<MatT> && !IsHostObject<TauT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(B.IsInnerContiguous());
 			LA_ASSUME(tau.IsContiguous());
-			if constexpr (RhsT::ProviderValue == Provider::cuBlas)
+			if constexpr (RhsT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::qr::Solve(A.Data(), A.Rows(), A.LeadingDimension(), B.Data(), B.Cols(), B.LeadingDimension(), tau.Data(), workPtr, workSize, OpM);
 			else
-				StaticAssertFail<RhsT::ProviderValue>();
+				StaticAssertFail<RhsT::DomainValue>();
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
@@ -375,14 +375,14 @@ namespace la::device::lapacke
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<MatT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(B.IsInnerContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::qr::Solve(B.Data(), B.Cols(), B.LeadingDimension(), A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), OpM);
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 	}	 // namespace qr
 
@@ -394,19 +394,19 @@ namespace la::device::lapacke
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
 			using UT = std::remove_cvref_t<decltype(U)>;
 			using VTT = std::remove_cvref_t<decltype(VT)>;
-			static_assert(MatT::ProviderValue == SigmaT::ProviderValue);
-			static_assert(MatT::ProviderValue == UT::ProviderValue);
-			static_assert(MatT::ProviderValue == VTT::ProviderValue);
+			static_assert(MatT::DomainValue == SigmaT::DomainValue);
+			static_assert(MatT::DomainValue == UT::DomainValue);
+			static_assert(MatT::DomainValue == VTT::DomainValue);
 			static_assert(!IsHostObject<MatT> && !IsHostObject<SigmaT> && !IsHostObject<UT> && !IsHostObject<VTT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(sigma.IsContiguous());
 			LA_ASSUME(U.IsInnerContiguous());
 			LA_ASSUME(VT.IsInnerContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::svd::Factor(A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(), U.Data(), U.LeadingDimension(), VT.Data(),
 													   VT.LeadingDimension());
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 
 		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsVector auto& sigma, const IsMatrix auto& U, const IsMatrix auto& VT) noexcept
@@ -415,19 +415,19 @@ namespace la::device::lapacke
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
 			using UT = std::remove_cvref_t<decltype(U)>;
 			using VTT = std::remove_cvref_t<decltype(VT)>;
-			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
-			static_assert(RhsT::ProviderValue == UT::ProviderValue);
-			static_assert(RhsT::ProviderValue == VTT::ProviderValue);
+			static_assert(RhsT::DomainValue == SigmaT::DomainValue);
+			static_assert(RhsT::DomainValue == UT::DomainValue);
+			static_assert(RhsT::DomainValue == VTT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<SigmaT> && !IsHostObject<UT> && !IsHostObject<VTT>);
 			LA_ASSUME(B.IsInnerContiguous());
 			LA_ASSUME(sigma.IsContiguous());
 			LA_ASSUME(U.IsInnerContiguous());
 			LA_ASSUME(VT.IsInnerContiguous());
-			if constexpr (RhsT::ProviderValue == Provider::cuBlas)
+			if constexpr (RhsT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), sigma.Data(), U.Data(), U.Rows(), U.LeadingDimension(), VT.Data(), VT.Cols(),
 													  VT.LeadingDimension(), sigma.Size());
 			else
-				StaticAssertFail<RhsT::ProviderValue>();
+				StaticAssertFail<RhsT::DomainValue>();
 		}
 
 		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, IsMatrix auto&& A, IsVector auto&& sigma,
@@ -436,17 +436,17 @@ namespace la::device::lapacke
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == SigmaT::DomainValue);
 			static_assert(!IsHostObject<RhsT> && !IsHostObject<MatT> && !IsHostObject<SigmaT>);
 			LA_ASSUME(A.IsInnerContiguous());
 			LA_ASSUME(B.IsInnerContiguous());
 			LA_ASSUME(sigma.IsContiguous());
-			if constexpr (MatT::ProviderValue == Provider::cuBlas)
+			if constexpr (MatT::DomainValue == MemoryDomain::Device)
 				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(),
 													  singularValueTolerance);
 			else
-				StaticAssertFail<MatT::ProviderValue>();
+				StaticAssertFail<MatT::DomainValue>();
 		}
 	}	 // namespace svd
 }	 // namespace la::device::lapacke

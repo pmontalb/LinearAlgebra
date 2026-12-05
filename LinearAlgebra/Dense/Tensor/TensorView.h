@@ -7,14 +7,14 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT, std::size_t StrideColT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT, std::size_t StrideColT,
 			 std::size_t StrideSliceT>
 	class TensorView
-		: public TensorBase<TensorView<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT,
+		: public TensorBase<TensorView<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>, T, DomainT, LayoutT, RowsT, ColsT, SlicesT,
 							StrideRowT, StrideColT, StrideSliceT>
 	{
 	public:
-		using TensorBaseType = TensorBase<TensorView<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>, T, ProviderT, LayoutT, RowsT, ColsT,
+		using TensorBaseType = TensorBase<TensorView<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>, T, DomainT, LayoutT, RowsT, ColsT,
 										  SlicesT, StrideRowT, StrideColT, StrideSliceT>;
 		using ScalarType = typename TensorBaseType::ScalarType;
 		static constexpr MathDomain Domain = TensorBaseType::Domain;
@@ -48,7 +48,7 @@ namespace la
 		template<std::size_t OtherRowsT, std::size_t OtherColsT, std::size_t OtherSlicesT, std::size_t OtherPaddedRowsT, std::size_t OtherPaddedColsT,
 				 std::size_t OtherPaddedSlicesT>
 			requires (detail::AreStaticExtentsCompatible(RowsT, OtherRowsT) && detail::AreStaticExtentsCompatible(ColsT, OtherColsT) && detail::AreStaticExtentsCompatible(SlicesT, OtherSlicesT))
-		constexpr TensorView(Tensor<ScalarType, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherPaddedRowsT, OtherPaddedColsT, OtherPaddedSlicesT>& ten) noexcept
+		constexpr TensorView(Tensor<ScalarType, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherPaddedRowsT, OtherPaddedColsT, OtherPaddedSlicesT>& ten) noexcept
 			: _nRows(ten.Rows()),
 			  _nCols(ten.Cols()),
 			  _nSlices(ten.Slices()),
@@ -64,7 +64,7 @@ namespace la
 			requires (!IsMutable && detail::AreStaticExtentsCompatible(RowsT, OtherRowsT) && detail::AreStaticExtentsCompatible(ColsT, OtherColsT)
 					  && detail::AreStaticExtentsCompatible(SlicesT, OtherSlicesT))
 		constexpr TensorView(
-			const Tensor<ScalarType, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherPaddedRowsT, OtherPaddedColsT, OtherPaddedSlicesT>& ten) noexcept
+			const Tensor<ScalarType, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherPaddedRowsT, OtherPaddedColsT, OtherPaddedSlicesT>& ten) noexcept
 			: _nRows(ten.Rows()),
 			  _nCols(ten.Cols()),
 			  _nSlices(ten.Slices()),
@@ -82,7 +82,7 @@ namespace la
 					  && detail::AreStaticExtentsCompatible(StrideRowT, OtherStrideRowT) && detail::AreStaticExtentsCompatible(StrideColT, OtherStrideColT)
 					  && detail::AreStaticExtentsCompatible(StrideSliceT, OtherStrideSliceT))
 		constexpr TensorView(
-			const TensorView<OtherT, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherStrideRowT, OtherStrideColT, OtherStrideSliceT>& other) noexcept
+			const TensorView<OtherT, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherStrideRowT, OtherStrideColT, OtherStrideSliceT>& other) noexcept
 			: _nRows(other.Rows()),
 			  _nCols(other.Cols()),
 			  _nSlices(other.Slices()),
@@ -125,7 +125,7 @@ namespace la
 					  && detail::AreStaticExtentsCompatible(StrideRowT, OtherStrideRowT) && detail::AreStaticExtentsCompatible(StrideColT, OtherStrideColT)
 					  && detail::AreStaticExtentsCompatible(StrideSliceT, OtherStrideSliceT))
 		constexpr TensorView& Rebind(
-			const TensorView<OtherT, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherStrideRowT, OtherStrideColT, OtherStrideSliceT>& target) noexcept
+			const TensorView<OtherT, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherSlicesT, OtherStrideRowT, OtherStrideColT, OtherStrideSliceT>& target) noexcept
 		{
 			_nRows.Set(target.Rows());
 			_nCols.Set(target.Cols());

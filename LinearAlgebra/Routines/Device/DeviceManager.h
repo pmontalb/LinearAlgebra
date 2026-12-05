@@ -1,36 +1,36 @@
 
 #pragma once
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Assert.h"
 
 #include "Cuda/DeviceManager.cuh"
 
 namespace la::device
 {
-	template<Provider ProviderT>
+	template<MemoryDomain DomainT>
 	inline bool Synchronize() noexcept
 	{
-		static_assert(OnDevice<ProviderT>());
+		static_assert(OnDevice<DomainT>());
 
-		if constexpr (ProviderT == Provider::cuBlas)
+		if constexpr (DomainT == MemoryDomain::Device)
 		{
 			return cuda::Synchronize();
 		}
 		else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<DomainT>();
 	}
 
-	template<Provider ProviderT>
+	template<MemoryDomain DomainT>
 	inline bool CheckForErrors() noexcept
 	{
-		static_assert(OnDevice<ProviderT>());
+		static_assert(OnDevice<DomainT>());
 
-		if constexpr (ProviderT == Provider::cuBlas)
+		if constexpr (DomainT == MemoryDomain::Device)
 		{
 			return cuda::CheckForErrors();
 		}
 		else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<DomainT>();
 	}
 }	 // namespace la::device

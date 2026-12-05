@@ -35,7 +35,7 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Concepts.h"
 
 #include <cstdlib>
@@ -47,18 +47,18 @@ namespace la::device::cblas
 	{
 		using ZType = std::remove_cvref_t<decltype(z)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(ZType::ProviderValue == XType::ProviderValue);
+		static_assert(ZType::DomainValue == XType::DomainValue);
 		static_assert(!IsHostObject<ZType> && !IsHostObject<XType>);
 		LA_ASSUME(z.Size() == x.Size());
 		if (x.NonZeroes() == 0)
 			return;
-		if constexpr (ZType::ProviderValue == Provider::cuBlas)
+		if constexpr (ZType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::SparseAddEqual(z.Data(), z.Size(), x.Values().Data(), x.Indices().Data(), x.NonZeroes(), alpha))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<ZType::ProviderValue>();
+			StaticAssertFail<ZType::DomainValue>();
 	}
 }	 // namespace la::device::cblas
 

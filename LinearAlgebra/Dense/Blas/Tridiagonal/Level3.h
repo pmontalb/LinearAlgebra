@@ -24,8 +24,8 @@ namespace la
 		using CType = std::remove_cvref_t<decltype(C)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(B)>;
-		static_assert(CType::ProviderValue == AType::ProviderValue);
-		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(CType::DomainValue == AType::DomainValue);
+		static_assert(CType::DomainValue == BType::DomainValue);
 
 		LA_ASSUME(C.Rows() == A.Rows());
 		LA_ASSUME(C.Cols() == B.Cols());
@@ -68,7 +68,7 @@ namespace la
 	{
 		using BCType = std::remove_cvref_t<decltype(BC)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
-		static_assert(BCType::ProviderValue == AType::ProviderValue);
+		static_assert(BCType::DomainValue == AType::DomainValue);
 
 		LA_ASSUME(BC.Rows() == A.Rows());
 		LA_ASSUME(A.Rows() >= 3);
@@ -94,8 +94,8 @@ namespace la
 		using CType = std::remove_cvref_t<decltype(C)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(B)>;
-		static_assert(CType::ProviderValue == AType::ProviderValue);
-		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(CType::DomainValue == AType::DomainValue);
+		static_assert(CType::DomainValue == BType::DomainValue);
 
 		LA_ASSUME(C.Rows() == A.Rows());
 		LA_ASSUME(C.Cols() == B.Cols());
@@ -111,7 +111,7 @@ namespace la
 	{
 		using BCType = std::remove_cvref_t<decltype(BC)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
-		static_assert(BCType::ProviderValue == AType::ProviderValue);
+		static_assert(BCType::DomainValue == AType::DomainValue);
 
 		LA_ASSUME(BC.Rows() == A.Rows());
 		LA_ASSUME(A.Rows() >= 3);

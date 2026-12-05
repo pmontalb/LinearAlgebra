@@ -12,10 +12,10 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT = MemoryDomain::Host>
 	class PardisoLuSparseSolver final
 	{
-		static_assert(ProviderT == la::Provider::Mkl, "Only MKL PARDISO is supported at the moment");
+		static_assert(DomainT == MemoryDomain::Host, "PardisoLuSparseSolver requires MemoryDomain::Host");
 
 	public:
 		PardisoLuSparseSolver() = default;
@@ -29,20 +29,20 @@ namespace la
 				_context.TearDown(_permutations.Data(), _permutations.Size());
 		}
 
-		bool Precompute(const SparseMatrix<T, ProviderT>& A) noexcept
+		bool Precompute(const SparseMatrix<T, DomainT>& A) noexcept
 		{
 			LA_ASSUME(!A.Empty());
 			if (_permutations.Size() > 0)
 				_context.TearDown(_permutations.Data(), _permutations.Size());
 			_matrix = A.View();
-			_permutations = Vector<int, ProviderT>(A.Rows(), 0);
+			_permutations = Vector<int, DomainT>(A.Rows(), 0);
 
 			return _context.Factor(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), _permutations.Data());
 		}
 
-		[[nodiscard]] Matrix<T, ProviderT> Solve(const MatrixView<const T, ProviderT>& b) noexcept
+		[[nodiscard]] Matrix<T, DomainT> Solve(const MatrixView<const T, DomainT>& b) noexcept
 		{
-			Matrix<T, ProviderT> x(b.Rows(), b.Cols());
+			Matrix<T, DomainT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
@@ -53,7 +53,7 @@ namespace la
 			return x;
 		}
 
-		bool Solve(Matrix<T, ProviderT>& x, const MatrixView<const T, ProviderT>& b) noexcept
+		bool Solve(Matrix<T, DomainT>& x, const MatrixView<const T, DomainT>& b) noexcept
 		{
 			LA_ASSUME(!x.Empty());
 			LA_ASSUME(!b.Empty());
@@ -85,7 +85,7 @@ namespace la
 
 	private:
 		la::routines::host::mkl::PardisoContext<T> _context {};
-		Vector<int, ProviderT> _permutations {};
-		SparseMatrixView<const T, ProviderT, SparseFormat::CSR> _matrix {};
+		Vector<int, DomainT> _permutations {};
+		SparseMatrixView<const T, DomainT, SparseFormat::CSR> _matrix {};
 	};
 }	 // namespace la

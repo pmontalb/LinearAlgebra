@@ -9,11 +9,11 @@ namespace la
 {
 	// Non-owning view over contiguous or strided 1D vector data. Use T = const U for read-only views.
 	// Assignment (=) copies elements into the viewed storage (reference semantics); use Rebind(...) to re-seat.
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	class VectorView: public VectorBase<VectorView<T, ProviderT, SizeT, StrideT>, T, ProviderT, SizeT, StrideT>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	class VectorView: public VectorBase<VectorView<T, DomainT, SizeT, StrideT>, T, DomainT, SizeT, StrideT>
 	{
 	public:
-		using VectorBaseType = VectorBase<VectorView<T, ProviderT, SizeT, StrideT>, T, ProviderT, SizeT, StrideT>;
+		using VectorBaseType = VectorBase<VectorView<T, DomainT, SizeT, StrideT>, T, DomainT, SizeT, StrideT>;
 		using ScalarType = typename VectorBaseType::ScalarType;
 		static constexpr MathDomain Domain = VectorBaseType::Domain;
 		static constexpr bool IsView = true;
@@ -30,14 +30,14 @@ namespace la
 
 		template<std::size_t OtherSizeT, std::size_t OtherPaddedSizeT>
 			requires (detail::AreStaticExtentsCompatible(SizeT, OtherSizeT) && (StrideT == 1 || StrideT == Dynamic))
-		constexpr VectorView(Vector<ScalarType, ProviderT, OtherSizeT, OtherPaddedSizeT>& vec) noexcept
+		constexpr VectorView(Vector<ScalarType, DomainT, OtherSizeT, OtherPaddedSizeT>& vec) noexcept
 			: _size(vec.Size()), _stride(1), _data(vec.Data())
 		{
 		}
 
 		template<std::size_t OtherSizeT, std::size_t OtherPaddedSizeT>
 			requires (!IsMutable && detail::AreStaticExtentsCompatible(SizeT, OtherSizeT) && (StrideT == 1 || StrideT == Dynamic))
-		constexpr VectorView(const Vector<ScalarType, ProviderT, OtherSizeT, OtherPaddedSizeT>& vec) noexcept
+		constexpr VectorView(const Vector<ScalarType, DomainT, OtherSizeT, OtherPaddedSizeT>& vec) noexcept
 			: _size(vec.Size()), _stride(1), _data(vec.Data())
 		{
 		}
@@ -45,7 +45,7 @@ namespace la
 		template<typename OtherT, std::size_t OtherSizeT, std::size_t OtherStrideT>
 			requires ((std::is_same_v<OtherT, T> || (!IsMutable && std::is_same_v<OtherT, ScalarType>)) && detail::AreStaticExtentsCompatible(SizeT, OtherSizeT)
 					  && detail::AreStaticExtentsCompatible(StrideT, OtherStrideT))
-		constexpr VectorView(const VectorView<OtherT, ProviderT, OtherSizeT, OtherStrideT>& other) noexcept
+		constexpr VectorView(const VectorView<OtherT, DomainT, OtherSizeT, OtherStrideT>& other) noexcept
 			: _size(other.Size()), _stride(other.Stride()), _data(other.Data())
 		{
 		}
@@ -74,7 +74,7 @@ namespace la
 		template<typename OtherT, std::size_t OtherSizeT, std::size_t OtherStrideT>
 			requires ((std::is_same_v<OtherT, T> || (!IsMutable && std::is_same_v<OtherT, ScalarType>)) && detail::AreStaticExtentsCompatible(SizeT, OtherSizeT)
 					  && detail::AreStaticExtentsCompatible(StrideT, OtherStrideT))
-		constexpr VectorView& Rebind(const VectorView<OtherT, ProviderT, OtherSizeT, OtherStrideT>& target) noexcept
+		constexpr VectorView& Rebind(const VectorView<OtherT, DomainT, OtherSizeT, OtherStrideT>& target) noexcept
 		{
 			_size.Set(target.Size());
 			_stride.Set(target.Stride());

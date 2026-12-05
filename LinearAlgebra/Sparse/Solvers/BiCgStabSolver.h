@@ -2,7 +2,7 @@
 
 #include "../../Utilities/Concepts.h"
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Sparse/Lapack/Lapack.h"
 #include "Sparse/Matrix/SparseMatrix.h"
 
@@ -14,10 +14,10 @@
 
 namespace la::sparse
 {
-	template<std::floating_point RealT, Provider ProviderT = Provider::OpenBlas>
+	template<std::floating_point RealT, MemoryDomain DomainT = MemoryDomain::Host>
 	class BiCgStabSolver
 	{
-		static_assert(OnHost<ProviderT>(), "BiCgStabSolver requires a host provider");
+		static_assert(OnHost<DomainT>(), "BiCgStabSolver requires MemoryDomain::Host");
 
 	public:
 		explicit BiCgStabSolver(const std::size_t maxIterations = 0, const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon())) noexcept
@@ -35,7 +35,7 @@ namespace la::sparse
 		bool Factor(const SparseMatrixExpression auto& matrix) noexcept
 		{
 			_matrix = matrix.View();
-			_invDiag = Vector<RealT, ProviderT>(matrix.Rows());
+			_invDiag = Vector<RealT, DomainT>(matrix.Rows());
 			Factor();
 			return _isValid;
 		}
@@ -55,7 +55,7 @@ namespace la::sparse
 		{
 			if (!_isValid) [[unlikely]]
 				return false;
-			Vector<RealT, ProviderT> b(x.Size());
+			Vector<RealT, DomainT> b(x.Size());
 			b.CopyFrom(x);
 			x.Fill(RealT { 0 });
 			return bicgstab::Solve(x, _matrix, b, _invDiag, _maxIterations, _tolerance).converged;
@@ -79,8 +79,8 @@ namespace la::sparse
 				}
 				else
 				{
-					Vector<RealT, ProviderT> xTmp(xCol);
-					const Vector<RealT, ProviderT> bTmp(bCol);
+					Vector<RealT, DomainT> xTmp(xCol);
+					const Vector<RealT, DomainT> bTmp(bCol);
 					allConverged = bicgstab::Solve(xTmp, _matrix, bTmp, _invDiag, _maxIterations, _tolerance).converged && allConverged;
 					xCol.CopyFrom(xTmp);
 				}
@@ -94,7 +94,7 @@ namespace la::sparse
 				return false;
 			LA_ASSUME(X.Rows() == _matrix.Rows());
 			bool allConverged = true;
-			Vector<RealT, ProviderT> bTmp(X.Rows());
+			Vector<RealT, DomainT> bTmp(X.Rows());
 			for (std::size_t col = 0; col < X.Cols(); ++col)
 			{
 				auto xCol = X.Column(col);
@@ -106,7 +106,7 @@ namespace la::sparse
 				}
 				else
 				{
-					Vector<RealT, ProviderT> xTmp(X.Rows(), RealT { 0 });
+					Vector<RealT, DomainT> xTmp(X.Rows(), RealT { 0 });
 					allConverged = bicgstab::Solve(xTmp, _matrix, bTmp, _invDiag, _maxIterations, _tolerance).converged && allConverged;
 					xCol.CopyFrom(xTmp);
 				}
@@ -115,19 +115,19 @@ namespace la::sparse
 		}
 
 	private:
-		SparseMatrixView<const RealT, ProviderT, SparseFormat::CSR> _matrix {};
-		Vector<RealT, ProviderT> _invDiag {};
+		SparseMatrixView<const RealT, DomainT, SparseFormat::CSR> _matrix {};
+		Vector<RealT, DomainT> _invDiag {};
 		std::size_t _maxIterations = 0;
 		RealT _tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon());
 		bool _isValid = false;
 	};
 
 	template<SparseMatrixExpression MatrixT>
-	BiCgStabSolver(const MatrixT&) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+	BiCgStabSolver(const MatrixT&) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 
 	template<SparseMatrixExpression MatrixT>
-	BiCgStabSolver(const MatrixT&, std::size_t) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+	BiCgStabSolver(const MatrixT&, std::size_t) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 
 	template<SparseMatrixExpression MatrixT, std::floating_point TolT>
-	BiCgStabSolver(const MatrixT&, std::size_t, TolT) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+	BiCgStabSolver(const MatrixT&, std::size_t, TolT) -> BiCgStabSolver<typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 }	 // namespace la::sparse

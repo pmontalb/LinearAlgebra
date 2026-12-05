@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../Utilities/Concepts.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/TridiagonalSolver.h"
 #include "Dense/Matrix/Matrix.h"
 #include <Simd.h>
@@ -18,12 +18,12 @@
 
 namespace la
 {
-	template<std::floating_point RealT = double, Provider ProviderT = Provider::OpenBlas>
+	template<std::floating_point RealT = double, MemoryDomain DomainT = MemoryDomain::Host>
 	class TridiagonalSolver
 	{
 	public:
 		TridiagonalSolver() noexcept = default;
-		explicit TridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>& matrix) noexcept : _matrix(&matrix), _scratch(OnHost<ProviderT>() ? matrix : TridiagonalMatrix<RealT, ProviderT> {}) {}
+		explicit TridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept : _matrix(&matrix), _scratch(OnHost<DomainT>() ? matrix : TridiagonalMatrix<RealT, DomainT> {}) {}
 
 		~TridiagonalSolver() = default;
 		TridiagonalSolver(const TridiagonalSolver&) = delete;
@@ -31,7 +31,7 @@ namespace la
 		TridiagonalSolver& operator=(const TridiagonalSolver&) = delete;
 		TridiagonalSolver& operator=(TridiagonalSolver&&) = delete;
 
-		bool Factor(const TridiagonalMatrix<RealT, ProviderT>& matrix) noexcept
+		bool Factor(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept
 		{
 			_matrix = &matrix;
 			Factor();
@@ -41,18 +41,18 @@ namespace la
 		void Factor() noexcept
 		{
 			LA_ASSUME(_matrix != nullptr);
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 			{
 				_scratch = *_matrix;
-				auto& lower = const_cast<Vector<RealT, ProviderT>&>(_scratch.GetLowerDiagonal());
-				auto& diag = const_cast<Vector<RealT, ProviderT>&>(_scratch.GetDiagonal());
-				auto& upper = const_cast<Vector<RealT, ProviderT>&>(_scratch.GetUpperDiagonal());
+				auto& lower = const_cast<Vector<RealT, DomainT>&>(_scratch.GetLowerDiagonal());
+				auto& diag = const_cast<Vector<RealT, DomainT>&>(_scratch.GetDiagonal());
+				auto& upper = const_cast<Vector<RealT, DomainT>&>(_scratch.GetUpperDiagonal());
 				host::kernel::Factor(lower.Data(), diag.Data(), upper.Data(), diag.Size());
 			}
 			else
 			{
 				if (_workBuffer.Size() < _matrix->Rows())
-					_workBuffer = Vector<RealT, ProviderT>(_matrix->Rows());
+					_workBuffer = Vector<RealT, DomainT>(_matrix->Rows());
 			}
 		}
 
@@ -60,17 +60,17 @@ namespace la
 		{
 			using XT = std::decay_t<decltype(X)>;
 			static_assert(IsColumnWiseMatrix<XT> || IsRowWiseMatrix<XT> || IsVector<XT>);
-			if constexpr (!OnHost<ProviderT>())
+			if constexpr (!OnHost<DomainT>())
 			{
 				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
-					Vector<RealT, ProviderT> rhs(X);
+					Vector<RealT, DomainT> rhs(X);
 					return Solve(X, rhs);
 				}
 				else
 				{
-					ColumnWiseMatrix<RealT, ProviderT> rhs(X);
+					ColumnWiseMatrix<RealT, DomainT> rhs(X);
 					return Solve(X, rhs);
 				}
 			}
@@ -103,10 +103,10 @@ namespace la
 				}
 				else
 				{
-					thread_local Vector<RealT, ProviderT> transposeScratch;
+					thread_local Vector<RealT, DomainT> transposeScratch;
 					const std::size_t needed = X.Rows() * simd::LaneCount<RealT>() * host::kernel::detail::optimalTiles;
 					if (transposeScratch.Size() < needed)
-						transposeScratch = Vector<RealT, ProviderT>(needed);
+						transposeScratch = Vector<RealT, DomainT>(needed);
 					host::kernel::SolveVectorized(X.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(),
 												  X.Cols(), X.LeadingDimension());
 				}
@@ -124,18 +124,18 @@ namespace la
 			static_assert(IsColumnWiseMatrix<XT> || IsRowWiseMatrix<XT> || IsVector<XT>);
 			static_assert(IsColumnWiseMatrix<BT> || IsRowWiseMatrix<BT> || IsVector<BT>);
 			static_assert(IsRowWiseMatrix<XT> == IsRowWiseMatrix<BT>);
-			if constexpr (!OnHost<ProviderT>())
+			if constexpr (!OnHost<DomainT>())
 			{
 				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
-					la::routines::ThomasAlgorithm<ProviderT>(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
+					la::routines::ThomasAlgorithm<DomainT>(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
 															 _matrix->GetUpperDiagonal().Data(), B.Data(), B.Size(), _workBuffer.Data(), _matrix->Rows(), 1,
 															 MatrixOperation::None);
 				}
 				else
 				{
-					la::routines::ThomasAlgorithm<ProviderT>(X.Data(), X.LeadingDimension(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
+					la::routines::ThomasAlgorithm<DomainT>(X.Data(), X.LeadingDimension(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
 															 _matrix->GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), _workBuffer.Data(), X.Rows(), X.Cols(),
 															 MatrixOperation::None);
 				}
@@ -178,10 +178,10 @@ namespace la
 				{
 					LA_ASSUME(X.Rows() == B.Rows());
 					LA_ASSUME(X.Cols() == B.Cols());
-					thread_local Vector<RealT, ProviderT> transposeScratch;
+					thread_local Vector<RealT, DomainT> transposeScratch;
 					const std::size_t needed = X.Rows() * simd::LaneCount<RealT>() * host::kernel::detail::optimalTiles;
 					if (transposeScratch.Size() < needed)
-						transposeScratch = Vector<RealT, ProviderT>(needed);
+						transposeScratch = Vector<RealT, DomainT>(needed);
 					host::kernel::SolveVectorized(X.Data(), B.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(),
 												  X.Cols(), X.Cols(), X.LeadingDimension(), B.LeadingDimension());
 					return true;
@@ -189,7 +189,7 @@ namespace la
 			}
 		}
 
-		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const auto& B, const TridiagonalMatrix<RealT, ProviderT>& A) const noexcept
+		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const auto& B, const TridiagonalMatrix<RealT, DomainT>& A) const noexcept
 		{
 			LA_ASSUME(A.Rows() >= 3);
 			LA_ASSUME(X.Data() != B.Data());
@@ -232,7 +232,7 @@ namespace la
 			return true;
 		}
 
-		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const TridiagonalMatrix<RealT, ProviderT>& A) const noexcept
+		[[nodiscard]] bool FusedMultiplySolve(auto&& X, const TridiagonalMatrix<RealT, DomainT>& A) const noexcept
 		{
 			LA_ASSUME(A.Rows() >= 3);
 
@@ -269,11 +269,11 @@ namespace la
 		}
 
 	private:
-		const TridiagonalMatrix<RealT, ProviderT>* _matrix = nullptr;
-		TridiagonalMatrix<RealT, ProviderT> _scratch {};
-		mutable Vector<RealT, ProviderT> _workBuffer {};
+		const TridiagonalMatrix<RealT, DomainT>* _matrix = nullptr;
+		TridiagonalMatrix<RealT, DomainT> _scratch {};
+		mutable Vector<RealT, DomainT> _workBuffer {};
 	};
 
-	template<std::floating_point RealT, Provider ProviderT>
-	TridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>&) -> TridiagonalSolver<RealT, ProviderT>;
+	template<std::floating_point RealT, MemoryDomain DomainT>
+	TridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>&) -> TridiagonalSolver<RealT, DomainT>;
 }	 // namespace la

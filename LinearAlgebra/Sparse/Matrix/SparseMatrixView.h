@@ -10,11 +10,11 @@ namespace la
 {
 	// Non-owning view over CSR or CSC sparse matrix buffers. Never owns a 3rd-party handle.
 	// Use T = const U for read-only views.
-	template<typename T, Provider ProviderT, SparseFormat FormatT>
-	class SparseMatrixView: public SparseMatrixBase<SparseMatrixView<T, ProviderT, FormatT>, T, ProviderT, FormatT>
+	template<typename T, MemoryDomain DomainT, SparseFormat FormatT>
+	class SparseMatrixView: public SparseMatrixBase<SparseMatrixView<T, DomainT, FormatT>, T, DomainT, FormatT>
 	{
 	public:
-		using SparseMatrixBaseType = SparseMatrixBase<SparseMatrixView<T, ProviderT, FormatT>, T, ProviderT, FormatT>;
+		using SparseMatrixBaseType = SparseMatrixBase<SparseMatrixView<T, DomainT, FormatT>, T, DomainT, FormatT>;
 		using ScalarType = typename SparseMatrixBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseMatrixBaseType::Domain;
 		static constexpr SparseFormat Format = FormatT;
@@ -29,13 +29,13 @@ namespace la
 		{
 		}
 
-		constexpr SparseMatrixView(SparseMatrix<ScalarType, ProviderT, FormatT>& mat) noexcept
+		constexpr SparseMatrixView(SparseMatrix<ScalarType, DomainT, FormatT>& mat) noexcept
 			: _nRows(mat.Rows()), _nCols(mat.Cols()), _nnz(mat.NonZeroes()), _values(mat.ValuesData()), _innerIndices(mat.InnerIndicesData()),
 			  _outerPointers(mat.OuterPointersData())
 		{
 		}
 
-		constexpr SparseMatrixView(const SparseMatrix<ScalarType, ProviderT, FormatT>& mat) noexcept
+		constexpr SparseMatrixView(const SparseMatrix<ScalarType, DomainT, FormatT>& mat) noexcept
 			requires (!IsMutable)
 			: _nRows(mat.Rows()), _nCols(mat.Cols()), _nnz(mat.NonZeroes()), _values(mat.ValuesData()), _innerIndices(mat.InnerIndicesData()),
 			  _outerPointers(mat.OuterPointersData())
@@ -44,7 +44,7 @@ namespace la
 
 		template<typename OtherT>
 			requires (!IsMutable && std::is_same_v<OtherT, ScalarType>)
-		constexpr SparseMatrixView(const SparseMatrixView<OtherT, ProviderT, FormatT>& other) noexcept
+		constexpr SparseMatrixView(const SparseMatrixView<OtherT, DomainT, FormatT>& other) noexcept
 			: _nRows(other.Rows()), _nCols(other.Cols()), _nnz(other.NonZeroes()), _values(other.ValuesData()), _innerIndices(other.InnerIndicesData()),
 			  _outerPointers(other.OuterPointersData())
 		{

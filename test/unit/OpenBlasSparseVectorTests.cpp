@@ -12,7 +12,7 @@
 #include <array>
 #include <vector>
 
-using OpenBlasType = std::integral_constant<int, static_cast<int>(la::Provider::OpenBlas)>;
+using OpenBlasType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__
@@ -93,7 +93,7 @@ TEST(HostSparseKernelTests, SparseAxpyAndSimdGatherScatter)
 
 	// SparseVector empty & self-assignment lifecycle edge cases
 	{
-		constexpr auto P = la::Provider::OpenBlas;
+		constexpr auto P = la::MemoryDomain::Host;
 		la::SparseVector<double, P> emptySv({}, 5);
 		la::SparseVector<double, P> emptyCopy(emptySv);
 		EXPECT_EQ(emptyCopy.NonZeroes(), 0u);

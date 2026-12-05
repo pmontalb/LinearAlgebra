@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/BurnAtBothEndsTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Utilities/Assert.h"
@@ -15,17 +15,17 @@ namespace la
 {
 	// Burn-At-Both-Ends (twisted factorization) tridiagonal solver optimized for single right-hand-side solves.
 	// Cuts the serial dependency chain in half by running independent top-down and bottom-up sweeps in lockstep.
-	template<std::floating_point RealT = double, Provider ProviderT = host::defaultHostProvider>
+	template<std::floating_point RealT = double, MemoryDomain DomainT = host::defaultHostDomain>
 	class BurnAtBothEndsTridiagonalSolver final
 	{
-		static_assert(OnHost<ProviderT>(), "BurnAtBothEndsTridiagonalSolver is a host single-RHS solver");
+		static_assert(OnHost<DomainT>(), "BurnAtBothEndsTridiagonalSolver is a host single-RHS solver");
 
 	public:
 		BurnAtBothEndsTridiagonalSolver() noexcept = default;
 
-		explicit BurnAtBothEndsTridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>& matrix) noexcept { Factor(matrix); }
+		explicit BurnAtBothEndsTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept { Factor(matrix); }
 
-		bool Factor(const TridiagonalMatrix<RealT, ProviderT>& matrix) noexcept
+		bool Factor(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept
 		{
 			const auto n = matrix.Rows();
 			LA_ASSUME(n >= 1);
@@ -74,6 +74,6 @@ namespace la
 		bool _isValid = false;
 	};
 
-	template<std::floating_point RealT, Provider ProviderT>
-	BurnAtBothEndsTridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>&) -> BurnAtBothEndsTridiagonalSolver<RealT, ProviderT>;
+	template<std::floating_point RealT, MemoryDomain DomainT>
+	BurnAtBothEndsTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>&) -> BurnAtBothEndsTridiagonalSolver<RealT, DomainT>;
 }	 // namespace la

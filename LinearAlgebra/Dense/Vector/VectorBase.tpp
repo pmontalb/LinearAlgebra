@@ -11,62 +11,62 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr VectorView<T, ProviderT, SizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::View() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr VectorView<T, DomainT, SizeT, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::View() noexcept
 		requires IsMutable
 	{
-		return VectorView<ValueType, ProviderT, SizeT, StrideT>(Data(), Size(), Stride());
+		return VectorView<ValueType, DomainT, SizeT, StrideT>(Data(), Size(), Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, SizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::View() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, SizeT, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::View() const noexcept
 	{
-		return VectorView<const ScalarType, ProviderT, SizeT, StrideT>(Data(), Size(), Stride());
+		return VectorView<const ScalarType, DomainT, SizeT, StrideT>(Data(), Size(), Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, SizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ConstView() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, SizeT, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ConstView() const noexcept
 	{
 		return View();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr VectorView<T, ProviderT, Dynamic, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset, const std::size_t count) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr VectorView<T, DomainT, Dynamic, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::SubVector(const std::size_t offset, const std::size_t count) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(offset + count <= Size());
-		return VectorView<ValueType, ProviderT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
+		return VectorView<ValueType, DomainT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, Dynamic, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::SubVector(const std::size_t offset,
 																																				   const std::size_t count) const noexcept
 	{
 		LA_ASSUME(offset + count <= Size());
-		return VectorView<const ScalarType, ProviderT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
+		return VectorView<const ScalarType, DomainT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<std::size_t SubSizeT>
-	constexpr VectorView<T, ProviderT, SubSizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset) noexcept
+	constexpr VectorView<T, DomainT, SubSizeT, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::SubVector(const std::size_t offset) noexcept
 		requires IsMutable
 	{
 		static_assert(SubSizeT != Dynamic, "Use SubVector(offset, count) for dynamic subvector sizes");
 		LA_ASSUME(offset + SubSizeT <= Size());
-		return VectorView<ValueType, ProviderT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
+		return VectorView<ValueType, DomainT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<std::size_t SubSizeT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, SubSizeT, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::SubVector(const std::size_t offset) const noexcept
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, SubSizeT, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::SubVector(const std::size_t offset) const noexcept
 	{
 		static_assert(SubSizeT != Dynamic, "Use SubVector(offset, count) for dynamic subvector sizes");
 		LA_ASSUME(offset + SubSizeT <= Size());
-		return VectorView<const ScalarType, ProviderT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
+		return VectorView<const ScalarType, DomainT, SubSizeT, StrideT>(Data() + offset * Stride(), SubSizeT, Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	std::vector<typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Get() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	std::vector<typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Get() const noexcept
 	{
 		std::vector<ScalarType> ret;
 		if (Empty())
@@ -75,12 +75,12 @@ namespace la
 		if (IsContiguous())
 		{
 			ret.resize(Size());
-			la::routines::Copy<ProviderT>(ret.data(), Data(), Size());
+			la::routines::Copy<DomainT>(ret.data(), Data(), Size());
 			return ret;
 		}
 
 		ret.resize(Size());
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			host::kernel::Copy(ret.data(), Data(), Size(), 1, Stride());
 		}
@@ -89,20 +89,20 @@ namespace la
 			const std::size_t stride = Stride();
 			const std::size_t spanSize = (Size() - 1) * stride + 1;
 			std::vector<ScalarType> span(spanSize);
-			la::routines::Copy<ProviderT>(span.data(), Data(), spanSize);
+			la::routines::Copy<DomainT>(span.data(), Data(), spanSize);
 			for (std::size_t i = 0; i < Size(); ++i)
 				ret[i] = span[i * stride];
 		}
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::CopyFrom(const OtherVecT& rhs) noexcept
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::CopyFrom(const OtherVecT& rhs) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT, "Cannot CopyFrom across different providers");
+		static_assert(OtherType::DomainValue == DomainT, "Cannot CopyFrom across different memory domains");
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>, "ScalarType mismatch in CopyFrom");
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize), "Static vector sizes do not match");
 		LA_ASSUME(Size() == rhs.Size());
@@ -110,7 +110,7 @@ namespace la
 		if (Empty())
 			return Self();
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1 && OtherType::StaticStride == 1)
 				host::kernel::Copy(Data(), rhs.Data(), Size());
@@ -125,23 +125,23 @@ namespace la
 		{
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::Copy<ProviderT>(Data(), rhs.Data(), Size());
+				la::routines::Copy<DomainT>(Data(), rhs.Data(), Size());
 			}
 			else if (!rhs.IsContiguous() && IsContiguous())
 			{
 				const auto hostVec = rhs.Get();
-				la::routines::Copy<ProviderT>(Data(), hostVec.data(), Size());
+				la::routines::Copy<DomainT>(Data(), hostVec.data(), Size());
 			}
 			else if (rhs.IsContiguous() && !IsContiguous())
 			{
 				auto hostVec = rhs.Get();
 				const auto stride = Stride();
 				for (std::size_t i = 0; i < Size(); ++i)
-					la::routines::Copy<ProviderT>(Data() + i * stride, &hostVec[i], 1);
+					la::routines::Copy<DomainT>(Data() + i * stride, &hostVec[i], 1);
 			}
 			else
 			{
-				const Vector<ScalarType, ProviderT> tmp(rhs);
+				const Vector<ScalarType, DomainT> tmp(rhs);
 				CopyFrom(tmp);
 			}
 		}
@@ -149,8 +149,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Size() == rhs.size());
@@ -159,59 +159,59 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Copy<ProviderT>(Data(), rhs.data(), Size());
+			la::routines::Copy<DomainT>(Data(), rhs.data(), Size());
 		}
-		else if constexpr (OnHost<ProviderT>())
+		else if constexpr (OnHost<DomainT>())
 		{
 			host::kernel::Copy(Data(), rhs.data(), Size(), Stride(), 1);
 		}
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(rhs);
+			const Vector<ScalarType, DomainT> tmp(rhs);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Fill(const ScalarType value) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Fill(const ScalarType value) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 
 		if (IsContiguous())
-			la::routines::Fill<ProviderT>(Data(), value, Size());
-		else if constexpr (OnHost<ProviderT>())
+			la::routines::Fill<DomainT>(Data(), value, Size());
+		else if constexpr (OnHost<DomainT>())
 			host::kernel::Fill(Data(), value, Size(), Stride());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(Size(), value);
+			const Vector<ScalarType, DomainT> tmp(Size(), value);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ZeroPadding() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ZeroPadding() noexcept
 		requires IsMutable
 	{
 		if (!IsPadded() || Data() == nullptr)
 			return Self();
 
 		const std::size_t padCount = PaddingSize();
-		la::routines::Zero<ProviderT>(Data() + Size(), padCount);
+		la::routines::Zero<DomainT>(Data() + Size(), padCount);
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Reciprocal() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Reciprocal() noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				host::kernel::Reciprocal(Data(), Size());
@@ -223,24 +223,24 @@ namespace la
 				host::kernel::Reciprocal(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			la::routines::Reciprocal<ProviderT>(Data(), Size());
+			la::routines::Reciprocal<DomainT>(Data(), Size());
 		else
 		{
-			Vector<ScalarType, ProviderT> tmp(*this);
+			Vector<ScalarType, DomainT> tmp(*this);
 			tmp.Reciprocal();
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::LinSpace(const ScalarType x0, const ScalarType x1) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::LinSpace(const ScalarType x0, const ScalarType x1) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				host::kernel::LinSpace(Data(), x0, x1, Size());
@@ -252,18 +252,18 @@ namespace la
 				host::kernel::LinSpace(Data(), x0, x1, Size(), Stride());
 		}
 		else if (IsContiguous())
-			la::routines::LinSpace<ProviderT>(Data(), x0, x1, Size());
+			la::routines::LinSpace<DomainT>(Data(), x0, x1, Size());
 		else
 		{
-			Vector<ScalarType, ProviderT> tmp(Size());
+			Vector<ScalarType, DomainT> tmp(Size());
 			tmp.LinSpace(x0, x1);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::RandomUniform(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::RandomUniform(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -271,19 +271,19 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::RandUniform<ProviderT>(Data(), Size(), seed);
+			la::routines::RandUniform<DomainT>(Data(), Size(), seed);
 		}
 		else
 		{
-			Vector<ScalarType, ProviderT> tmp(Size());
+			Vector<ScalarType, DomainT> tmp(Size());
 			tmp.RandomUniform(seed);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::RandomGaussian(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::RandomGaussian(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -291,19 +291,19 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::RandNormal<ProviderT>(Data(), Size(), seed);
+			la::routines::RandNormal<DomainT>(Data(), Size(), seed);
 		}
 		else
 		{
-			Vector<ScalarType, ProviderT> tmp(Size());
+			Vector<ScalarType, DomainT> tmp(Size());
 			tmp.RandomGaussian(seed);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::RandomShuffle(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::RandomShuffle(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -311,24 +311,24 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::RandShuffle<ProviderT>(Data(), Size(), seed);
+			la::routines::RandShuffle<DomainT>(Data(), Size(), seed);
 		}
 		else
 		{
-			Vector<ScalarType, ProviderT> tmp(*this);
+			Vector<ScalarType, DomainT> tmp(*this);
 			tmp.RandomShuffle(seed);
 			CopyFrom(tmp);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::RandomShufflePair(OtherVecT& other, const unsigned seed) noexcept
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::RandomShufflePair(OtherVecT& other, const unsigned seed) noexcept
 		requires (IsMutable && std::remove_cvref_t<OtherVecT>::IsMutable)
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		LA_ASSUME(Size() == other.Size());
 
@@ -337,12 +337,12 @@ namespace la
 
 		if (IsContiguous() && other.IsContiguous())
 		{
-			la::routines::RandShufflePair<ProviderT>(Data(), other.Data(), Size(), seed);
+			la::routines::RandShufflePair<DomainT>(Data(), other.Data(), Size(), seed);
 		}
 		else
 		{
-			Vector<ScalarType, ProviderT> tmpSelf(*this);
-			Vector<ScalarType, ProviderT> tmpOther(other);
+			Vector<ScalarType, DomainT> tmpSelf(*this);
+			Vector<ScalarType, DomainT> tmpOther(other);
 			tmpSelf.RandomShufflePair(tmpOther, seed);
 			CopyFrom(tmpSelf);
 			other.CopyFrom(tmpOther);
@@ -350,32 +350,32 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	Vector<std::remove_const_t<T>, ProviderT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)>
-	VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Add(const OtherVecT& rhs, const ScalarType alpha) const noexcept
+	Vector<std::remove_const_t<T>, DomainT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)>
+	VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Add(const OtherVecT& rhs, const ScalarType alpha) const noexcept
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
 		LA_ASSUME(Size() == rhs.Size());
 
 		static constexpr std::size_t OutSizeT = detail::CommonStaticExtent(SizeT, OtherType::StaticSize);
-		Vector<ScalarType, ProviderT, OutSizeT> ret(*this);
+		Vector<ScalarType, DomainT, OutSizeT> ret(*this);
 		if (!Empty())
 			ret.AddEqual(rhs, alpha);
 
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AddEqual(const OtherVecT& rhs, const ScalarType alpha) noexcept
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AddEqual(const OtherVecT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
 		LA_ASSUME(Size() == rhs.Size());
@@ -387,8 +387,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Scale(const ScalarType alpha) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Scale(const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -398,13 +398,13 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	DerivedT& VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ElementWiseProduct(const OtherVecT& rhs, const ScalarType alpha) noexcept
+	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ElementWiseProduct(const OtherVecT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
 		LA_ASSUME(Size() == rhs.Size());
@@ -412,7 +412,7 @@ namespace la
 		if (Empty())
 			return Self();
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1 && OtherType::StaticStride == 1)
 				host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size());
@@ -425,24 +425,24 @@ namespace la
 		}
 		else if (IsContiguous() && rhs.IsContiguous())
 		{
-			la::routines::HadamardProduct<ProviderT>(Data(), rhs.Data(), Size(), alpha);
+			la::routines::HadamardProduct<DomainT>(Data(), rhs.Data(), Size(), alpha);
 		}
 		else
 		{
-			Vector<ScalarType, ProviderT> lhsContig(*this);
-			const Vector<ScalarType, ProviderT> rhsContig(rhs);
+			Vector<ScalarType, DomainT> lhsContig(*this);
+			const Vector<ScalarType, DomainT> rhsContig(rhs);
 			lhsContig.ElementWiseProduct(rhsContig, alpha);
 			CopyFrom(lhsContig);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Dot(const OtherVecT& rhs) const noexcept
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Dot(const OtherVecT& rhs) const noexcept
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
 		LA_ASSUME(Size() == rhs.Size());
@@ -453,8 +453,8 @@ namespace la
 		return la::Dot(Self(), rhs);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::EuclideanNorm() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::EuclideanNorm() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
@@ -462,10 +462,10 @@ namespace la
 		return la::EuclideanNorm(Self());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	int VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMinimumIndex() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	int VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AbsoluteMinimumIndex() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::AbsoluteMinimumIndex(Data(), Size());
@@ -477,18 +477,18 @@ namespace la
 				return host::kernel::AbsoluteMinimumIndex(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::ArgAbsMin<ProviderT>(Data(), Size(), Stride());
+			return la::routines::ArgAbsMin<DomainT>(Data(), Size(), Stride());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.AbsoluteMinimumIndex();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	int VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMaximumIndex() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	int VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AbsoluteMaximumIndex() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::AbsoluteMaximumIndex(Data(), Size());
@@ -500,18 +500,18 @@ namespace la
 				return host::kernel::AbsoluteMaximumIndex(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::ArgAbsMax<ProviderT>(Data(), Size(), Stride());
+			return la::routines::ArgAbsMax<DomainT>(Data(), Size(), Stride());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.AbsoluteMaximumIndex();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMinimum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AbsoluteMinimum() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::AbsoluteMinimum(Data(), Size());
@@ -523,18 +523,18 @@ namespace la
 				return host::kernel::AbsoluteMinimum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::AbsMin<ProviderT>(Data(), Size());
+			return la::routines::AbsMin<DomainT>(Data(), Size());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.AbsoluteMinimum();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AbsoluteMaximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AbsoluteMaximum() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::AbsoluteMaximum(Data(), Size());
@@ -546,18 +546,18 @@ namespace la
 				return host::kernel::AbsoluteMaximum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::AbsMax<ProviderT>(Data(), Size());
+			return la::routines::AbsMax<DomainT>(Data(), Size());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.AbsoluteMaximum();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Minimum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Minimum() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::Minimum(Data(), Size());
@@ -569,18 +569,18 @@ namespace la
 				return host::kernel::Minimum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::Min<ProviderT>(Data(), Size());
+			return la::routines::Min<DomainT>(Data(), Size());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.Minimum();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Maximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Maximum() const noexcept
 	{
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::Maximum(Data(), Size());
@@ -592,21 +592,21 @@ namespace la
 				return host::kernel::Maximum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::Max<ProviderT>(Data(), Size());
+			return la::routines::Max<DomainT>(Data(), Size());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.Maximum();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	typename VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::Sum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	typename VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ScalarType VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::Sum() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if constexpr (StrideT == 1)
 				return host::kernel::Sum(Data(), Size());
@@ -618,55 +618,55 @@ namespace la
 				return host::kernel::Sum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			return la::routines::Sum<ProviderT>(Data(), Size());
+			return la::routines::Sum<DomainT>(Data(), Size());
 		else
 		{
-			const Vector<ScalarType, ProviderT> tmp(*this);
+			const Vector<ScalarType, DomainT> tmp(*this);
 			return tmp.Sum();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	auto VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::operator+(const OtherVecT& rhs) const noexcept
+	auto VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::operator+(const OtherVecT& rhs) const noexcept
 	{
 		return Add(rhs, ScalarType(1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	auto VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::operator-(const OtherVecT& rhs) const noexcept
+	auto VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::operator-(const OtherVecT& rhs) const noexcept
 	{
 		return Add(rhs, ScalarType(-1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
-	Vector<std::remove_const_t<T>, ProviderT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)>
-	VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::operator%(const OtherVecT& rhs) const noexcept
+	Vector<std::remove_const_t<T>, DomainT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)>
+	VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::operator%(const OtherVecT& rhs) const noexcept
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize));
 		LA_ASSUME(Size() == rhs.Size());
 
 		static constexpr std::size_t OutSizeT = detail::CommonStaticExtent(SizeT, OtherType::StaticSize);
-		Vector<ScalarType, ProviderT, OutSizeT> ret(*this);
+		Vector<ScalarType, DomainT, OutSizeT> ret(*this);
 		ret.ElementWiseProduct(rhs, ScalarType(1));
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	Vector<std::remove_const_t<T>, ProviderT, SizeT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::operator*(const ScalarType rhs) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	Vector<std::remove_const_t<T>, DomainT, SizeT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::operator*(const ScalarType rhs) const noexcept
 	{
-		Vector<ScalarType, ProviderT, SizeT> ret(*this);
+		Vector<ScalarType, DomainT, SizeT> ret(*this);
 		ret.Scale(rhs);
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	void VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	void VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed, const std::string& mode) const noexcept
 	{
 		const auto v = Get();
 		if (!compressed)
@@ -675,8 +675,8 @@ namespace la
 			npypp::SaveCompressed(file.c_str(), v, { Size() }, mode);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	void VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed, const bool useMemoryMapping) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	void VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed, const bool useMemoryMapping) noexcept
 		requires IsMutable
 	{
 		npypp::MultiDimensionalArray<ScalarType> loaded;

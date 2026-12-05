@@ -3,7 +3,7 @@
 #include "../../Utilities/Concepts.h"
 #include "Dense/Lapack/Lapack.h"
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Dense/Matrix/Matrix.h"
 
 #include <concepts>
@@ -11,7 +11,7 @@
 
 namespace la
 {
-	template<std::size_t N, std::floating_point RealT, Provider ProviderT = Provider::OpenBlas>
+	template<std::size_t N, std::floating_point RealT, MemoryDomain DomainT = MemoryDomain::Host>
 	class PluSolver
 	{
 	public:
@@ -29,8 +29,8 @@ namespace la
 			{
 				if (_lu.Rows() != matrix.Rows() || _lu.Cols() != matrix.Cols())
 				{
-					_lu = ColumnWiseMatrix<RealT, ProviderT, N, N>(matrix.Rows(), matrix.Cols());
-					_p = Vector<int, ProviderT, N>(matrix.Rows());
+					_lu = ColumnWiseMatrix<RealT, DomainT, N, N>(matrix.Rows(), matrix.Cols());
+					_p = Vector<int, DomainT, N>(matrix.Rows());
 				}
 			}
 			_lu.CopyFrom(matrix);
@@ -56,12 +56,12 @@ namespace la
 		}
 
 	private:
-		Vector<int, ProviderT, N> _p {};
-		ColumnWiseMatrix<RealT, ProviderT, N, N> _lu {};
+		Vector<int, DomainT, N> _p {};
+		ColumnWiseMatrix<RealT, DomainT, N, N> _lu {};
 		bool _isValid = false;
 	};
 
 	template<IsMatrix MatrixT>
 	PluSolver(const MatrixT&)
-		-> PluSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+		-> PluSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 }	 // namespace la

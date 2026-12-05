@@ -4,8 +4,8 @@
 namespace la
 {
 	// constructors
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(const std::vector<Row>& rows) noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>::TridiagonalMatrix(const std::vector<Row>& rows) noexcept
 	{
 		std::vector<T> lowerDiagonal(rows.size());
 		std::vector<T> diagonal(rows.size());
@@ -18,34 +18,34 @@ namespace la
 			upperDiagonal[i] = rows[i].high;
 		}
 
-		_lowerDiagonal = Vector<T, ProviderT>(lowerDiagonal);
-		_diagonal = Vector<T, ProviderT>(diagonal);
-		_upperDiagonal = Vector<T, ProviderT>(upperDiagonal);
+		_lowerDiagonal = Vector<T, DomainT>(lowerDiagonal);
+		_diagonal = Vector<T, DomainT>(diagonal);
+		_upperDiagonal = Vector<T, DomainT>(upperDiagonal);
 	}
 
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	template<typename LowerDiag, typename MainDiag, typename UpperDiag>
-	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(LowerDiag&& lowerDiagonal, MainDiag&& mainDiagonal, UpperDiag&& upperDiagonal) noexcept
+	TridiagonalMatrix<T, DomainT>::TridiagonalMatrix(LowerDiag&& lowerDiagonal, MainDiag&& mainDiagonal, UpperDiag&& upperDiagonal) noexcept
 		: _lowerDiagonal(std::forward<LowerDiag>(lowerDiagonal)), _diagonal(std::forward<MainDiag>(mainDiagonal)), _upperDiagonal(std::forward<UpperDiag>(upperDiagonal))
 	{
 		LA_ASSUME(_lowerDiagonal.Size() == _diagonal.Size());
 		LA_ASSUME(_upperDiagonal.Size() == _diagonal.Size());
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(const TridiagonalMatrix& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>::TridiagonalMatrix(const TridiagonalMatrix& rhs) noexcept
 		: _lowerDiagonal(rhs._lowerDiagonal), _diagonal(rhs._diagonal), _upperDiagonal(rhs._upperDiagonal)
 	{
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>::TridiagonalMatrix(TridiagonalMatrix&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>::TridiagonalMatrix(TridiagonalMatrix&& rhs) noexcept
 		: _lowerDiagonal(std::move(rhs._lowerDiagonal)), _diagonal(std::move(rhs._diagonal)), _upperDiagonal(std::move(rhs._upperDiagonal))
 	{
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::operator=(const TridiagonalMatrix& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>& TridiagonalMatrix<T, DomainT>::operator=(const TridiagonalMatrix& rhs) noexcept
 	{
 		_lowerDiagonal = rhs._lowerDiagonal;
 		_diagonal = rhs._diagonal;
@@ -54,8 +54,8 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::operator=(TridiagonalMatrix&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>& TridiagonalMatrix<T, DomainT>::operator=(TridiagonalMatrix&& rhs) noexcept
 	{
 		_lowerDiagonal = std::move(rhs._lowerDiagonal);
 		_diagonal = std::move(rhs._diagonal);
@@ -64,17 +64,17 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::MakeIdentity() noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT>& TridiagonalMatrix<T, DomainT>::MakeIdentity() noexcept
 	{
 		static constexpr Row row { T(0), T(1), T(0) };
-		*this = TridiagonalMatrix<T, ProviderT>(std::vector<Row>(Rows(), row));
+		*this = TridiagonalMatrix<T, DomainT>(std::vector<Row>(Rows(), row));
 
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	std::vector<T> TridiagonalMatrix<T, ProviderT>::Get() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	std::vector<T> TridiagonalMatrix<T, DomainT>::Get() const noexcept
 	{
 		LA_ASSUME(Rows() >= 3);
 
@@ -106,16 +106,16 @@ namespace la
 		return ret;
 	}
 
-	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::AsDense() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	Matrix<T, DomainT> TridiagonalMatrix<T, DomainT>::AsDense() const noexcept
 	{
-		return Matrix<T, ProviderT>{ Get(), Rows(), Cols() };
+		return Matrix<T, DomainT>{ Get(), Rows(), Cols() };
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseMatrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::AsSparse() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseMatrix<T, DomainT> TridiagonalMatrix<T, DomainT>::AsSparse() const noexcept
 	{
-		using Triple = typename SparseMatrix<T, ProviderT>::SparseKeyValueTriple;
+		using Triple = typename SparseMatrix<T, DomainT>::SparseKeyValueTriple;
 		std::vector<Triple> triples;
 
 		auto lowerDiag = _lowerDiagonal.Get();
@@ -132,43 +132,43 @@ namespace la
 		}
 		triples.emplace_back(Rows() - 1, Rows() - 2, lowerDiag.back());
 		triples.emplace_back(Rows() - 1 , Rows() - 1, diag.back());
-		return SparseMatrix<T, ProviderT>{ triples, Rows(), Cols() };
+		return SparseMatrix<T, DomainT>{ triples, Rows(), Cols() };
 	}
 
-	template<typename T, Provider ProviderT>
-	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetLowerDiagonal() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	const Vector<T, DomainT>& TridiagonalMatrix<T, DomainT>::GetLowerDiagonal() const noexcept
 	{
 		return _lowerDiagonal;
 	}
-	template<typename T, Provider ProviderT>
-	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetDiagonal() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	const Vector<T, DomainT>& TridiagonalMatrix<T, DomainT>::GetDiagonal() const noexcept
 	{
 		return _diagonal;
 	}
-	template<typename T, Provider ProviderT>
-	const Vector<T, ProviderT>& TridiagonalMatrix<T, ProviderT>::GetUpperDiagonal() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	const Vector<T, DomainT>& TridiagonalMatrix<T, DomainT>::GetUpperDiagonal() const noexcept
 	{
 		return _upperDiagonal;
 	}
 
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> TridiagonalMatrix<T, ProviderT>::Dot(const VectorView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha,
+	template<typename T, MemoryDomain DomainT>
+	Vector<T, DomainT> TridiagonalMatrix<T, DomainT>::Dot(const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 																const T beta) const noexcept
 	{
-		Vector<T, ProviderT> ret(Rows());
+		Vector<T, DomainT> ret(Rows());
 		Dot(ret, rhs, lhsOperation, alpha, beta);
 		return ret;
 	}
-	template<typename T, Provider ProviderT>
-	void TridiagonalMatrix<T, ProviderT>::Dot(Vector<T, ProviderT>& out, const VectorView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha,
+	template<typename T, MemoryDomain DomainT>
+	void TridiagonalMatrix<T, DomainT>::Dot(Vector<T, DomainT>& out, const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 											  const T beta) const noexcept
 	{
-		la::routines::TridiagonalDot<ProviderT>(out.Data(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(), _diagonal.Size(), lhsOperation, alpha,
+		la::routines::TridiagonalDot<DomainT>(out.Data(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(), _diagonal.Size(), lhsOperation, alpha,
 												beta);
 	}
 
-	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::Multiply(const MatrixView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha,
+	template<typename T, MemoryDomain DomainT>
+	Matrix<T, DomainT> TridiagonalMatrix<T, DomainT>::Multiply(const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 																	   const T beta) const noexcept
 	{
 		std::size_t nRows = 0;
@@ -177,30 +177,30 @@ namespace la
 		else
 			nRows = Cols();
 
-		Matrix<T, ProviderT> ret(nRows, rhs.Cols());
+		Matrix<T, DomainT> ret(nRows, rhs.Cols());
 		Multiply(ret, rhs, lhsOperation, alpha, beta);
 
 		return ret;
 	}
-	template<typename T, Provider ProviderT>
-	void TridiagonalMatrix<T, ProviderT>::Multiply(Matrix<T, ProviderT>& out, const MatrixView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation, const T alpha,
+	template<typename T, MemoryDomain DomainT>
+	void TridiagonalMatrix<T, DomainT>::Multiply(Matrix<T, DomainT>& out, const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 												   const T beta) const noexcept
 	{
-		la::routines::TridiagonalMultiply<ProviderT>(out.Data(), out.LeadingDimension(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(),
+		la::routines::TridiagonalMultiply<DomainT>(out.Data(), out.LeadingDimension(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(),
 													 rhs.LeadingDimension(), _diagonal.Size(), rhs.Cols(), lhsOperation, alpha, beta);
 	}
 
-	template<typename T, Provider ProviderT>
-	TridiagonalMatrix<T, ProviderT> TridiagonalMatrix<T, ProviderT>::Transpose() const noexcept
+	template<typename T, MemoryDomain DomainT>
+	TridiagonalMatrix<T, DomainT> TridiagonalMatrix<T, DomainT>::Transpose() const noexcept
 	{
 		const auto n = Rows();
-		TridiagonalMatrix ret { Vector<T, ProviderT>(n), Vector<T, ProviderT>(n), Vector<T, ProviderT>(n) };
+		TridiagonalMatrix ret { Vector<T, DomainT>(n), Vector<T, DomainT>(n), Vector<T, DomainT>(n) };
 		Transpose(ret);
 		return ret;
 	}
 
-	template<typename T, Provider ProviderT>
-	void TridiagonalMatrix<T, ProviderT>::Transpose(TridiagonalMatrix& ret) const noexcept
+	template<typename T, MemoryDomain DomainT>
+	void TridiagonalMatrix<T, DomainT>::Transpose(TridiagonalMatrix& ret) const noexcept
 	{
 		const auto n = Rows();
 		LA_ASSUME(ret.Rows() == n);
@@ -218,8 +218,8 @@ namespace la
 		}
 	}
 
-	template<typename T, Provider ProviderT>
-	void TridiagonalMatrix<T, ProviderT>::ToBinaryFile(const std::filesystem::path& file) const noexcept
+	template<typename T, MemoryDomain DomainT>
+	void TridiagonalMatrix<T, DomainT>::ToBinaryFile(const std::filesystem::path& file) const noexcept
 	{
 		const auto lower = Rows() > 0 ? _lowerDiagonal.Get() : std::vector<T> {};
 		const auto diag = Rows() > 0 ? _diagonal.Get() : std::vector<T> {};
@@ -229,8 +229,8 @@ namespace la
 		npypp::SaveCompressed(file.string(), "upper", upper, { upper.size() }, "a");
 	}
 
-	template<typename T, Provider ProviderT>
-	void TridiagonalMatrix<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void TridiagonalMatrix<T, DomainT>::FromBinaryFile(const std::filesystem::path& file) noexcept
 	{
 		const auto lower = npypp::LoadCompressedFull<T>(file.string(), "lower").data;
 		const auto diag = npypp::LoadCompressedFull<T>(file.string(), "diagonal").data;
@@ -238,19 +238,19 @@ namespace la
 		LA_ASSUME(lower.size() == diag.size());
 		LA_ASSUME(upper.size() == diag.size());
 
-		_lowerDiagonal = Vector<T, ProviderT>(lower);
-		_diagonal = Vector<T, ProviderT>(diag);
-		_upperDiagonal = Vector<T, ProviderT>(upper);
+		_lowerDiagonal = Vector<T, DomainT>(lower);
+		_diagonal = Vector<T, DomainT>(diag);
+		_upperDiagonal = Vector<T, DomainT>(upper);
 	}
 
 	// static API
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator*(const TridiagonalMatrix<T, ProviderT>& lhs, const std::type_identity_t<VectorView<const T, ProviderT>>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	Vector<T, DomainT> operator*(const TridiagonalMatrix<T, DomainT>& lhs, const std::type_identity_t<VectorView<const T, DomainT>>& rhs) noexcept
 	{
 		return lhs.Dot(rhs);
 	}
-	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator*(const TridiagonalMatrix<T, ProviderT>& lhs, const std::type_identity_t<MatrixView<const T, ProviderT>>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	Matrix<T, DomainT> operator*(const TridiagonalMatrix<T, DomainT>& lhs, const std::type_identity_t<MatrixView<const T, DomainT>>& rhs) noexcept
 	{
 		return lhs.Multiply(rhs);
 	}

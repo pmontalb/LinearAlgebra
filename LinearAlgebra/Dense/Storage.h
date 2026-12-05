@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Routines.h"
 
 #include <array>
@@ -34,7 +34,7 @@ namespace la::detail
 	};
 
 	// Dynamic heap or device storage for dynamic-extent or device containers.
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	struct DynamicStorage
 	{
 		static constexpr bool IsStatic = false;
@@ -49,13 +49,13 @@ namespace la::detail
 			LA_ASSUME(count > 0);
 
 			ptr = nullptr;
-			routines::Alloc<ProviderT>(ptr, count);
+			routines::Alloc<DomainT>(ptr, count);
 		}
 
 		void Deallocate() noexcept
 		{
 			if (ptr != nullptr)
-				routines::Free<ProviderT>(ptr);
+				routines::Free<DomainT>(ptr);
 		}
 	};
 }	 // namespace la::detail

@@ -4,11 +4,11 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
-	class SparseTensorView: public SparseTensorBase<SparseTensorView<T, ProviderT>, T, ProviderT>
+	template<typename T, MemoryDomain DomainT>
+	class SparseTensorView: public SparseTensorBase<SparseTensorView<T, DomainT>, T, DomainT>
 	{
 	public:
-		using SparseTensorBaseType = SparseTensorBase<SparseTensorView<T, ProviderT>, T, ProviderT>;
+		using SparseTensorBaseType = SparseTensorBase<SparseTensorView<T, DomainT>, T, DomainT>;
 		using ScalarType = typename SparseTensorBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseTensorBaseType::Domain;
 		static constexpr bool IsMutable = SparseTensorBaseType::IsMutable;
@@ -30,7 +30,7 @@ namespace la
 		// Implicit conversion from mutable view to const view
 		template<typename OtherT>
 			requires (std::is_const_v<T> && !std::is_const_v<OtherT> && std::is_same_v<std::remove_const_t<T>, OtherT>)
-		constexpr SparseTensorView(const SparseTensorView<OtherT, ProviderT>& other) noexcept
+		constexpr SparseTensorView(const SparseTensorView<OtherT, DomainT>& other) noexcept
 			: _nRows(other.Rows()),
 			  _nCols(other.Cols()),
 			  _nCubes(other.Slices()),
@@ -42,7 +42,7 @@ namespace la
 		}
 
 		// Implicit conversion from owning SparseTensor
-		constexpr SparseTensorView(SparseTensor<ScalarType, ProviderT>& tensor) noexcept
+		constexpr SparseTensorView(SparseTensor<ScalarType, DomainT>& tensor) noexcept
 			requires IsMutable
 			: _nRows(tensor.Rows()),
 			  _nCols(tensor.Cols()),
@@ -53,7 +53,7 @@ namespace la
 			  _outerPointers(tensor.OuterPointersData())
 		{
 		}
-		constexpr SparseTensorView(const SparseTensor<ScalarType, ProviderT>& tensor) noexcept
+		constexpr SparseTensorView(const SparseTensor<ScalarType, DomainT>& tensor) noexcept
 			requires (!IsMutable)
 			: _nRows(tensor.Rows()),
 			  _nCols(tensor.Cols()),

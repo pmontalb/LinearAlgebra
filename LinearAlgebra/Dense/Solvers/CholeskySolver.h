@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../Utilities/Concepts.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Dense/Lapack/Lapack.h"
 #include "Dense/Matrix/Matrix.h"
 
@@ -10,7 +10,7 @@
 
 namespace la
 {
-	template<std::size_t N, std::floating_point RealT, Provider ProviderT = Provider::OpenBlas>
+	template<std::size_t N, std::floating_point RealT, MemoryDomain DomainT = MemoryDomain::Host>
 	class CholeskySolver
 	{
 	public:
@@ -36,11 +36,11 @@ namespace la
 		}
 
 	private:
-		ColumnWiseMatrix<RealT, ProviderT, N, N> _l;
+		ColumnWiseMatrix<RealT, DomainT, N, N> _l;
 		bool _isValid = false;
 	};
 
 	template<IsMatrix MatrixT>
 	CholeskySolver(const MatrixT&)
-		-> CholeskySolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+		-> CholeskySolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 }	 // namespace la

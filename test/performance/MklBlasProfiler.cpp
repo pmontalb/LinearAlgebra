@@ -3,6 +3,6 @@
 
 int main(int argc, char** argv)
 {
-	Main<la::Provider::Mkl>(argc, argv);
+	Main<la::MemoryDomain::Host>(argc, argv);
 	return 0;
 }

@@ -12,26 +12,26 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class TridiagonalMatrix;
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	class Vector: public VectorBase<Vector<T, ProviderT, SizeT, PaddedSizeT>, T, ProviderT, SizeT, 1>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	class Vector: public VectorBase<Vector<T, DomainT, SizeT, PaddedSizeT>, T, DomainT, SizeT, 1>
 	{
 		static_assert(!std::is_const_v<T>, "Owning la::Vector<T, ...> must use a non-const T; use la::VectorView<const T, ...> for read-only views");
 		static_assert(detail::IsValidStaticPadding(SizeT, PaddedSizeT), "PaddedSizeT must be >= SizeT");
 
 	public:
-		using VectorBaseType = VectorBase<Vector<T, ProviderT, SizeT, PaddedSizeT>, T, ProviderT, SizeT, 1>;
+		using VectorBaseType = VectorBase<Vector<T, DomainT, SizeT, PaddedSizeT>, T, DomainT, SizeT, 1>;
 		using ScalarType = typename VectorBaseType::ScalarType;
 		static constexpr MathDomain Domain = VectorBaseType::Domain;
 		static constexpr bool IsView = false;
 		static constexpr std::size_t StaticPaddedSize = PaddedSizeT;
-		static constexpr bool UseStaticStorage = OnHost<ProviderT>() && (SizeT != Dynamic);
+		static constexpr bool UseStaticStorage = OnHost<DomainT>() && (SizeT != Dynamic);
 
 	private:
 		friend VectorBaseType;
-		friend class TridiagonalMatrix<T, ProviderT>;
+		friend class TridiagonalMatrix<T, DomainT>;
 
 		static consteval std::size_t DefaultStaticPaddedSize() noexcept
 		{
@@ -40,11 +40,11 @@ namespace la
 			else if constexpr (SizeT == Dynamic || SizeT == 0)
 				return 0;
 			else
-				return Padded<true, T, ProviderT>(SizeT);
+				return Padded<true, T, DomainT>(SizeT);
 		}
 
 		static constexpr std::size_t StaticCapacity = UseStaticStorage ? DefaultStaticPaddedSize() : std::size_t { 0 };
-		using StorageType = std::conditional_t<UseStaticStorage, detail::StaticStorage<T, StaticCapacity>, detail::DynamicStorage<T, ProviderT>>;
+		using StorageType = std::conditional_t<UseStaticStorage, detail::StaticStorage<T, StaticCapacity>, detail::DynamicStorage<T, DomainT>>;
 
 		void AllocatePadded(const std::size_t logicalSize, const std::size_t paddedSize) noexcept;
 		void Deallocate() noexcept;
@@ -85,39 +85,39 @@ namespace la
 		StorageType _storage {};
 	};
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	[[nodiscard]] Vector<std::remove_const_t<T>, ProviderT, SizeT> operator*(const T alpha, const VectorBase<VectorView<T, ProviderT, SizeT, StrideT>, T, ProviderT, SizeT, StrideT>& vec) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	[[nodiscard]] Vector<std::remove_const_t<T>, DomainT, SizeT> operator*(const T alpha, const VectorBase<VectorView<T, DomainT, SizeT, StrideT>, T, DomainT, SizeT, StrideT>& vec) noexcept
 	{
 		return vec * alpha;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	[[nodiscard]] Vector<std::remove_const_t<T>, ProviderT, SizeT> operator*(const std::remove_const_t<T> alpha, const VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>& vec) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	[[nodiscard]] Vector<std::remove_const_t<T>, DomainT, SizeT> operator*(const std::remove_const_t<T> alpha, const VectorBase<DerivedT, T, DomainT, SizeT, StrideT>& vec) noexcept
 	{
 		return vec * alpha;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	std::ostream& operator<<(std::ostream& os, const VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>& vec) noexcept;
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	std::ostream& operator<<(std::ostream& os, const VectorBase<DerivedT, T, DomainT, SizeT, StrideT>& vec) noexcept;
 
-	template<typename T, Provider ProviderT>
-	[[nodiscard]] constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	[[nodiscard]] constexpr Vector<T, DomainT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept;
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT = Dynamic>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT = Dynamic>
 		requires (SizeT != Dynamic)
-	[[nodiscard]] constexpr Vector<T, ProviderT, SizeT, PaddedSizeT> LinSpace(const T x0, const T x1) noexcept;
+	[[nodiscard]] constexpr Vector<T, DomainT, SizeT, PaddedSizeT> LinSpace(const T x0, const T x1) noexcept;
 
-	template<typename T, Provider ProviderT>
-	[[nodiscard]] Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	[[nodiscard]] Vector<T, DomainT> RandomUniform(const std::size_t size, const unsigned seed = 1234) noexcept;
 
-	template<typename T, Provider ProviderT>
-	[[nodiscard]] Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	[[nodiscard]] Vector<T, DomainT> RandomGaussian(const std::size_t size, const unsigned seed = 1234) noexcept;
 
 	template<VectorExpression Vec1T, VectorExpression Vec2T>
 	void RandomShufflePair(Vec1T& v1, Vec2T& v2, const unsigned seed = 1234) noexcept;
 
-	template<typename T, Provider ProviderT>
-	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	void RandomShufflePair(Vector<T, DomainT>& v1, Vector<T, DomainT>& v2, const unsigned seed = 1234) noexcept;
 
 	template<VectorExpression VecT>
 	[[nodiscard]] auto ZerosLike(const VecT& vec) noexcept;

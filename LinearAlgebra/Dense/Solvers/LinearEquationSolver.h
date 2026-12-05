@@ -19,7 +19,7 @@ namespace la
 	{
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RealT = typename MatT::ScalarType;
-		constexpr Provider P = MatT::ProviderValue;
+		constexpr MemoryDomain P = MatT::DomainValue;
 		LA_ASSUME(A.Rows() == A.Cols());
 		LA_ASSUME(A.Rows() == b.Size());
 		LA_ASSUME(x.Size() == b.Size());
@@ -40,7 +40,7 @@ namespace la
 	{
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RealT = typename MatT::ScalarType;
-		constexpr Provider P = MatT::ProviderValue;
+		constexpr MemoryDomain P = MatT::DomainValue;
 		LA_ASSUME(A.Rows() == A.Cols());
 		LA_ASSUME(A.Rows() == b.Size());
 		LA_ASSUME(x.Size() == b.Size());

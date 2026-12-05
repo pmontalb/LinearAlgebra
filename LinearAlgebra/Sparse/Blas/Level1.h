@@ -20,7 +20,7 @@ namespace la::sparse
 	{
 		using ZType = std::remove_cvref_t<decltype(z)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(ZType::ProviderValue == XType::ProviderValue);
+		static_assert(ZType::DomainValue == XType::DomainValue);
 		static_assert(std::same_as<typename ZType::ScalarType, typename XType::ScalarType>);
 		LA_ASSUME(z.Size() == x.Size());
 

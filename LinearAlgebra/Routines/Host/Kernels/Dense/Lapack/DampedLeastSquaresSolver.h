@@ -2,7 +2,7 @@
 
 #include "Utilities/Concepts.h"
 #include "Dense/Enums/MatrixLayout.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Dense/Matrix/Matrix.h"
 #include "Utilities/Compare.h"

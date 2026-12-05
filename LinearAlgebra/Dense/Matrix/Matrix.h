@@ -11,9 +11,9 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t PaddedRowsT, std::size_t PaddedColsT>
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t PaddedRowsT, std::size_t PaddedColsT>
 	class DenseMatrix
-		: public MatrixBase<DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>, T, ProviderT, LayoutT, RowsT, ColsT,
+		: public MatrixBase<DenseMatrix<T, DomainT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>, T, DomainT, LayoutT, RowsT, ColsT,
 							(LayoutT == MatrixLayout::ColumnMajor ? std::size_t { 1 } : PaddedColsT), (LayoutT == MatrixLayout::RowMajor ? std::size_t { 1 } : PaddedRowsT)>
 	{
 		static_assert(!std::is_const_v<T>, "Owning DenseMatrix<T, ...> must use a non-const T; use DenseMatrixView<const T, ...> for read-only views");
@@ -21,7 +21,7 @@ namespace la
 		static_assert(detail::IsValidStaticPadding(ColsT, PaddedColsT), "PaddedColsT must be >= ColsT");
 
 	public:
-		using MatrixBaseType = MatrixBase<DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>, T, ProviderT, LayoutT, RowsT, ColsT,
+		using MatrixBaseType = MatrixBase<DenseMatrix<T, DomainT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT>, T, DomainT, LayoutT, RowsT, ColsT,
 										  (LayoutT == MatrixLayout::ColumnMajor ? std::size_t { 1 } : PaddedColsT), (LayoutT == MatrixLayout::RowMajor ? std::size_t { 1 } : PaddedRowsT)>;
 		using ScalarType = typename MatrixBaseType::ScalarType;
 		static constexpr MathDomain Domain = MatrixBaseType::Domain;
@@ -29,7 +29,7 @@ namespace la
 		static constexpr bool IsView = false;
 		static constexpr std::size_t StaticPaddedRows = PaddedRowsT;
 		static constexpr std::size_t StaticPaddedCols = PaddedColsT;
-		static constexpr bool UseStaticStorage = OnHost<ProviderT>() && (RowsT != Dynamic) && (ColsT != Dynamic);
+		static constexpr bool UseStaticStorage = OnHost<DomainT>() && (RowsT != Dynamic) && (ColsT != Dynamic);
 
 	private:
 		friend MatrixBaseType;
@@ -41,7 +41,7 @@ namespace la
 			else if constexpr (RowsT == Dynamic || RowsT == 0)
 				return 0;
 			else
-				return Padded<LayoutT == MatrixLayout::ColumnMajor, T, ProviderT>(RowsT);
+				return Padded<LayoutT == MatrixLayout::ColumnMajor, T, DomainT>(RowsT);
 		}
 		static consteval std::size_t DefaultStaticPaddedCols() noexcept
 		{
@@ -50,11 +50,11 @@ namespace la
 			else if constexpr (ColsT == Dynamic || ColsT == 0)
 				return 0;
 			else
-				return Padded<LayoutT == MatrixLayout::RowMajor, T, ProviderT>(ColsT);
+				return Padded<LayoutT == MatrixLayout::RowMajor, T, DomainT>(ColsT);
 		}
 
 		static constexpr std::size_t StaticCapacity = UseStaticStorage ? (DefaultStaticPaddedRows() * DefaultStaticPaddedCols()) : std::size_t { 0 };
-		using StorageType = std::conditional_t<UseStaticStorage, detail::StaticStorage<T, StaticCapacity>, detail::DynamicStorage<T, ProviderT>>;
+		using StorageType = std::conditional_t<UseStaticStorage, detail::StaticStorage<T, StaticCapacity>, detail::DynamicStorage<T, DomainT>>;
 
 		void AllocatePadded(const std::size_t nRows, const std::size_t nCols, const std::size_t paddedRows, const std::size_t paddedCols) noexcept;
 		void Deallocate() noexcept;
@@ -107,51 +107,51 @@ namespace la
 		StorageType _storage {};
 	};
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
-	using ColumnWiseMatrix = DenseMatrix<T, ProviderT, MatrixLayout::ColumnMajor, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
+	using ColumnWiseMatrix = DenseMatrix<T, DomainT, MatrixLayout::ColumnMajor, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
-	using RowWiseMatrix = DenseMatrix<T, ProviderT, MatrixLayout::RowMajor, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
+	using RowWiseMatrix = DenseMatrix<T, DomainT, MatrixLayout::RowMajor, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
-	using Matrix = ColumnWiseMatrix<T, ProviderT, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t PaddedRowsT = Dynamic, std::size_t PaddedColsT = Dynamic>
+	using Matrix = ColumnWiseMatrix<T, DomainT, RowsT, ColsT, PaddedRowsT, PaddedColsT>;
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	[[nodiscard]] DenseMatrix<std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT>
-	operator*(const std::remove_const_t<T> alpha, const MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>& mat) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	[[nodiscard]] DenseMatrix<std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT>
+	operator*(const std::remove_const_t<T> alpha, const MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>& mat) noexcept
 	{
 		return mat * alpha;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	std::ostream& operator<<(std::ostream& os, const MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>& mat) noexcept;
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	std::ostream& operator<<(std::ostream& os, const MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>& mat) noexcept;
 
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
-	[[nodiscard]] constexpr DenseMatrix<T, ProviderT, LayoutT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols) noexcept;
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
+	[[nodiscard]] constexpr DenseMatrix<T, DomainT, LayoutT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols) noexcept;
 
-	template<typename T, Provider ProviderT, std::size_t RowsT, std::size_t ColsT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor, std::size_t PaddedRowsT = Dynamic,
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT, std::size_t ColsT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor, std::size_t PaddedRowsT = Dynamic,
 			 std::size_t PaddedColsT = Dynamic>
 		requires (RowsT != Dynamic && ColsT != Dynamic)
-	[[nodiscard]] constexpr DenseMatrix<T, ProviderT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT> LinSpace(const T x0, const T x1) noexcept;
+	[[nodiscard]] constexpr DenseMatrix<T, DomainT, LayoutT, RowsT, ColsT, PaddedRowsT, PaddedColsT> LinSpace(const T x0, const T x1) noexcept;
 
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
-	[[nodiscard]] constexpr DenseMatrix<T, ProviderT, LayoutT> Eye(const std::size_t nRows) noexcept;
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
+	[[nodiscard]] constexpr DenseMatrix<T, DomainT, LayoutT> Eye(const std::size_t nRows) noexcept;
 
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
-	[[nodiscard]] DenseMatrix<T, ProviderT, LayoutT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
+	[[nodiscard]] DenseMatrix<T, DomainT, LayoutT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
 
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
-	[[nodiscard]] DenseMatrix<T, ProviderT, LayoutT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT = MatrixLayout::ColumnMajor>
+	[[nodiscard]] DenseMatrix<T, DomainT, LayoutT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const unsigned seed = 1234) noexcept;
 
 	template<MatrixExpression Mat1T, MatrixExpression Mat2T>
 	void RandomShuffleColumnsPair(Mat1T& m1, Mat2T& m2, const unsigned seed = 1234) noexcept;
-	template<typename T, Provider ProviderT>
-	void RandomShuffleColumnsPair(Matrix<T, ProviderT>& m1, Matrix<T, ProviderT>& m2, const unsigned seed = 1234) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	void RandomShuffleColumnsPair(Matrix<T, DomainT>& m1, Matrix<T, DomainT>& m2, const unsigned seed = 1234) noexcept;
 
 	template<VectorExpression Vec1T, VectorExpression Vec2T>
 	[[nodiscard]] auto KroneckerProduct(const Vec1T& lhs, const Vec2T& rhs, const typename std::remove_cvref_t<Vec1T>::ScalarType alpha = typename std::remove_cvref_t<Vec1T>::ScalarType(1)) noexcept;
-	template<typename T, Provider ProviderT>
-	[[nodiscard]] DenseMatrix<T, ProviderT, MatrixLayout::ColumnMajor> KroneckerProduct(const VectorView<const T, ProviderT>& lhs, const VectorView<const T, ProviderT>& rhs, const T alpha = T(1)) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	[[nodiscard]] DenseMatrix<T, DomainT, MatrixLayout::ColumnMajor> KroneckerProduct(const VectorView<const T, DomainT>& lhs, const VectorView<const T, DomainT>& rhs, const T alpha = T(1)) noexcept;
 
 	template<MatrixExpression MatT>
 	[[nodiscard]] auto Transpose(const MatT& mat) noexcept;

@@ -86,11 +86,17 @@ namespace la::host::kernel
 			else
 				y[0] = y0New;
 
-			for (; i < M - 1; ++i)
+			if (i < M - 1)
 			{
-				const auto xi = y[i];
-				y[i] = lower[i] * xim1 + diag[i] * xi + upper[i] * y[i + 1];
-				xim1 = xi;
+				const auto rem = (M - 1) - i;
+				LA_ASSUME(rem < lanes);
+				for (std::size_t j = 0; j < rem; ++j)
+				{
+					const auto idx = i + j;
+					const auto xi = y[idx];
+					y[idx] = lower[idx] * xim1 + diag[idx] * xi + upper[idx] * y[idx + 1];
+					xim1 = xi;
+				}
 			}
 			y[M - 1] = lower[M - 1] * xim1 + diag[M - 1] * y[M - 1];
 		}
@@ -103,13 +109,11 @@ namespace la::host::kernel
 		LA_ASSUME(M >= 3);
 
 		// LCOV_EXCL_START
-		// LCOV_EXCL_START
 		if (std::is_constant_evaluated() || simd::LaneCount<RealT>() == 1)
 		{
 			detail::DotEqualScalar(y, lower, diag, upper, M);
 			return;
 		}
-		// LCOV_EXCL_STOP
 		// LCOV_EXCL_STOP
 
 		detail::DotEqualVectorized(y, lower, diag, upper, M);

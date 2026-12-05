@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Dense/Enums/MatrixOperation.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Sparse.h"
 #include "Utilities/Assert.h"
@@ -12,12 +12,12 @@
 
 namespace la::routines::host
 {
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void SparseDot(RealT* const __restrict y, const RealT* const __restrict values, const int* const __restrict colIndices, const int* const __restrict rowPtr,
 									const std::size_t nRows, const std::size_t nCols, const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha,
 									const RealT beta) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(y != nullptr);
 		LA_ASSUME(values != nullptr);
 		LA_ASSUME(colIndices != nullptr);
@@ -28,13 +28,13 @@ namespace la::routines::host
 		la::host::kernel::CsrSpMv(y, values, colIndices, rowPtr, nRows, nCols, x, opA, alpha, beta);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void BatchedSparseDot(RealT* const __restrict y, const std::size_t ldY, const RealT* const __restrict values, const int* const __restrict colIndices,
 										   const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes,
 										   const RealT* const __restrict x, const std::size_t ldX, const std::size_t strideRows, const std::size_t strideValues,
 										   const std::size_t strideX, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(y != nullptr);
 		LA_ASSUME(values != nullptr);
 		LA_ASSUME(colIndices != nullptr);
@@ -49,15 +49,15 @@ namespace la::routines::host
 			const std::size_t valOff = (strideRows * strideValues > 0) ? k * strideValues : 0;
 			const std::size_t rowOff = (strideRows * strideValues > 0) ? k * strideRows : 0;
 			const std::size_t xOff = (strideX > 0) ? k * ldX : 0;
-			SparseDot<ProviderT>(y + k * ldY, values + valOff, colIndices + valOff, rowPtr + rowOff, nRows, nCols, x + xOff, opB, alpha, beta);
+			SparseDot<DomainT>(y + k * ldY, values + valOff, colIndices + valOff, rowPtr + rowOff, nRows, nCols, x + xOff, opB, alpha, beta);
 		}
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void TridiagonalDot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 										 const RealT* const __restrict x, const std::size_t n, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(y != nullptr);
 		LA_ASSUME(lower != nullptr);
 		LA_ASSUME(diag != nullptr);

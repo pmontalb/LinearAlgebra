@@ -72,7 +72,7 @@ namespace la::routines::cuda
 #ifndef __CUDACC__
 
 #include "Dense/Enums/MatrixLayout.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Concepts.h"
 
 #include <cstdlib>
@@ -87,8 +87,8 @@ namespace la::device::cblas
 		using YType = std::remove_cvref_t<decltype(y)>;
 		using MatT = std::remove_cvref_t<decltype(A)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(YType::ProviderValue == MatT::ProviderValue);
-		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(YType::DomainValue == MatT::DomainValue);
+		static_assert(YType::DomainValue == XType::DomainValue);
 		static_assert(!IsHostObject<YType> && !IsHostObject<MatT> && !IsHostObject<XType>);
 		if (A.Empty())
 			return;
@@ -98,13 +98,13 @@ namespace la::device::cblas
 		const auto colRows = (MatT::Layout == MatrixLayout::ColumnMajor) ? A.Rows() : A.Cols();
 		const auto colCols = (MatT::Layout == MatrixLayout::ColumnMajor) ? A.Cols() : A.Rows();
 		const auto effOp = (MatT::Layout == MatrixLayout::ColumnMajor) ? OpM : (OpM == MatrixOperation::None ? MatrixOperation::Transpose : MatrixOperation::None);
-		if constexpr (YType::ProviderValue == Provider::cuBlas)
+		if constexpr (YType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::Dot(y.Data(), A.Data(), colRows, colCols, A.LeadingDimension(), x.Data(), effOp, alpha, beta))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<YType::ProviderValue>();
+			StaticAssertFail<YType::DomainValue>();
 	}
 
 	template<TriangularMatrixType T, DiagonalType D, MatrixOperation OpM = MatrixOperation::NoOp>
@@ -112,7 +112,7 @@ namespace la::device::cblas
 	{
 		using BType = std::remove_cvref_t<decltype(b)>;
 		using MatT = std::remove_cvref_t<decltype(A)>;
-		static_assert(BType::ProviderValue == MatT::ProviderValue);
+		static_assert(BType::DomainValue == MatT::DomainValue);
 		static_assert(!IsHostObject<BType> && !IsHostObject<MatT>);
 		LA_ASSUME(A.Rows() == A.Cols());
 		LA_ASSUME(b.Size() == A.Rows());
@@ -125,13 +125,13 @@ namespace la::device::cblas
 		constexpr auto effOp = (MatT::Layout == MatrixLayout::ColumnMajor)
 								   ? OpM
 								   : ((OpM == MatrixOperation::None) ? MatrixOperation::Transpose : MatrixOperation::None);
-		if constexpr (BType::ProviderValue == Provider::cuBlas)
+		if constexpr (BType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::TriangularSolve(b.Data(), A.Data(), A.Rows(), A.LeadingDimension(), b.Stride(), effTri, D, effOp))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<BType::ProviderValue>();
+			StaticAssertFail<BType::DomainValue>();
 	}
 
 	template<MatrixOperation OpA = MatrixOperation::NoOp>
@@ -141,8 +141,8 @@ namespace la::device::cblas
 		using YType = std::remove_cvref_t<decltype(Y)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using XType = std::remove_cvref_t<decltype(X)>;
-		static_assert(YType::ProviderValue == AType::ProviderValue);
-		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(YType::DomainValue == AType::DomainValue);
+		static_assert(YType::DomainValue == XType::DomainValue);
 		static_assert(!IsHostObject<YType> && !IsHostObject<AType> && !IsHostObject<XType>);
 		if (A.Empty())
 			return;
@@ -151,14 +151,14 @@ namespace la::device::cblas
 		LA_ASSUME(X.IsInnerContiguous());
 		const auto strideA = (A.Slices() == 1) ? std::size_t { 0 } : A.StrideSlice();
 		const auto strideX = (X.Cols() == 1) ? std::size_t { 0 } : X.LeadingDimension();
-		if constexpr (YType::ProviderValue == Provider::cuBlas)
+		if constexpr (YType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::BatchedDot(Y.Data(), Y.LeadingDimension(), A.Data(), A.StrideCol(), strideA, X.Data(), strideX, A.Rows(), A.Cols(), A.Slices(), OpA, alpha,
 												beta))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<YType::ProviderValue>();
+			StaticAssertFail<YType::DomainValue>();
 	}
 }	 // namespace la::device::cblas
 

@@ -10,7 +10,7 @@
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
 
-template<typename ProviderT>
+template<typename DomainT>
 class TridiagonalMatrixTests: public ::testing::Test
 {
 public:
@@ -45,9 +45,9 @@ TYPED_TEST_P(TridiagonalMatrixTests, FromRow)
 {
 	static constexpr auto N = 10;
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	{
-		using tdm = la::TridiagonalMatrix<float, Provider>;
+		using tdm = la::TridiagonalMatrix<float, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0f, -1.0f, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
@@ -58,7 +58,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, FromRow)
 	}
 
 	{
-		using tdm = la::TridiagonalMatrix<double, Provider>;
+		using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0, -1.0, -2.0);
 		for (std::size_t i = 1; i < N - 1; ++i)
@@ -72,10 +72,10 @@ TYPED_TEST_P(TridiagonalMatrixTests, FromRow)
 TYPED_TEST_P(TridiagonalMatrixTests, Copy)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using tdm = la::TridiagonalMatrix<float, Provider>;
+		using tdm = la::TridiagonalMatrix<float, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0f, -1.0f, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
@@ -90,7 +90,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, Copy)
 	}
 
 	{
-		using tdm = la::TridiagonalMatrix<double, Provider>;
+		using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0, -1.0, -2.0);
 		for (std::size_t i = 1; i < N - 1; ++i)
@@ -108,17 +108,17 @@ TYPED_TEST_P(TridiagonalMatrixTests, Copy)
 TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using tdm = la::TridiagonalMatrix<float, Provider>;
+		using tdm = la::TridiagonalMatrix<float, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0f, -1.0f, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
 		rows.emplace_back(-3.0f, -4.0f, 0.0f);
 		auto m = tdm(rows);
-		const auto v = la::LinSpace<float, Provider>(1.0f, 2.0f, m.Rows());
+		const auto v = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m.Rows());
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
@@ -134,14 +134,14 @@ TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 	}
 
 	{
-		using tdm = la::TridiagonalMatrix<double, Provider>;
+		using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0, -1.0, -2.0);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
 		rows.emplace_back(-3.0, -4.0, 0.0);
 		auto m = tdm(rows);
-		const auto v = la::LinSpace<double, Provider>(1.0, 2.0, m.Rows());
+		const auto v = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m.Rows());
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
@@ -160,17 +160,17 @@ TYPED_TEST_P(TridiagonalMatrixTests, Dot)
 TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using tdm = la::TridiagonalMatrix<float, Provider>;
+		using tdm = la::TridiagonalMatrix<float, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0f, -1.0f, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
 		rows.emplace_back(-3.0f, -4.0f, 0.0f);
 		auto m1 = tdm(rows);
-		const auto m2 = la::LinSpace<float, Provider>(1.0f, 2.0f, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m1.Rows(), m1.Cols());
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
@@ -186,14 +186,14 @@ TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 	}
 
 	{
-		using tdm = la::TridiagonalMatrix<double, Provider>;
+		using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0, -1.0, -2.0);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
 		rows.emplace_back(-3.0, -4.0, 0.0);
 		auto m1 = tdm(rows);
-		const auto m2 = la::LinSpace<double, Provider>(1.0, 2.0, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m1.Rows(), m1.Cols());
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
@@ -212,21 +212,21 @@ TYPED_TEST_P(TridiagonalMatrixTests, Multiply)
 TYPED_TEST_P(TridiagonalMatrixTests, ThomasAlgorithm)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using tdm = la::TridiagonalMatrix<float, Provider>;
+		using tdm = la::TridiagonalMatrix<float, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0f, -1.0f, -2.0f);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
 		rows.emplace_back(-3.0f, -4.0f, 0.0f);
 		auto m1 = tdm(rows);
-		const auto m2 = la::LinSpace<float, Provider>(1.0f, 2.0f, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m1.Rows(), m1.Cols());
 
-		la::TridiagonalSolver<float, Provider> solver(m1);
+		la::TridiagonalSolver<float, MemoryDomain> solver(m1);
 		solver.Factor();
-		la::Matrix<float, Provider> x(m2.Rows(), m2.Cols());
+		la::Matrix<float, MemoryDomain> x(m2.Rows(), m2.Cols());
 		ASSERT_TRUE(solver.Solve(x, m2));
 		auto zero = m1 * x;
 		zero -= m2;
@@ -234,18 +234,18 @@ TYPED_TEST_P(TridiagonalMatrixTests, ThomasAlgorithm)
 	}
 
 	{
-		using tdm = la::TridiagonalMatrix<double, Provider>;
+		using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 		std::vector<typename tdm::Row> rows;
 		rows.emplace_back(0.0, -1.0, -2.0);
 		for (std::size_t i = 1; i < N - 1; ++i)
 			rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
 		rows.emplace_back(-3.0, -4.0, 0.0);
 		auto m1 = tdm(rows);
-		const auto m2 = la::LinSpace<double, Provider>(1.0, 2.0, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m1.Rows(), m1.Cols());
 
-		la::TridiagonalSolver<double, Provider> solver(m1);
+		la::TridiagonalSolver<double, MemoryDomain> solver(m1);
 		solver.Factor();
-		la::Matrix<double, Provider> x(m2.Rows(), m2.Cols());
+		la::Matrix<double, MemoryDomain> x(m2.Rows(), m2.Cols());
 		ASSERT_TRUE(solver.Solve(x, m2));
 		auto zero = m1 * x;
 		zero -= m2;
@@ -256,9 +256,9 @@ TYPED_TEST_P(TridiagonalMatrixTests, ThomasAlgorithm)
 TYPED_TEST_P(TridiagonalMatrixTests, Transpose)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
-	using tdm = la::TridiagonalMatrix<double, Provider>;
+	using tdm = la::TridiagonalMatrix<double, MemoryDomain>;
 	std::vector<typename tdm::Row> rows;
 	rows.emplace_back(0.0, -1.0, -2.0);
 	for (std::size_t i = 1; i < N - 1; ++i)
@@ -273,21 +273,21 @@ TYPED_TEST_P(TridiagonalMatrixTests, Transpose)
 
 TYPED_TEST_P(TridiagonalMatrixTests, BatchedThomasAlgorithm)
 {
-	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto provider = static_cast<la::MemoryDomain>(TypeParam::value);
 	static constexpr std::size_t nRows = 17;
 	static constexpr std::size_t nBatches = 13;
 
 	const auto runCase = []<std::floating_point RealT>(const RealT tol)
 	{
 		la::StridedTridiagonalMatrices<RealT, provider> systems(nRows, nBatches);
-		la::Matrix<RealT, la::host::defaultHostProvider> xTrueHost(nRows, nBatches);
-		la::Matrix<RealT, la::host::defaultHostProvider> rhsHost(nRows, nBatches);
+		la::Matrix<RealT, la::host::defaultHostDomain> xTrueHost(nRows, nBatches);
+		la::Matrix<RealT, la::host::defaultHostDomain> rhsHost(nRows, nBatches);
 
 		for (std::size_t k = 0; k < nBatches; ++k)
 		{
-			la::Vector<RealT, la::host::defaultHostProvider> lowerHost(nRows, RealT { 0 });
-			la::Vector<RealT, la::host::defaultHostProvider> diagHost(nRows, RealT { 0 });
-			la::Vector<RealT, la::host::defaultHostProvider> upperHost(nRows, RealT { 0 });
+			la::Vector<RealT, la::host::defaultHostDomain> lowerHost(nRows, RealT { 0 });
+			la::Vector<RealT, la::host::defaultHostDomain> diagHost(nRows, RealT { 0 });
+			la::Vector<RealT, la::host::defaultHostDomain> upperHost(nRows, RealT { 0 });
 
 			const RealT shift = RealT { 4 } + static_cast<RealT>(k) * static_cast<RealT>(0.25);
 			for (std::size_t i = 0; i < nRows; ++i)
@@ -321,7 +321,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, BatchedThomasAlgorithm)
 		const la::Matrix<RealT, provider> rhs(rhsHost);
 		la::BatchedTridiagonalSolver<RealT, provider> solver(systems);
 		const auto xSolved = solver.Solve(rhs);
-		const la::Matrix<RealT, la::host::defaultHostProvider> xSolvedHost(xSolved);
+		const la::Matrix<RealT, la::host::defaultHostDomain> xSolvedHost(xSolved);
 
 		for (std::size_t k = 0; k < nBatches; ++k)
 			for (std::size_t i = 0; i < nRows; ++i)
@@ -329,7 +329,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, BatchedThomasAlgorithm)
 
 		la::Matrix<RealT, provider> xInPlace(rhs);
 		ASSERT_TRUE(solver.SolveInPlace(xInPlace.View()));
-		const la::Matrix<RealT, la::host::defaultHostProvider> xInPlaceHost(xInPlace);
+		const la::Matrix<RealT, la::host::defaultHostDomain> xInPlaceHost(xInPlace);
 		for (std::size_t k = 0; k < nBatches; ++k)
 			for (std::size_t i = 0; i < nRows; ++i)
 				EXPECT_NEAR(xInPlaceHost(i, k), xTrueHost(i, k), tol);
@@ -341,13 +341,13 @@ TYPED_TEST_P(TridiagonalMatrixTests, BatchedThomasAlgorithm)
 
 TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
 {
-	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto provider = static_cast<la::MemoryDomain>(TypeParam::value);
 	static constexpr std::size_t n = 25;
 	const auto runCase = []<std::floating_point RealT>(const RealT tol)
 	{
-		la::Vector<RealT, la::host::defaultHostProvider> lowerHost(n, static_cast<RealT>(-0.35));
-		la::Vector<RealT, la::host::defaultHostProvider> diagHost(n, static_cast<RealT>(2.5));
-		la::Vector<RealT, la::host::defaultHostProvider> upperHost(n, static_cast<RealT>(-0.45));
+		la::Vector<RealT, la::host::defaultHostDomain> lowerHost(n, static_cast<RealT>(-0.35));
+		la::Vector<RealT, la::host::defaultHostDomain> diagHost(n, static_cast<RealT>(2.5));
+		la::Vector<RealT, la::host::defaultHostDomain> upperHost(n, static_cast<RealT>(-0.45));
 		const RealT bottomLeft = static_cast<RealT>(-0.45);
 		const RealT topRight = static_cast<RealT>(-0.35);
 		lowerHost[0] = RealT { 0 };
@@ -360,8 +360,8 @@ TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
 		la::CyclicTridiagonalSolver<RealT, provider> solver(tri, bottomLeft, topRight);
 		ASSERT_TRUE(solver.IsValid());
 
-		la::Vector<RealT, la::host::defaultHostProvider> xTrueHost(n);
-		la::Vector<RealT, la::host::defaultHostProvider> bHost(n);
+		la::Vector<RealT, la::host::defaultHostDomain> xTrueHost(n);
+		la::Vector<RealT, la::host::defaultHostDomain> bHost(n);
 		for (std::size_t i = 0; i < n; ++i)
 			xTrueHost[i] = std::cos(static_cast<RealT>(i) * static_cast<RealT>(0.4)) + static_cast<RealT>(0.2) * static_cast<RealT>(i);
 
@@ -377,13 +377,13 @@ TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
 		const la::Vector<RealT, provider> b(bHost);
 		la::Vector<RealT, provider> xSol(n);
 		ASSERT_TRUE(solver.Solve(xSol, b));
-		const la::Vector<RealT, la::host::defaultHostProvider> xSolHost(xSol);
+		const la::Vector<RealT, la::host::defaultHostDomain> xSolHost(xSol);
 		for (std::size_t i = 0; i < n; ++i)
 			EXPECT_NEAR(xSolHost[i], xTrueHost[i], tol);
 
 		constexpr std::size_t nCols = 6;
-		la::Matrix<RealT, la::host::defaultHostProvider> XTrueHost(n, nCols);
-		la::Matrix<RealT, la::host::defaultHostProvider> BHost(n, nCols);
+		la::Matrix<RealT, la::host::defaultHostDomain> XTrueHost(n, nCols);
+		la::Matrix<RealT, la::host::defaultHostDomain> BHost(n, nCols);
 		for (std::size_t col = 0; col < nCols; ++col)
 		{
 			for (std::size_t i = 0; i < n; ++i)
@@ -401,7 +401,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
 		const la::Matrix<RealT, provider> B(BHost);
 		la::Matrix<RealT, provider> XSol(n, nCols);
 		ASSERT_TRUE(solver.Solve(XSol, B));
-		const la::Matrix<RealT, la::host::defaultHostProvider> XSolHost(XSol);
+		const la::Matrix<RealT, la::host::defaultHostDomain> XSolHost(XSol);
 		for (std::size_t col = 0; col < nCols; ++col)
 			for (std::size_t i = 0; i < n; ++i)
 				EXPECT_NEAR(XSolHost(i, col), XTrueHost(i, col), tol);
@@ -413,7 +413,7 @@ TYPED_TEST_P(TridiagonalMatrixTests, CyclicThomasAlgorithm)
 
 TYPED_TEST_P(TridiagonalMatrixTests, BurnAtBothEndsThomasAlgorithm)
 {
-	static constexpr auto provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto provider = static_cast<la::MemoryDomain>(TypeParam::value);
 	if constexpr (la::OnHost<provider>())
 	{
 		const auto runCase = []<std::floating_point RealT>(const std::size_t n, const RealT tol)

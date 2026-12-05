@@ -22,8 +22,8 @@ namespace la::sparse
 		using YType = std::remove_cvref_t<decltype(y)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(YType::ProviderValue == AType::ProviderValue);
-		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(YType::DomainValue == AType::DomainValue);
+		static_assert(YType::DomainValue == XType::DomainValue);
 
 		if constexpr (AType::Format == SparseFormat::CSR)
 		{
@@ -33,10 +33,10 @@ namespace la::sparse
 				LA_ASSUME(x.IsContiguous());
 #if defined(LA_FORCE_KERNEL_SPARSE_L2)
 				host::kernel::CsrSpMv(y.Data(), A.Values().Data(), A.InnerIndices().Data(), A.OuterPointers().Data(), A.Rows(), A.Cols(), x.Data(), OpA, alpha, beta);
-#elif defined(LA_FORCE_BACKEND_SPARSE_L2)
+#elif defined(LA_FORCE_BACKEND_SPARSE_L2) || defined(LA_USE_MKL)
 				host::cblas::CsrSpMv<OpA>(y, A, x, alpha, beta);
 #else
-				if constexpr (host::detail::overrideLevel2 && AType::ProviderValue != Provider::Mkl)
+				if constexpr (host::detail::overrideLevel2)
 					host::kernel::CsrSpMv(y.Data(), A.Values().Data(), A.InnerIndices().Data(), A.OuterPointers().Data(), A.Rows(), A.Cols(), x.Data(), OpA, alpha, beta);
 				else
 					host::cblas::CsrSpMv<OpA>(y, A, x, alpha, beta);

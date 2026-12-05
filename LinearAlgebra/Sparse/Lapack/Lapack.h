@@ -26,7 +26,7 @@ namespace la::sparse
 		{
 			using PType = std::remove_cvref_t<decltype(invDiag)>;
 			using AType = std::remove_cvref_t<decltype(A)>;
-			static_assert(PType::ProviderValue == AType::ProviderValue);
+			static_assert(PType::DomainValue == AType::DomainValue);
 			static_assert(IsHostObject<PType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(invDiag.Size() == A.Rows());
@@ -44,9 +44,9 @@ namespace la::sparse
 			using AType = std::remove_cvref_t<decltype(A)>;
 			using BType = std::remove_cvref_t<decltype(b)>;
 			using PType = std::remove_cvref_t<decltype(invDiag)>;
-			static_assert(XType::ProviderValue == AType::ProviderValue);
-			static_assert(XType::ProviderValue == BType::ProviderValue);
-			static_assert(XType::ProviderValue == PType::ProviderValue);
+			static_assert(XType::DomainValue == AType::DomainValue);
+			static_assert(XType::DomainValue == BType::DomainValue);
+			static_assert(XType::DomainValue == PType::DomainValue);
 			static_assert(IsHostObject<XType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(x.Size() == A.Cols());
@@ -67,8 +67,8 @@ namespace la::sparse
 			using XType = std::remove_cvref_t<decltype(x)>;
 			using AType = std::remove_cvref_t<decltype(A)>;
 			using BType = std::remove_cvref_t<decltype(b)>;
-			static_assert(XType::ProviderValue == AType::ProviderValue);
-			static_assert(XType::ProviderValue == BType::ProviderValue);
+			static_assert(XType::DomainValue == AType::DomainValue);
+			static_assert(XType::DomainValue == BType::DomainValue);
 			static_assert(IsHostObject<XType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(x.Size() == A.Cols());
@@ -86,7 +86,7 @@ namespace la::sparse
 		{
 			using PType = std::remove_cvref_t<decltype(invDiag)>;
 			using AType = std::remove_cvref_t<decltype(A)>;
-			static_assert(PType::ProviderValue == AType::ProviderValue);
+			static_assert(PType::DomainValue == AType::DomainValue);
 			static_assert(IsHostObject<PType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(invDiag.Size() == A.Rows());
@@ -104,9 +104,9 @@ namespace la::sparse
 			using AType = std::remove_cvref_t<decltype(A)>;
 			using BType = std::remove_cvref_t<decltype(b)>;
 			using PType = std::remove_cvref_t<decltype(invDiag)>;
-			static_assert(XType::ProviderValue == AType::ProviderValue);
-			static_assert(XType::ProviderValue == BType::ProviderValue);
-			static_assert(XType::ProviderValue == PType::ProviderValue);
+			static_assert(XType::DomainValue == AType::DomainValue);
+			static_assert(XType::DomainValue == BType::DomainValue);
+			static_assert(XType::DomainValue == PType::DomainValue);
 			static_assert(IsHostObject<XType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(x.Size() == A.Cols());
@@ -127,8 +127,8 @@ namespace la::sparse
 			using XType = std::remove_cvref_t<decltype(x)>;
 			using AType = std::remove_cvref_t<decltype(A)>;
 			using BType = std::remove_cvref_t<decltype(b)>;
-			static_assert(XType::ProviderValue == AType::ProviderValue);
-			static_assert(XType::ProviderValue == BType::ProviderValue);
+			static_assert(XType::DomainValue == AType::DomainValue);
+			static_assert(XType::DomainValue == BType::DomainValue);
 			static_assert(IsHostObject<XType> && AType::Format == SparseFormat::CSR);
 			LA_ASSUME(A.Rows() == A.Cols());
 			LA_ASSUME(x.Size() == A.Cols());
@@ -146,47 +146,26 @@ namespace la::sparse
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(b)>;
-		static_assert(XType::ProviderValue == AType::ProviderValue);
-		static_assert(XType::ProviderValue == BType::ProviderValue);
+		static_assert(XType::DomainValue == AType::DomainValue);
+		static_assert(XType::DomainValue == BType::DomainValue);
 		static_assert(AType::Format == SparseFormat::CSR);
 
 		if constexpr (IsHostObject<XType>)
 		{
 #if defined(LA_FORCE_KERNEL_SPARSE_SOLVERS)
 			return bicgstab::Solve(x, A, b).converged;
-#elif defined(LA_FORCE_BACKEND_SPARSE_SOLVERS)
-	#if defined(LA_USE_MKL)
-			if constexpr (AType::ProviderValue == Provider::Mkl)
-			{
-				using RealT = typename XType::ScalarType;
-				SparseMatrix<RealT, Provider::Mkl> ownedA(A.View());
-				PardisoLuSparseSolver<RealT, Provider::Mkl> solver;
-				if (!solver.Precompute(ownedA))
-					return false;
-				Matrix<RealT, Provider::Mkl> sol(x.Size(), 1);
-				if (!solver.Solve(sol, b.AsMatrix()))
-					return false;
-				x.CopyFrom(sol.Column(0));
-				return true;
-			}
-	#endif
-			return bicgstab::Solve(x, A, b).converged;
+#elif defined(LA_USE_MKL)
+			using RealT = typename XType::ScalarType;
+			SparseMatrix<RealT, MemoryDomain::Host> ownedA(A.View());
+			PardisoLuSparseSolver<RealT, MemoryDomain::Host> solver;
+			if (!solver.Precompute(ownedA))
+				return false;
+			Matrix<RealT, MemoryDomain::Host> sol(x.Size(), 1);
+			if (!solver.Solve(sol, b.AsMatrix()))
+				return false;
+			x.CopyFrom(sol.Column(0));
+			return true;
 #else
-	#if defined(LA_USE_MKL)
-			if constexpr (AType::ProviderValue == Provider::Mkl)
-			{
-				using RealT = typename XType::ScalarType;
-				SparseMatrix<RealT, Provider::Mkl> ownedA(A.View());
-				PardisoLuSparseSolver<RealT, Provider::Mkl> solver;
-				if (!solver.Precompute(ownedA))
-					return false;
-				Matrix<RealT, Provider::Mkl> sol(x.Size(), 1);
-				if (!solver.Solve(sol, b.AsMatrix()))
-					return false;
-				x.CopyFrom(sol.Column(0));
-				return true;
-			}
-	#endif
 			return bicgstab::Solve(x, A, b).converged;
 #endif
 		}

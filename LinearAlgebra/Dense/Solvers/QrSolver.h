@@ -3,7 +3,7 @@
 #include "../../Utilities/Concepts.h"
 #include "Dense/Lapack/Lapack.h"
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Dense/Matrix/Matrix.h"
 
 #include <concepts>
@@ -11,7 +11,7 @@
 
 namespace la
 {
-	template<std::size_t N, std::floating_point RealT, Provider ProviderT = Provider::OpenBlas>
+	template<std::size_t N, std::floating_point RealT, MemoryDomain DomainT = MemoryDomain::Host>
 	class QrSolver
 	{
 		static constexpr MathDomain Domain = DomainTypeTraits<RealT>::Domain;
@@ -23,13 +23,13 @@ namespace la
 
 		~QrSolver() noexcept
 		{
-			if constexpr (OnDevice<ProviderT>())
+			if constexpr (OnDevice<DomainT>())
 			{
 				if (_workPtr != 0x0)
 				{
 					// NOLINTNEXTLINE
 					auto* ptr = reinterpret_cast<RealT*>(_workPtr);
-					la::routines::Free<ProviderT>(ptr);
+					la::routines::Free<DomainT>(ptr);
 					_workPtr = 0x0;
 				}
 			}
@@ -47,8 +47,8 @@ namespace la
 			{
 				if (_matrix.Rows() != matrix.Rows() || _matrix.Cols() != matrix.Cols())
 				{
-					_matrix = ColumnWiseMatrix<RealT, ProviderT, N, N>(matrix.Rows(), matrix.Cols());
-					_tau = Vector<RealT, ProviderT, N>(matrix.Rows());
+					_matrix = ColumnWiseMatrix<RealT, DomainT, N, N>(matrix.Rows(), matrix.Cols());
+					_tau = Vector<RealT, DomainT, N>(matrix.Rows());
 				}
 			}
 			_matrix.CopyFrom(matrix);
@@ -58,7 +58,7 @@ namespace la
 
 		void Factor() noexcept
 		{
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				_isValid = qr::Factor(_matrix, _tau);
 			else
 				_isValid = qr::Factor(_matrix, _tau, _workPtr, _workSize);
@@ -76,15 +76,15 @@ namespace la
 		{
 			if (!_isValid) [[unlikely]]
 				return false;
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				return qr::Solve(x, _matrix, _tau);
 			else
 				return qr::Solve(x, _matrix, _tau, _workPtr, _workSize);
 		}
 
 	private:
-		ColumnWiseMatrix<RealT, ProviderT, N, N> _matrix {};
-		Vector<RealT, ProviderT, N> _tau {};
+		ColumnWiseMatrix<RealT, DomainT, N, N> _matrix {};
+		Vector<RealT, DomainT, N> _tau {};
 		std::uintptr_t _workPtr = 0x0;
 		std::size_t _workSize = 0;
 		bool _isValid = false;
@@ -92,5 +92,5 @@ namespace la
 
 	template<IsMatrix MatrixT>
 	QrSolver(const MatrixT&)
-		-> QrSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::ProviderValue>;
+		-> QrSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 }	 // namespace la

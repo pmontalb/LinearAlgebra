@@ -5,7 +5,7 @@
 
 #include "MatrixTestTemplate.h"
 
-using MklType = std::integral_constant<int, static_cast<int>(la::Provider::Mkl)>;
+using MklType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 	#include "IgnoreWarning.h"

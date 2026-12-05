@@ -6,8 +6,8 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	void Vector<T, ProviderT, SizeT, PaddedSizeT>::AllocatePadded(const std::size_t logicalSize, const std::size_t paddedSize) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	void Vector<T, DomainT, SizeT, PaddedSizeT>::AllocatePadded(const std::size_t logicalSize, const std::size_t paddedSize) noexcept
 	{
 		LA_ASSUME(logicalSize > 0);
 		LA_ASSUME(paddedSize >= logicalSize);
@@ -25,37 +25,37 @@ namespace la
 		}
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	void Vector<T, ProviderT, SizeT, PaddedSizeT>::Deallocate() noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	void Vector<T, DomainT, SizeT, PaddedSizeT>::Deallocate() noexcept
 	{
 		if constexpr (!UseStaticStorage)
 			_storage.Deallocate();
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector() noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector() noexcept
 	{
 		if constexpr (SizeT != Dynamic)
 			AllocatePadded(SizeT, DefaultStaticPaddedSize());
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::size_t size) noexcept
 	{
 		if constexpr (SizeT != Dynamic)
 			LA_ASSUME(size == SizeT);
-		const std::size_t padded = (PaddedSizeT != Dynamic) ? PaddedSizeT : (size == 0 ? std::size_t { 0 } : Padded<true, T, ProviderT>(size));
+		const std::size_t padded = (PaddedSizeT != Dynamic) ? PaddedSizeT : (size == 0 ? std::size_t { 0 } : Padded<true, T, DomainT>(size));
 		AllocatePadded(size, padded);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const T value) noexcept : Vector(size)
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const T value) noexcept : Vector(size)
 	{
 		this->Fill(value);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const PaddedExtent paddedExtent) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const PaddedExtent paddedExtent) noexcept
 		requires (SizeT != Dynamic)
 	{
 		if constexpr (PaddedSizeT != Dynamic)
@@ -64,8 +64,8 @@ namespace la
 		AllocatePadded(SizeT, paddedExtent.count);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const PaddedExtent paddedExtent) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const PaddedExtent paddedExtent) noexcept
 	{
 		if constexpr (SizeT != Dynamic)
 			LA_ASSUME(size == SizeT);
@@ -75,21 +75,21 @@ namespace la
 		AllocatePadded(size, paddedExtent.count);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const T value, const PaddedExtent paddedExtent) noexcept : Vector(size, paddedExtent)
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::size_t size, const T value, const PaddedExtent paddedExtent) noexcept : Vector(size, paddedExtent)
 	{
 		this->Fill(value);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const Vector& rhs) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const Vector& rhs) noexcept
 	{
 		AllocatePadded(rhs.Size(), rhs.PaddedSize());
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(Vector&& rhs) noexcept : _size(rhs._size), _paddedSize(rhs._paddedSize), _storage(rhs._storage)
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(Vector&& rhs) noexcept : _size(rhs._size), _paddedSize(rhs._paddedSize), _storage(rhs._storage)
 	{
 		if constexpr (!UseStaticStorage)
 			rhs._storage.ptr = nullptr;
@@ -99,39 +99,39 @@ namespace la
 			rhs._paddedSize.Set(0);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
 	template<VectorExpression OtherVecT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const OtherVecT& rhs) noexcept
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const OtherVecT& rhs) noexcept
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
-		static_assert(OtherType::ProviderValue == ProviderT, "Cannot construct Vector across different providers");
+		static_assert(OtherType::DomainValue == DomainT, "Cannot construct Vector across different memory domains");
 		static_assert(std::is_same_v<typename OtherType::ScalarType, T>, "ScalarType mismatch");
 		static_assert(detail::AreStaticExtentsCompatible(SizeT, OtherType::StaticSize), "Incompatible static vector sizes");
 
-		const std::size_t padded = (PaddedSizeT != Dynamic) ? PaddedSizeT : (rhs.Size() == 0 ? std::size_t { 0 } : Padded<true, T, ProviderT>(rhs.Size()));
+		const std::size_t padded = (PaddedSizeT != Dynamic) ? PaddedSizeT : (rhs.Size() == 0 ? std::size_t { 0 } : Padded<true, T, DomainT>(rhs.Size()));
 		AllocatePadded(rhs.Size(), padded);
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::vector<T>& rhs) noexcept : Vector(rhs.size())
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::vector<T>& rhs) noexcept : Vector(rhs.size())
 	{
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(const std::vector<T>& rhs, const PaddedExtent paddedExtent) noexcept : Vector(rhs.size(), paddedExtent)
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(const std::vector<T>& rhs, const PaddedExtent paddedExtent) noexcept : Vector(rhs.size(), paddedExtent)
 	{
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::Vector(std::initializer_list<T> init) noexcept : Vector(std::vector<T>(init))
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::Vector(std::initializer_list<T> init) noexcept : Vector(std::vector<T>(init))
 	{
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>& Vector<T, ProviderT, SizeT, PaddedSizeT>::operator=(const Vector& rhs) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>& Vector<T, DomainT, SizeT, PaddedSizeT>::operator=(const Vector& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -150,8 +150,8 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>& Vector<T, ProviderT, SizeT, PaddedSizeT>::operator=(Vector&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>& Vector<T, DomainT, SizeT, PaddedSizeT>::operator=(Vector&& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -170,9 +170,9 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
 	template<VectorExpression OtherVecT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>& Vector<T, ProviderT, SizeT, PaddedSizeT>::operator=(const OtherVecT& rhs) noexcept
+	Vector<T, DomainT, SizeT, PaddedSizeT>& Vector<T, DomainT, SizeT, PaddedSizeT>::operator=(const OtherVecT& rhs) noexcept
 	{
 		if (this->Size() != rhs.Size())
 		{
@@ -189,14 +189,14 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
-	Vector<T, ProviderT, SizeT, PaddedSizeT>::~Vector() noexcept
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
+	Vector<T, DomainT, SizeT, PaddedSizeT>::~Vector() noexcept
 	{
 		Deallocate();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	std::ostream& operator<<(std::ostream& os, const VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>& vec) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	std::ostream& operator<<(std::ostream& os, const VectorBase<DerivedT, T, DomainT, SizeT, StrideT>& vec) noexcept
 	{
 		const auto v = vec.Get();
 		for (std::size_t i = 0; i < v.size(); ++i)
@@ -204,35 +204,35 @@ namespace la
 		return os;
 	}
 
-	template<typename T, Provider ProviderT>
-	constexpr Vector<T, ProviderT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept
+	template<typename T, MemoryDomain DomainT>
+	constexpr Vector<T, DomainT> LinSpace(const T x0, const T x1, const std::size_t size) noexcept
 	{
-		Vector<T, ProviderT> v(size);
+		Vector<T, DomainT> v(size);
 		v.LinSpace(x0, x1);
 		return v;
 	}
 
-	template<typename T, Provider ProviderT, std::size_t SizeT, std::size_t PaddedSizeT>
+	template<typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t PaddedSizeT>
 		requires (SizeT != Dynamic)
-	constexpr Vector<T, ProviderT, SizeT, PaddedSizeT> LinSpace(const T x0, const T x1) noexcept
+	constexpr Vector<T, DomainT, SizeT, PaddedSizeT> LinSpace(const T x0, const T x1) noexcept
 	{
-		Vector<T, ProviderT, SizeT, PaddedSizeT> v;
+		Vector<T, DomainT, SizeT, PaddedSizeT> v;
 		v.LinSpace(x0, x1);
 		return v;
 	}
 
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomUniform(const std::size_t size, const unsigned seed) noexcept
+	template<typename T, MemoryDomain DomainT>
+	Vector<T, DomainT> RandomUniform(const std::size_t size, const unsigned seed) noexcept
 	{
-		Vector<T, ProviderT> v(size);
+		Vector<T, DomainT> v(size);
 		v.RandomUniform(seed);
 		return v;
 	}
 
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> RandomGaussian(const std::size_t size, const unsigned seed) noexcept
+	template<typename T, MemoryDomain DomainT>
+	Vector<T, DomainT> RandomGaussian(const std::size_t size, const unsigned seed) noexcept
 	{
-		Vector<T, ProviderT> v(size);
+		Vector<T, DomainT> v(size);
 		v.RandomGaussian(seed);
 		return v;
 	}
@@ -243,8 +243,8 @@ namespace la
 		v1.RandomShufflePair(v2, seed);
 	}
 
-	template<typename T, Provider ProviderT>
-	void RandomShufflePair(Vector<T, ProviderT>& v1, Vector<T, ProviderT>& v2, const unsigned seed) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void RandomShufflePair(Vector<T, DomainT>& v1, Vector<T, DomainT>& v2, const unsigned seed) noexcept
 	{
 		v1.RandomShufflePair(v2, seed);
 	}
@@ -253,13 +253,13 @@ namespace la
 	auto ZerosLike(const VecT& vec) noexcept
 	{
 		using V = std::remove_cvref_t<VecT>;
-		return Vector<typename V::ScalarType, V::ProviderValue, V::StaticSize>(vec.Size(), typename V::ScalarType(0));
+		return Vector<typename V::ScalarType, V::DomainValue, V::StaticSize>(vec.Size(), typename V::ScalarType(0));
 	}
 
 	template<VectorExpression VecT>
 	auto OnesLike(const VecT& vec) noexcept
 	{
 		using V = std::remove_cvref_t<VecT>;
-		return Vector<typename V::ScalarType, V::ProviderValue, V::StaticSize>(vec.Size(), typename V::ScalarType(1));
+		return Vector<typename V::ScalarType, V::DomainValue, V::StaticSize>(vec.Size(), typename V::ScalarType(1));
 	}
 }	 // namespace la

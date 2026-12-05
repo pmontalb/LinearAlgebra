@@ -5,7 +5,7 @@
 
 #include "MatrixTestTemplate.h"
 
-using OpenBlasType = std::integral_constant<int, static_cast<int>(la::Provider::OpenBlas)>;
+using OpenBlasType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 	#include "IgnoreWarning.h"

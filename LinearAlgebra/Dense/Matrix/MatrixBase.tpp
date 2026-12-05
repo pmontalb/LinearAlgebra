@@ -14,149 +14,149 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::View() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::View() noexcept
 		requires IsMutable
 	{
-		return DenseMatrixView<ValueType, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>(Data(), Rows(), Cols(), RowStride(), ColStride());
+		return DenseMatrixView<ValueType, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>(Data(), Rows(), Cols(), RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::View() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::View() const noexcept
 	{
-		return DenseMatrixView<const ScalarType, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>(Data(), Rows(), Cols(), RowStride(), ColStride());
+		return DenseMatrixView<const ScalarType, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>(Data(), Rows(), Cols(), RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ConstView() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ConstView() const noexcept
 	{
 		return View();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<T, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<T, DomainT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart,
 																								   const std::size_t nCols) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(rowStart + nRows <= Rows());
 		LA_ASSUME(colStart + nCols <= Cols());
-		return DenseMatrixView<ValueType, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
+		return DenseMatrixView<ValueType, DomainT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
 																										RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart,
 																								   const std::size_t nCols) const noexcept
 	{
 		LA_ASSUME(rowStart + nRows <= Rows());
 		LA_ASSUME(colStart + nCols <= Cols());
-		return DenseMatrixView<const ScalarType, ProviderT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
+		return DenseMatrixView<const ScalarType, DomainT, LayoutT, Dynamic, Dynamic, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), nRows, nCols,
 																											   RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<std::size_t SubRowsT, std::size_t SubColsT>
-	constexpr DenseMatrixView<T, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t colStart) noexcept
+	constexpr DenseMatrixView<T, DomainT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t colStart) noexcept
 		requires IsMutable
 	{
 		static_assert(SubRowsT != Dynamic && SubColsT != Dynamic);
 		LA_ASSUME(rowStart + SubRowsT <= Rows());
 		LA_ASSUME(colStart + SubColsT <= Cols());
-		return DenseMatrixView<ValueType, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT, SubColsT,
+		return DenseMatrixView<ValueType, DomainT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT, SubColsT,
 																										  RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<std::size_t SubRowsT, std::size_t SubColsT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t colStart) const noexcept
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMatrix(const std::size_t rowStart, const std::size_t colStart) const noexcept
 	{
 		static_assert(SubRowsT != Dynamic && SubColsT != Dynamic);
 		LA_ASSUME(rowStart + SubRowsT <= Rows());
 		LA_ASSUME(colStart + SubColsT <= Cols());
-		return DenseMatrixView<const ScalarType, ProviderT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT,
+		return DenseMatrixView<const ScalarType, DomainT, LayoutT, SubRowsT, SubColsT, RowStrideT, ColStrideT>(Data() + rowStart * RowStride() + colStart * ColStride(), SubRowsT,
 																												 SubColsT, RowStride(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<T, ProviderT, MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::TransposeView() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<T, DomainT, MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::TransposeView() noexcept
 		requires IsMutable
 	{
-		return DenseMatrixView<ValueType, ProviderT, OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>(Data(), Cols(), Rows(), ColStride(), RowStride());
+		return DenseMatrixView<ValueType, DomainT, OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>(Data(), Cols(), Rows(), ColStride(), RowStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::OppositeLayout, ColsT, RowsT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::OppositeLayout, ColsT, RowsT,
 							  ColStrideT, RowStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::TransposeView() const noexcept
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::TransposeView() const noexcept
 	{
-		return DenseMatrixView<const ScalarType, ProviderT, OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>(Data(), Cols(), Rows(), ColStride(), RowStride());
+		return DenseMatrixView<const ScalarType, DomainT, OppositeLayout, ColsT, RowsT, ColStrideT, RowStrideT>(Data(), Cols(), Rows(), ColStride(), RowStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<T, ProviderT, RowsT, RowStrideT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<T, DomainT, RowsT, RowStrideT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(column < Cols());
-		return VectorView<ValueType, ProviderT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
+		return VectorView<ValueType, DomainT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, RowsT, RowStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, RowsT, RowStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Column(const std::size_t column) const noexcept
 	{
 		LA_ASSUME(column < Cols());
-		return VectorView<const ScalarType, ProviderT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
+		return VectorView<const ScalarType, DomainT, RowsT, RowStrideT>(Data() + column * ColStride(), Rows(), RowStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<T, ProviderT, ColsT, ColStrideT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<T, DomainT, ColsT, ColStrideT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(row < Rows());
-		return VectorView<ValueType, ProviderT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
+		return VectorView<ValueType, DomainT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, ColsT, ColStrideT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, ColsT, ColStrideT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Row(const std::size_t row) const noexcept
 	{
 		LA_ASSUME(row < Rows());
-		return VectorView<const ScalarType, ProviderT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
+		return VectorView<const ScalarType, DomainT, ColsT, ColStrideT>(Data() + row * RowStride(), Cols(), ColStride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<T, ProviderT, Dynamic, 1> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<T, DomainT, Dynamic, 1> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(IsContiguous());
-		return VectorView<ValueType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
+		return VectorView<ValueType, DomainT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, 1> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, Dynamic, 1> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AsVector() const noexcept
 	{
 		LA_ASSUME(IsContiguous());
-		return VectorView<const ScalarType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
+		return VectorView<const ScalarType, DomainT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixLayout TargetLayoutT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ToLayout() const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ToLayout() const noexcept
 	{
-		return DenseMatrix<ScalarType, ProviderT, TargetLayoutT, RowsT, ColsT>(*this);
+		return DenseMatrix<ScalarType, DomainT, TargetLayoutT, RowsT, ColsT>(*this);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	std::vector<typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Get() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	std::vector<typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Get() const noexcept
 	{
 		std::vector<ScalarType> ret;
 		if (Empty())
@@ -165,10 +165,10 @@ namespace la
 		if (IsContiguous())
 		{
 			ret.resize(Size());
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				host::kernel::Copy(ret.data(), Data(), Size());
 			else
-				la::routines::Copy<ProviderT>(ret.data(), Data(), Size());
+				la::routines::Copy<DomainT>(ret.data(), Data(), Size());
 			return ret;
 		}
 
@@ -192,13 +192,13 @@ namespace la
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::CopyFrom(const OtherMatT& rhs) noexcept
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::CopyFrom(const OtherMatT& rhs) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherMatT>;
-		static_assert(OtherType::ProviderValue == ProviderT, "Cannot CopyFrom across different providers");
+		static_assert(OtherType::DomainValue == DomainT, "Cannot CopyFrom across different memory domains");
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		static_assert(detail::AreStaticExtentsCompatible(RowsT, OtherType::StaticRows));
 		static_assert(detail::AreStaticExtentsCompatible(ColsT, OtherType::StaticCols));
@@ -214,20 +214,20 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					la::Copy(dstView, srcView);
 					return Self();
 				}
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::Copy<ProviderT>(Data(), rhs.Data(), Size());
+				la::routines::Copy<DomainT>(Data(), rhs.Data(), Size());
 				return Self();
 			}
 		}
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			for (std::size_t j = 0; j < Cols(); ++j)
 			{
@@ -248,8 +248,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Size() == rhs.size());
@@ -258,7 +258,7 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Copy<ProviderT>(Data(), rhs.data(), Size());
+			la::routines::Copy<DomainT>(Data(), rhs.data(), Size());
 			return Self();
 		}
 
@@ -267,7 +267,7 @@ namespace la
 			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t j = 0; j < Cols(); ++j)
 			{
-				la::routines::Copy<ProviderT>(Column(j).Data(), rhs.data() + j * Rows(), Rows());
+				la::routines::Copy<DomainT>(Column(j).Data(), rhs.data() + j * Rows(), Rows());
 			}
 			return Self();
 		}
@@ -276,14 +276,14 @@ namespace la
 			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t i = 0; i < Rows(); ++i)
 			{
-				la::routines::Copy<ProviderT>(Row(i).Data(), rhs.data() + i * Cols(), Cols());
+				la::routines::Copy<DomainT>(Row(i).Data(), rhs.data() + i * Cols(), Cols());
 			}
 			return Self();
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Fill(const ScalarType value) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Fill(const ScalarType value) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -291,7 +291,7 @@ namespace la
 
 		if constexpr (!DerivedT::IsView)
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			flatView.Fill(value);
 			ZeroPadding();
 			return Self();
@@ -299,7 +299,7 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Fill<ProviderT>(Data(), value, Size());
+			la::routines::Fill<DomainT>(Data(), value, Size());
 			return Self();
 		}
 
@@ -316,8 +316,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ZeroPadding() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ZeroPadding() noexcept
 		requires IsMutable
 	{
 		if (!IsPadded() || Data() == nullptr)
@@ -334,26 +334,26 @@ namespace la
 			const std::size_t innerPad = paddedInner - innerDim;
 			for (std::size_t o = 0; o < outerDim; ++o)
 			{
-				if constexpr (OnHost<ProviderT>())
+				if constexpr (OnHost<DomainT>())
 					host::kernel::Zero(Data() + o * outerStride + innerDim, innerPad);
 				else
-					la::routines::Fill<ProviderT>(Data() + o * outerStride + innerDim, ScalarType(0), innerPad);
+					la::routines::Fill<DomainT>(Data() + o * outerStride + innerDim, ScalarType(0), innerPad);
 			}
 		}
 
 		if (paddedOuter > outerDim)
 		{
 			const std::size_t tailElems = (paddedOuter - outerDim) * outerStride;
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				host::kernel::Zero(Data() + outerDim * outerStride, tailElems);
 			else
-				la::routines::Fill<ProviderT>(Data() + outerDim * outerStride, ScalarType(0), tailElems);
+				la::routines::Fill<DomainT>(Data() + outerDim * outerStride, ScalarType(0), tailElems);
 		}
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Reciprocal() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Reciprocal() noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -361,7 +361,7 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Reciprocal<ProviderT>(Data(), Size());
+			la::routines::Reciprocal<DomainT>(Data(), Size());
 			return Self();
 		}
 
@@ -378,8 +378,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::LinSpace(const ScalarType x0, const ScalarType x1) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::LinSpace(const ScalarType x0, const ScalarType x1) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -387,11 +387,11 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::LinSpace<ProviderT>(Data(), x0, x1, Size());
+			la::routines::LinSpace<DomainT>(Data(), x0, x1, Size());
 			return Self();
 		}
 
-		Vector<ScalarType, ProviderT> tmpVec(Size());
+		Vector<ScalarType, DomainT> tmpVec(Size());
 		tmpVec.LinSpace(x0, x1);
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
@@ -406,8 +406,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::MakeIdentity() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::MakeIdentity() noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Rows() == Cols());
@@ -415,13 +415,13 @@ namespace la
 			return Self();
 
 		Fill(ScalarType(0));
-		VectorView<ScalarType, ProviderT, Dynamic, Dynamic> diag(Data(), Rows(), RowStride() + ColStride());
+		VectorView<ScalarType, DomainT, Dynamic, Dynamic> diag(Data(), Rows(), RowStride() + ColStride());
 		diag.Fill(ScalarType(1));
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	constexpr DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Transpose() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	constexpr DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Transpose() noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -435,36 +435,36 @@ namespace la
 		else
 		{
 			LA_ASSUME(Rows() == Cols());
-			const DenseMatrix<ScalarType, ProviderT, LayoutT, RowsT, ColsT> transposed(TransposeView());
+			const DenseMatrix<ScalarType, DomainT, LayoutT, RowsT, ColsT> transposed(TransposeView());
 			return CopyFrom(transposed);
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SetColumn(const VecT& columnVector, const std::size_t column) noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SetColumn(const VecT& columnVector, const std::size_t column) noexcept
 		requires IsMutable
 	{
 		Column(column).CopyFrom(columnVector);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SetRow(const VecT& rowVector, const std::size_t row) noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SetRow(const VecT& rowVector, const std::size_t row) noexcept
 		requires IsMutable
 	{
 		Row(row).CopyFrom(rowVector);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, LayoutT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Add(const OtherMatT& rhs, const MatrixOperation lhsOperation,
+	DenseMatrix<std::remove_const_t<T>, DomainT, LayoutT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Add(const OtherMatT& rhs, const MatrixOperation lhsOperation,
 																						   const MatrixOperation rhsOperation, const ScalarType alpha,
 																						   const ScalarType beta) const noexcept
 	{
 		using OtherType = std::remove_cvref_t<OtherMatT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 
 		const auto nRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
@@ -472,7 +472,7 @@ namespace la
 		LA_ASSUME(nRows == (rhsOperation == MatrixOperation::None ? rhs.Rows() : rhs.Cols()));
 		LA_ASSUME(nCols == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
 
-		DenseMatrix<ScalarType, ProviderT, LayoutT> out(nRows, nCols, ScalarType(0));
+		DenseMatrix<ScalarType, DomainT, LayoutT> out(nRows, nCols, ScalarType(0));
 		if (!out.Empty())
 		{
 			if (lhsOperation == MatrixOperation::None)
@@ -486,15 +486,15 @@ namespace la
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqual(const OtherMatT& rhs, const MatrixOperation lhsOperation,
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqual(const OtherMatT& rhs, const MatrixOperation lhsOperation,
 																										 const MatrixOperation rhsOperation, const ScalarType alpha,
 																										 const ScalarType beta) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherMatT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		assert((lhsOperation == MatrixOperation::None ? Rows() : Cols()) == (rhsOperation == MatrixOperation::None ? rhs.Rows() : rhs.Cols()));
 		assert((lhsOperation == MatrixOperation::None ? Cols() : Rows()) == (rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows()));
@@ -508,8 +508,8 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					if (la::IsNotEqual(alpha, ScalarType(1)))
 						la::Scale(dstView, alpha);
 					la::ScaledMultiplyAddEqual(dstView, srcView, beta);
@@ -520,11 +520,11 @@ namespace la
 			{
 				const std::size_t colRows = (LayoutT == MatrixLayout::ColumnMajor) ? Rows() : Cols();
 				const std::size_t colCols = (LayoutT == MatrixLayout::ColumnMajor) ? Cols() : Rows();
-				if constexpr (OnHost<ProviderT>())
-					la::routines::AddEqualMatrix<ProviderT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
+				if constexpr (OnHost<DomainT>())
+					la::routines::AddEqualMatrix<DomainT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
 																  MatrixOperation::None, alpha, beta);
 				else
-					la::routines::AddEqualMatrix<ProviderT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
+					la::routines::AddEqualMatrix<DomainT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
 																	MatrixOperation::None, alpha, beta);
 				return Self();
 			}
@@ -563,7 +563,7 @@ namespace la
 		}
 		else
 		{
-			DenseMatrix<ScalarType, ProviderT, LayoutT> tmp(TransposeView());
+			DenseMatrix<ScalarType, DomainT, LayoutT> tmp(TransposeView());
 			if (rhsOperation == MatrixOperation::None)
 				tmp.AddEqual(rhs, MatrixOperation::None, MatrixOperation::None, alpha, beta);
 			else
@@ -573,8 +573,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Scale(const ScalarType alpha) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Scale(const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -582,14 +582,14 @@ namespace la
 
 		if constexpr (!DerivedT::IsView)
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			la::Scale(flatView, alpha);
 			return Self();
 		}
 
 		if (IsContiguous())
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), Size(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), Size(), 1);
 			la::Scale(flatView, alpha);
 			return Self();
 		}
@@ -607,13 +607,13 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ElementWiseProduct(const OtherMatT& rhs, const ScalarType alpha) noexcept
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ElementWiseProduct(const OtherMatT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherMatT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		LA_ASSUME(Rows() == rhs.Rows());
 		LA_ASSUME(Cols() == rhs.Cols());
@@ -627,15 +627,15 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					dstView.ElementWiseProduct(srcView, alpha);
 					return Self();
 				}
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::HadamardProduct<ProviderT>(Data(), rhs.Data(), Size(), alpha);
+				la::routines::HadamardProduct<DomainT>(Data(), rhs.Data(), Size(), alpha);
 				return Self();
 			}
 		}
@@ -653,42 +653,42 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::EuclideanNorm() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::EuclideanNorm() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
 		if constexpr (!DerivedT::IsView)
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			return la::EuclideanNorm(flatView);
 		}
 		if (IsContiguous())
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), Size(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), Size(), 1);
 			return la::EuclideanNorm(flatView);
 		}
-		const DenseMatrix<ScalarType, ProviderT, LayoutT> tmp(*this);
+		const DenseMatrix<ScalarType, DomainT, LayoutT> tmp(*this);
 		return tmp.EuclideanNorm();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	Vector<std::remove_const_t<T>, ProviderT, (RowsT == ColsT ? RowsT : Dynamic)>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Dot(const VecT& rhs, const MatrixOperation lhsOperation, const ScalarType alpha,
+	Vector<std::remove_const_t<T>, DomainT, (RowsT == ColsT ? RowsT : Dynamic)>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Dot(const VecT& rhs, const MatrixOperation lhsOperation, const ScalarType alpha,
 																						   const ScalarType beta) const noexcept
 	{
 		static constexpr std::size_t OutSizeT = (RowsT == ColsT ? RowsT : Dynamic);
 		const std::size_t outSize = lhsOperation == MatrixOperation::None ? Rows() : Cols();
-		Vector<ScalarType, ProviderT, OutSizeT> out(outSize, ScalarType(0));
+		Vector<ScalarType, DomainT, OutSizeT> out(outSize, ScalarType(0));
 		Dot(out, rhs, lhsOperation, alpha, beta);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT, VectorExpression InVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Dot(OutVecT& out, const InVecT& rhs, const MatrixOperation lhsOperation,
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Dot(OutVecT& out, const InVecT& rhs, const MatrixOperation lhsOperation,
 																								const ScalarType alpha, const ScalarType beta) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
@@ -697,7 +697,7 @@ namespace la
 		if (Empty())
 			return;
 
-		if constexpr (OnHost<ProviderT>())
+		if constexpr (OnHost<DomainT>())
 		{
 			if (lhsOperation == MatrixOperation::None)
 				la::Dot<MatrixOperation::NoOp>(out, Self(), rhs, alpha, beta);
@@ -713,9 +713,9 @@ namespace la
 		}
 		else
 		{
-			const DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> matContig(*this);
-			const Vector<ScalarType, ProviderT> rhsContig(rhs);
-			Vector<ScalarType, ProviderT> outContig(out);
+			const DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> matContig(*this);
+			const Vector<ScalarType, DomainT> rhsContig(rhs);
+			Vector<ScalarType, DomainT> outContig(out);
 			if (lhsOperation == MatrixOperation::None)
 				la::Dot<MatrixOperation::NoOp>(outContig, matContig, rhsContig, alpha, beta);
 			else
@@ -724,20 +724,20 @@ namespace la
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqualBroadcast(const VecT& rhs, const bool rowWise,
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqualBroadcast(const VecT& rhs, const bool rowWise,
 																												   const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		const std::size_t onesLen = rowWise ? Rows() : Cols();
-		const Vector<ScalarType, ProviderT> ones(onesLen, ScalarType(1));
+		const Vector<ScalarType, DomainT> ones(onesLen, ScalarType(1));
 		return AddEqualBroadcast(rhs, ones, rowWise, alpha);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT, VectorExpression CacheVecT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqualBroadcast(const VecT& rhs, const CacheVecT& cache, const bool rowWise,
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AddEqualBroadcast(const VecT& rhs, const CacheVecT& cache, const bool rowWise,
 																												   const ScalarType alpha) noexcept
 		requires IsMutable
 	{
@@ -751,7 +751,7 @@ namespace la
 			{
 				const ScalarType* const xPtr = rowWise ? cache.Data() : rhs.Data();
 				const ScalarType* const yPtr = rowWise ? rhs.Data() : cache.Data();
-				la::routines::KroneckerProduct<ProviderT>(Data(), xPtr, yPtr, Rows(), Cols(), LeadingDimension(), alpha);
+				la::routines::KroneckerProduct<DomainT>(Data(), xPtr, yPtr, Rows(), Cols(), LeadingDimension(), alpha);
 				return Self();
 			}
 		}
@@ -769,9 +769,9 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OutMatT, VectorExpression LhsVecT, VectorExpression RhsVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::KroneckerProduct(OutMatT& out, const LhsVecT& lhs, const RhsVecT& rhs,
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::KroneckerProduct(OutMatT& out, const LhsVecT& lhs, const RhsVecT& rhs,
 																											  const ScalarType alpha) noexcept
 		requires std::remove_cvref_t<OutMatT>::IsMutable
 	{
@@ -785,75 +785,75 @@ namespace la
 		{
 			if constexpr (OutType::Layout == MatrixLayout::ColumnMajor)
 			{
-				la::routines::KroneckerProduct<ProviderT>(out.Data(), lhs.Data(), rhs.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), alpha);
+				la::routines::KroneckerProduct<DomainT>(out.Data(), lhs.Data(), rhs.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), alpha);
 			}
 			else
 			{
-				la::routines::KroneckerProduct<ProviderT>(out.Data(), rhs.Data(), lhs.Data(), out.Cols(), out.Rows(), out.LeadingDimension(), alpha);
+				la::routines::KroneckerProduct<DomainT>(out.Data(), rhs.Data(), lhs.Data(), out.Cols(), out.Rows(), out.LeadingDimension(), alpha);
 			}
 			return;
 		}
 
-		ColumnWiseMatrix<ScalarType, ProviderT> tmp(out.Rows(), out.Cols(), ScalarType(0));
-		const Vector<ScalarType, ProviderT> lhsContig(lhs);
-		const Vector<ScalarType, ProviderT> rhsContig(rhs);
-		la::routines::KroneckerProduct<ProviderT>(tmp.Data(), lhsContig.Data(), rhsContig.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension(), alpha);
+		ColumnWiseMatrix<ScalarType, DomainT> tmp(out.Rows(), out.Cols(), ScalarType(0));
+		const Vector<ScalarType, DomainT> lhsContig(lhs);
+		const Vector<ScalarType, DomainT> rhsContig(rhs);
+		la::routines::KroneckerProduct<DomainT>(tmp.Data(), lhsContig.Data(), rhsContig.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension(), alpha);
 		out.AddEqual(tmp);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	Vector<std::remove_const_t<T>, ProviderT, RowsT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	Vector<std::remove_const_t<T>, DomainT, RowsT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum() const noexcept
 	{
-		Vector<ScalarType, ProviderT, RowsT> out(Rows(), ScalarType(0));
+		Vector<ScalarType, DomainT, RowsT> out(Rows(), ScalarType(0));
 		RowWiseSum(out);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum(OutVecT& out) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
-		const Vector<ScalarType, ProviderT, ColsT> ones(Cols(), ScalarType(1));
+		const Vector<ScalarType, DomainT, ColsT> ones(Cols(), ScalarType(1));
 		RowWiseSum(out, ones);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT, VectorExpression CacheVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum(OutVecT& out, const CacheVecT& onesCache) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RowWiseSum(OutVecT& out, const CacheVecT& onesCache) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
 		Dot(out, onesCache, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	Vector<std::remove_const_t<T>, ProviderT, ColsT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	Vector<std::remove_const_t<T>, DomainT, ColsT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum() const noexcept
 	{
-		Vector<ScalarType, ProviderT, ColsT> out(Cols(), ScalarType(0));
+		Vector<ScalarType, DomainT, ColsT> out(Cols(), ScalarType(0));
 		ColumnWiseSum(out);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum(OutVecT& out) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
-		const Vector<ScalarType, ProviderT, RowsT> ones(Rows(), ScalarType(1));
+		const Vector<ScalarType, DomainT, RowsT> ones(Rows(), ScalarType(1));
 		ColumnWiseSum(out, ones);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT, VectorExpression CacheVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum(OutVecT& out, const CacheVecT& onesCache) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseSum(OutVecT& out, const CacheVecT& onesCache) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
 		Dot(out, onesCache, MatrixOperation::Transpose, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScaleColumns(const VecT& rhs) noexcept
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScaleColumns(const VecT& rhs) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Cols() == rhs.Size());
@@ -864,7 +864,7 @@ namespace la
 		{
 			if (IsInnerContiguous() && rhs.IsContiguous())
 			{
-				la::routines::ScaleColumns<ProviderT>(Data(), rhs.Data(), Rows(), Cols(), LeadingDimension());
+				la::routines::ScaleColumns<DomainT>(Data(), rhs.Data(), Rows(), Cols(), LeadingDimension());
 				return Self();
 			}
 		}
@@ -875,11 +875,11 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, LayoutT, (RowsT == ColsT ? RowsT : Dynamic),
+	DenseMatrix<std::remove_const_t<T>, DomainT, LayoutT, (RowsT == ColsT ? RowsT : Dynamic),
 				(std::remove_cvref_t<OtherMatT>::StaticRows == std::remove_cvref_t<OtherMatT>::StaticCols ? std::remove_cvref_t<OtherMatT>::StaticCols : Dynamic)>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Multiply(const OtherMatT& rhs, const MatrixOperation lhsOperation,
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Multiply(const OtherMatT& rhs, const MatrixOperation lhsOperation,
 																								const MatrixOperation rhsOperation, const ScalarType alpha,
 																								const ScalarType beta) const noexcept
 	{
@@ -888,14 +888,14 @@ namespace la
 		static constexpr std::size_t EffRhsCols = (OtherType::StaticRows == OtherType::StaticCols ? OtherType::StaticCols : Dynamic);
 		const std::size_t outRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
 		const std::size_t outCols = rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows();
-		DenseMatrix<ScalarType, ProviderT, LayoutT, EffLhsRows, EffRhsCols> out(outRows, outCols, ScalarType(0));
+		DenseMatrix<ScalarType, DomainT, LayoutT, EffLhsRows, EffRhsCols> out(outRows, outCols, ScalarType(0));
 		Multiply(out, rhs, lhsOperation, rhsOperation, alpha, beta);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OutMatT, MatrixExpression OtherMatT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Multiply(OutMatT& out, const OtherMatT& rhs, const MatrixOperation lhsOperation,
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Multiply(OutMatT& out, const OtherMatT& rhs, const MatrixOperation lhsOperation,
 																									 const MatrixOperation rhsOperation, const ScalarType alpha,
 																									 const ScalarType beta) const noexcept
 		requires std::remove_cvref_t<OutMatT>::IsMutable
@@ -919,16 +919,16 @@ namespace la
 			return;
 		}
 
-		ColumnWiseMatrix<ScalarType, ProviderT> lhsContig(*this);
-		ColumnWiseMatrix<ScalarType, ProviderT> rhsContig(rhs);
-		ColumnWiseMatrix<ScalarType, ProviderT> outContig(out);
+		ColumnWiseMatrix<ScalarType, DomainT> lhsContig(*this);
+		ColumnWiseMatrix<ScalarType, DomainT> rhsContig(rhs);
+		ColumnWiseMatrix<ScalarType, DomainT> outContig(out);
 		lhsContig.Multiply(outContig, rhsContig, lhsOperation, rhsOperation, alpha, beta);
 		out.CopyFrom(outContig);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OutMatT, MatrixExpression OtherMatT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMultiply(OutMatT& out, const OtherMatT& rhs, const std::size_t nRowsA,
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMultiply(OutMatT& out, const OtherMatT& rhs, const std::size_t nRowsA,
 																										const std::size_t nColsA, const std::size_t nColsB,
 																										const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
 																										const ScalarType alpha, const ScalarType beta) const noexcept
@@ -940,9 +940,9 @@ namespace la
 		lhsSub.Multiply(outSub, rhsSub, lhsOperation, rhsOperation, alpha, beta);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OutMatT, MatrixExpression OtherMatT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMultiply(
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::SubMultiply(
 		OutMatT& out, const OtherMatT& rhs, const std::size_t rowStartA, const std::size_t colStartA, const std::size_t nRowsA, const std::size_t nColsA,
 		const std::size_t colStartB, const std::size_t nColsB, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const ScalarType alpha,
 		const ScalarType beta) const noexcept
@@ -954,15 +954,15 @@ namespace la
 		lhsSub.Multiply(outSub, rhsSub, lhsOperation, rhsOperation, alpha, beta);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomUniform(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomUniform(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandUniform<ProviderT>(Data(), Size(), seed);
+			la::routines::RandUniform<DomainT>(Data(), Size(), seed);
 			return Self();
 		}
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -978,15 +978,15 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomGaussian(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomGaussian(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandNormal<ProviderT>(Data(), Size(), seed);
+			la::routines::RandNormal<DomainT>(Data(), Size(), seed);
 			return Self();
 		}
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -1002,8 +1002,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomShuffleColumns(const unsigned seed) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomShuffleColumns(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
@@ -1012,18 +1012,18 @@ namespace la
 		{
 			if (IsInnerContiguous())
 			{
-				la::routines::RandShuffleColumns<ProviderT>(Data(), Rows(), Cols(), LeadingDimension(), seed);
+				la::routines::RandShuffleColumns<DomainT>(Data(), Rows(), Cols(), LeadingDimension(), seed);
 				return Self();
 			}
 		}
-		DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> tmp(*this);
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
 		tmp.RandomShuffleColumns(seed);
 		return CopyFrom(tmp);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	DerivedT& MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomShuffleColumnsPair(OtherMatT& other, const unsigned seed) noexcept
+	DerivedT& MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::RandomShuffleColumnsPair(OtherMatT& other, const unsigned seed) noexcept
 		requires (IsMutable && std::remove_cvref_t<OtherMatT>::IsMutable)
 	{
 		if (Empty())
@@ -1032,25 +1032,25 @@ namespace la
 		{
 			if (IsInnerContiguous() && other.IsInnerContiguous())
 			{
-				la::routines::RandShuffleColumnsPair<ProviderT>(Data(), other.Data(), Rows(), other.Rows(), Cols(), LeadingDimension(), other.LeadingDimension(), seed);
+				la::routines::RandShuffleColumnsPair<DomainT>(Data(), other.Data(), Rows(), other.Rows(), Cols(), LeadingDimension(), other.LeadingDimension(), seed);
 				return Self();
 			}
 		}
-		DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> tmpA(*this);
-		DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> tmpB(other);
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmpA(*this);
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmpB(other);
 		tmpA.RandomShuffleColumnsPair(tmpB, seed);
 		CopyFrom(tmpA);
 		other.CopyFrom(tmpB);
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AbsoluteMinimum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AbsoluteMinimum() const noexcept
 	{
 		if (IsContiguous())
 		{
-			return la::routines::AbsMin<ProviderT>(Data(), Size());
+			return la::routines::AbsMin<DomainT>(Data(), Size());
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMinimum() : Row(0).AbsoluteMinimum();
@@ -1067,13 +1067,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AbsoluteMaximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::AbsoluteMaximum() const noexcept
 	{
 		if (IsContiguous())
 		{
-			return la::routines::AbsMax<ProviderT>(Data(), Size());
+			return la::routines::AbsMax<DomainT>(Data(), Size());
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMaximum() : Row(0).AbsoluteMaximum();
@@ -1090,13 +1090,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Minimum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Minimum() const noexcept
 	{
 		if (IsContiguous())
 		{
-			return la::routines::Min<ProviderT>(Data(), Size());
+			return la::routines::Min<DomainT>(Data(), Size());
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Minimum() : Row(0).Minimum();
@@ -1113,13 +1113,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Maximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Maximum() const noexcept
 	{
 		if (IsContiguous())
 		{
-			return la::routines::Max<ProviderT>(Data(), Size());
+			return la::routines::Max<DomainT>(Data(), Size());
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Maximum() : Row(0).Maximum();
@@ -1136,20 +1136,20 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	typename MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Sum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	typename MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ScalarType
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::Sum() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
 		if constexpr (!DerivedT::IsView)
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			return la::Sum(flatView);
 		}
 		if (IsContiguous())
 		{
-			return la::routines::Sum<ProviderT>(Data(), Size());
+			return la::routines::Sum<DomainT>(Data(), Size());
 		}
 		ScalarType total(0);
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -1165,17 +1165,17 @@ namespace la
 		return total;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	Vector<int, ProviderT, ColsT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMinimum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	Vector<int, DomainT, ColsT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMinimum() const noexcept
 	{
-		Vector<int, ProviderT, ColsT> out(Cols(), 0);
+		Vector<int, DomainT, ColsT> out(Cols(), 0);
 		ColumnWiseArgAbsMinimum(out);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMinimum(OutVecT& out) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMinimum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
 		LA_ASSUME(out.Size() == Cols());
@@ -1183,27 +1183,27 @@ namespace la
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
 			{
-				la::routines::ColumnWiseArgAbsMin<ProviderT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				la::routines::ColumnWiseArgAbsMin<DomainT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
 				return;
 			}
 		}
-		const DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> tmp(*this);
-		Vector<int, ProviderT> tmpOut(Cols(), 0);
-		la::routines::ColumnWiseArgAbsMin<ProviderT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		const DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
+		Vector<int, DomainT> tmpOut(Cols(), 0);
+		la::routines::ColumnWiseArgAbsMin<DomainT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
 		out.CopyFrom(tmpOut);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	Vector<int, ProviderT, ColsT> MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMaximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	Vector<int, DomainT, ColsT> MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMaximum() const noexcept
 	{
-		Vector<int, ProviderT, ColsT> out(Cols(), 0);
+		Vector<int, DomainT, ColsT> out(Cols(), 0);
 		ColumnWiseArgAbsMaximum(out);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression OutVecT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMaximum(OutVecT& out) const noexcept
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ColumnWiseArgAbsMaximum(OutVecT& out) const noexcept
 		requires std::remove_cvref_t<OutVecT>::IsMutable
 	{
 		LA_ASSUME(out.Size() == Cols());
@@ -1211,64 +1211,64 @@ namespace la
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
 			{
-				la::routines::ColumnWiseArgAbsMax<ProviderT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				la::routines::ColumnWiseArgAbsMax<DomainT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
 				return;
 			}
 		}
-		const DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> tmp(*this);
-		Vector<int, ProviderT> tmpOut(Cols(), 0);
-		la::routines::ColumnWiseArgAbsMax<ProviderT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		const DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
+		Vector<int, DomainT> tmpOut(Cols(), 0);
+		la::routines::ColumnWiseArgAbsMax<DomainT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
 		out.CopyFrom(tmpOut);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator+(const OtherMatT& rhs) const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator+(const OtherMatT& rhs) const noexcept
 	{
 		return Add(rhs, MatrixOperation::None, MatrixOperation::None, ScalarType(1), ScalarType(1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator-(const OtherMatT& rhs) const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator-(const OtherMatT& rhs) const noexcept
 	{
 		return Add(rhs, MatrixOperation::None, MatrixOperation::None, ScalarType(1), ScalarType(-1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator%(const OtherMatT& rhs) const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator%(const OtherMatT& rhs) const noexcept
 	{
-		DenseMatrix<ScalarType, ProviderT, LayoutT, RowsT, ColsT> ret(*this);
+		DenseMatrix<ScalarType, DomainT, LayoutT, RowsT, ColsT> ret(*this);
 		ret.ElementWiseProduct(rhs, ScalarType(1));
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT>
-	MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const ScalarType rhs) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	DenseMatrix<std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT>
+	MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const ScalarType rhs) const noexcept
 	{
-		DenseMatrix<ScalarType, ProviderT, LayoutT, RowsT, ColsT> ret(*this);
+		DenseMatrix<ScalarType, DomainT, LayoutT, RowsT, ColsT> ret(*this);
 		ret.Scale(rhs);
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<VectorExpression VecT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const VecT& rhs) const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const VecT& rhs) const noexcept
 	{
 		return Dot(rhs, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
 	template<MatrixExpression OtherMatT>
-	auto MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const OtherMatT& rhs) const noexcept
+	auto MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::operator*(const OtherMatT& rhs) const noexcept
 	{
 		return Multiply(rhs, MatrixOperation::None, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::ToBinaryFile(const std::filesystem::path& file, const bool compressed,
 																										const std::string& mode) const noexcept
 	{
 		const auto v = Get();
@@ -1278,8 +1278,8 @@ namespace la
 			npypp::SaveCompressed(file.c_str(), v, { Rows(), Cols() }, mode);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	void MatrixBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	void MatrixBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>::FromBinaryFile(const std::filesystem::path& file, const bool compressed,
 																										  const bool useMemoryMapping) noexcept
 		requires IsMutable
 	{

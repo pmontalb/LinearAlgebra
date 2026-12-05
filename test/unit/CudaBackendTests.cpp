@@ -26,11 +26,11 @@ namespace
 	template<typename TenT>
 	concept CanCall3D = requires(TenT& t) { t(0, 0, 0); };
 
-	static_assert(!CanIndex<la::Vector<double, la::Provider::cuBlas>>);
-	static_assert(!CanIndex<la::VectorView<double, la::Provider::cuBlas>>);
-	static_assert(!CanCall2D<la::ColumnWiseMatrix<double, la::Provider::cuBlas>>);
-	static_assert(!CanCall2D<la::RowWiseMatrix<double, la::Provider::cuBlas>>);
-	static_assert(!CanCall3D<la::Cube<double, la::Provider::cuBlas>>);
+	static_assert(!CanIndex<la::Vector<double, la::MemoryDomain::Device>>);
+	static_assert(!CanIndex<la::VectorView<double, la::MemoryDomain::Device>>);
+	static_assert(!CanCall2D<la::ColumnWiseMatrix<double, la::MemoryDomain::Device>>);
+	static_assert(!CanCall2D<la::RowWiseMatrix<double, la::MemoryDomain::Device>>);
+	static_assert(!CanCall3D<la::Cube<double, la::MemoryDomain::Device>>);
 
 	template<typename RealT>
 	constexpr RealT Tol() noexcept
@@ -44,7 +44,7 @@ namespace
 	template<typename RealT>
 	void RunCudaVectorTests()
 	{
-		constexpr auto D = la::Provider::cuBlas;
+		constexpr auto D = la::MemoryDomain::Device;
 		const auto n = 10;
 		la::Vector<RealT, D> a(n);
 		la::Vector<RealT, D> b(n);
@@ -102,7 +102,7 @@ namespace
 	template<typename RealT>
 	void RunCudaMatrixTests()
 	{
-		constexpr auto D = la::Provider::cuBlas;
+		constexpr auto D = la::MemoryDomain::Device;
 		std::vector<RealT> hA(3 * 4);
 		std::vector<RealT> hB(4 * 2);
 		for (std::size_t r = 0; r < 3; ++r)
@@ -146,7 +146,7 @@ namespace
 	template<typename RealT>
 	void RunCudaLuSolverTest()
 	{
-		constexpr auto D = la::Provider::cuBlas;
+		constexpr auto D = la::MemoryDomain::Device;
 		std::vector<RealT> hA(4 * 4);
 		std::vector<RealT> hXtrue(4 * 2);
 		for (std::size_t r = 0; r < 4; ++r)
@@ -180,7 +180,7 @@ namespace
 	template<typename RealT>
 	void RunCudaQrSolverTest()
 	{
-		constexpr auto D = la::Provider::cuBlas;
+		constexpr auto D = la::MemoryDomain::Device;
 		std::vector<RealT> hA(4 * 4);
 		std::vector<RealT> hXtrue(4 * 2);
 		for (std::size_t r = 0; r < 4; ++r)
@@ -254,7 +254,7 @@ TEST(CudaBackendTests, DoubleQrSolver)
 
 TEST(CudaBackendTests, PaddedAndStridedViews)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 
 	// CUDA ZeroPadding for Vector, Matrix, Tensor
 	la::Vector<double, D, 3, 4> vp;
@@ -317,7 +317,7 @@ TEST(CudaBackendTests, PaddedAndStridedViews)
 
 TEST(CudaBackendTests, Level1DispatchContiguousAndStrided)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 
 	// Contiguous float & double
 	{
@@ -385,14 +385,14 @@ TEST(CudaBackendTests, Level1DispatchContiguousAndStrided)
 
 TEST(CudaBackendTests, DeviceManagerSynchronizeAndCheckErrors)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	EXPECT_TRUE(la::device::Synchronize<D>());
 	EXPECT_TRUE(la::device::CheckForErrors<D>());
 }
 
 TEST(CudaBackendTests, ContiguousTensorViewBatchedMultiply)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	using ViewD = la::TensorView<double, D, la::TensorLayout::RowColSlice>;
 
 	la::Vector<double, D> bufLhs(8, 1.0);
@@ -410,7 +410,7 @@ TEST(CudaBackendTests, ContiguousTensorViewBatchedMultiply)
 
 TEST(CudaBackendTests, DeviceBlasLevel1EmptyVectorsAndZeroMatrix)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	la::Vector<double, D> emptyA;
 	la::Vector<double, D> emptyB;
 
@@ -433,7 +433,7 @@ TEST(CudaBackendTests, DeviceBlasLevel1EmptyVectorsAndZeroMatrix)
 
 TEST(CudaBackendTests, NonContiguousMatrixTransposeDot)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	la::ColumnWiseMatrix<double, D> mat(3, 3);
 	mat.CopyFrom(std::vector<double> { 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0 });
 	const auto sub = mat.SubMatrix(0, 2, 0, 2);
@@ -448,7 +448,7 @@ TEST(CudaBackendTests, NonContiguousMatrixTransposeDot)
 
 TEST(CudaBackendTests, SparseTensorViewTempHandleBatchedMultiply)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	using St = la::SparseTensor<float, D>;
 
 	std::vector<std::vector<St::SparseKeyValueTriple>> slices(2);
@@ -470,7 +470,7 @@ TEST(CudaBackendTests, SparseTensorViewTempHandleBatchedMultiply)
 
 TEST(CudaBackendTests, DeviceBlasLevel2And3EmptyMatrices)
 {
-	constexpr auto D = la::Provider::cuBlas;
+	constexpr auto D = la::MemoryDomain::Device;
 	la::ColumnWiseMatrix<double, D> emptyA;
 	la::ColumnWiseMatrix<double, D> emptyB;
 	la::ColumnWiseMatrix<double, D> emptyC;

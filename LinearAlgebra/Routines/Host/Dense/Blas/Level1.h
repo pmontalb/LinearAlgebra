@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Utilities/Assert.h"
@@ -10,11 +10,11 @@
 
 namespace la::routines::host
 {
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void AddEqual(RealT* const __restrict z, const RealT* const __restrict x, const std::size_t count, const std::size_t strideZ, const std::size_t strideX,
 								   const RealT alpha) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(z != nullptr);
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(count > 0);
@@ -24,10 +24,10 @@ namespace la::routines::host
 			la::host::kernel::ScaledMultiplyAddEqual(z, x, alpha, count, strideZ, strideX);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void Scale(RealT* const __restrict z, const std::size_t count, const std::size_t strideZ, const RealT alpha) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(z != nullptr);
 		LA_ASSUME(count > 0);
 		if (strideZ == 1)
@@ -36,10 +36,10 @@ namespace la::routines::host
 			la::host::kernel::Scale(z, alpha, count, strideZ);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMin(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(count > 0);
 		if (strideX == 1)
@@ -59,10 +59,10 @@ namespace la::routines::host
 		return static_cast<int>(bestIdx);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE int ArgAbsMax(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(count > 0);
 		if (strideX == 1)
@@ -82,11 +82,11 @@ namespace la::routines::host
 		return static_cast<int>(bestIdx);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE RealT Dot(const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count, const std::size_t strideX = 1,
 											 const std::size_t strideY = 1) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(y != nullptr);
 		LA_ASSUME(count > 0);
@@ -95,10 +95,10 @@ namespace la::routines::host
 		return la::host::kernel::Dot(x, strideX, y, strideY, count);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE RealT AbsoluteSum(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(count > 0);
 		if (strideX == 1)
@@ -106,10 +106,10 @@ namespace la::routines::host
 		return la::host::kernel::AbsoluteSum(x, count, strideX);
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE RealT EuclideanNorm(const RealT* const __restrict x, const std::size_t count, const std::size_t strideX = 1) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(count > 0);
 		if (strideX == 1)

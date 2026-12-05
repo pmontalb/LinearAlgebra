@@ -36,7 +36,7 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Concepts.h"
 
 #include <type_traits>
@@ -48,19 +48,19 @@ namespace la::device::lapacke::sparse
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(b)>;
-		static_assert(XType::ProviderValue == AType::ProviderValue);
-		static_assert(XType::ProviderValue == BType::ProviderValue);
+		static_assert(XType::DomainValue == AType::DomainValue);
+		static_assert(XType::DomainValue == BType::DomainValue);
 		static_assert(!IsHostObject<XType> && !IsHostObject<AType> && !IsHostObject<BType>);
 		LA_ASSUME(A.Rows() == A.Cols());
 		LA_ASSUME(x.Size() == A.Cols());
 		LA_ASSUME(b.Size() == A.Rows());
 		LA_ASSUME(x.IsContiguous());
 		LA_ASSUME(b.IsContiguous());
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 			return la::routines::cuda::SparseQrSolve(A.Values().Data(), A.InnerIndices().Data(), A.OuterPointers().Data(), A.Rows(), A.NonZeroes(), b.Data(), 1, b.Size(),
 													 x.Data(), x.Size());
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 	}
 }	 // namespace la::device::lapacke::sparse
 

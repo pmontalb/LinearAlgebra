@@ -21,16 +21,16 @@ __STOP_IGNORING_WARNINGS__
 
 namespace
 {
-	constexpr la::Provider HostProvider() noexcept
+	constexpr la::MemoryDomain HostDomain() noexcept
 	{
 #if defined(LA_USE_MKL)
-		return la::Provider::Mkl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_OPENBLAS)
-		return la::Provider::OpenBlas;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_AOCL)
-		return la::Provider::Aocl;
+		return la::MemoryDomain::Host;
 #else
-		return la::Provider::BlasLapack;
+		return la::MemoryDomain::Host;
 #endif
 	}
 
@@ -44,9 +44,9 @@ namespace
 	}
 
 	template<typename RealT>
-	la::Matrix<RealT, HostProvider()> MakeDiagonallyDominant(const std::size_t n)
+	la::Matrix<RealT, HostDomain()> MakeDiagonallyDominant(const std::size_t n)
 	{
-		la::Matrix<RealT, HostProvider()> A(n, n);
+		la::Matrix<RealT, HostDomain()> A(n, n);
 		for (std::size_t c = 0; c < n; ++c)
 		{
 			for (std::size_t r = 0; r < n; ++r)
@@ -56,9 +56,9 @@ namespace
 	}
 
 	template<typename RealT>
-	la::Matrix<RealT, HostProvider()> MakeSpd(const std::size_t n)
+	la::Matrix<RealT, HostDomain()> MakeSpd(const std::size_t n)
 	{
-		la::Matrix<RealT, HostProvider()> A(n, n);
+		la::Matrix<RealT, HostDomain()> A(n, n);
 		for (std::size_t c = 0; c < n; ++c)
 		{
 			for (std::size_t r = 0; r < n; ++r)
@@ -313,7 +313,7 @@ TEST(KernelTests, ExtensionsReductions)
 
 TEST(KernelTests, Level2DotSmallAndStrided)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(5, 3);
 	la::Vector<double, P> x(3);
 	la::Vector<double, P> y(5);
@@ -341,7 +341,7 @@ TEST(KernelTests, Level2DotSmallAndStrided)
 
 TEST(KernelTests, Level2DotLargeBlockedAndPrefetch)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	// count >= 512 and runLength >= 8 * lanes (non-multiples to cover tail paths),
 	// plus count * ld * sizeof(double) > 524288 to exercise prefetch
 	constexpr std::size_t rows = 135;
@@ -415,7 +415,7 @@ TEST(KernelTests, TransposeLoadAndStore)
 
 TEST(KernelTests, LapackPluSmallAndBlocked)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	for (const std::size_t n : { std::size_t { 5 }, std::size_t { 45 }, std::size_t { 135 } })
 	{
 		auto A = MakeDiagonallyDominant<double>(n);
@@ -456,7 +456,7 @@ TEST(KernelTests, LapackPluSmallAndBlocked)
 
 TEST(KernelTests, LapackCholeskySmallAndBlocked)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	for (const std::size_t n : { std::size_t { 5 }, std::size_t { 45 }, std::size_t { 135 } })
 	{
 		auto A = MakeSpd<double>(n);
@@ -481,7 +481,7 @@ TEST(KernelTests, LapackCholeskySmallAndBlocked)
 
 TEST(KernelTests, LapackQrSmallAndBlocked)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	for (const std::size_t n : { std::size_t { 5 }, std::size_t { 45 }, std::size_t { 135 } })
 	{
 		auto A = MakeDiagonallyDominant<double>(n);
@@ -510,7 +510,7 @@ TEST(KernelTests, LapackQrSmallAndBlocked)
 
 TEST(KernelTests, LapackQrLeastSquareSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(4, 2);
 	A(0, 0) = 1.0; A(0, 1) = 0.0;
 	A(1, 0) = 0.0; A(1, 1) = 1.0;
@@ -530,7 +530,7 @@ TEST(KernelTests, LapackQrLeastSquareSolve)
 
 TEST(KernelTests, LapackSvdFactor)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	auto A = MakeDiagonallyDominant<double>(4);
 	la::Vector<double, P> sigma(4);
 	la::Matrix<double, P> U(4, 4);
@@ -542,7 +542,7 @@ TEST(KernelTests, LapackSvdFactor)
 
 TEST(KernelTests, LapackSvdLeastSquareSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	auto A = MakeDiagonallyDominant<double>(4);
 	la::Vector<double, P> sigma(4);
 	la::Matrix<double, P> B(4, 1);
@@ -698,7 +698,7 @@ TEST(KernelTests, BiCgStabEdgeAndBreakdown)
 
 TEST(KernelTests, HostKernelMultiplyEmptyMatrix)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> emptyC;
 	const la::Matrix<double, P> emptyA;
 	const la::Matrix<double, P> emptyB;

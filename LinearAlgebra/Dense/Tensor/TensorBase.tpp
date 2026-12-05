@@ -8,37 +8,37 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr TensorView<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::View() noexcept
+	constexpr TensorView<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::View() noexcept
 		requires IsMutable
 	{
-		return TensorView<ValueType, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>(Data(), Rows(), Cols(), Slices(), StrideRow(),
+		return TensorView<ValueType, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>(Data(), Rows(), Cols(), Slices(), StrideRow(),
 																													 StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr TensorView<const std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::View() const noexcept
+	constexpr TensorView<const std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::View() const noexcept
 	{
-		return TensorView<const ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>(Data(), Rows(), Cols(), Slices(), StrideRow(),
+		return TensorView<const ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>(Data(), Rows(), Cols(), Slices(), StrideRow(),
 																															StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr TensorView<const std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ConstView() const noexcept
+	constexpr TensorView<const std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ConstView() const noexcept
 	{
 		return View();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr TensorView<T, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SubTensor(
+	constexpr TensorView<T, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SubTensor(
 		const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart, const std::size_t nCols, const std::size_t sliceStart,
 		const std::size_t nSlices) noexcept
 		requires IsMutable
@@ -46,189 +46,189 @@ namespace la
 		LA_ASSUME(rowStart + nRows <= Rows());
 		LA_ASSUME(colStart + nCols <= Cols());
 		LA_ASSUME(sliceStart + nSlices <= Slices());
-		return TensorView<ValueType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
+		return TensorView<ValueType, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
 			Data() + rowStart * StrideRow() + colStart * StrideCol() + sliceStart * StrideSlice(), nRows, nCols, nSlices, StrideRow(), StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr TensorView<const std::remove_const_t<T>, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SubTensor(
+	constexpr TensorView<const std::remove_const_t<T>, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SubTensor(
 		const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart, const std::size_t nCols, const std::size_t sliceStart,
 		const std::size_t nSlices) const noexcept
 	{
 		LA_ASSUME(rowStart + nRows <= Rows());
 		LA_ASSUME(colStart + nCols <= Cols());
 		LA_ASSUME(sliceStart + nSlices <= Slices());
-		return TensorView<const ScalarType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
+		return TensorView<const ScalarType, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>(
 			Data() + rowStart * StrideRow() + colStart * StrideCol() + sliceStart * StrideSlice(), nRows, nCols, nSlices, StrideRow(), StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<T, ProviderT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) noexcept
+	constexpr DenseMatrixView<T, DomainT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(slice < Slices());
-		return DenseMatrixView<ValueType, ProviderT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
+		return DenseMatrixView<ValueType, DomainT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
 																											   StrideCol());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) const noexcept
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Slice(const std::size_t slice) const noexcept
 	{
 		LA_ASSUME(slice < Slices());
-		return DenseMatrixView<const ScalarType, ProviderT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
+		return DenseMatrixView<const ScalarType, DomainT, SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>(Data() + slice * StrideSlice(), Rows(), Cols(), StrideRow(),
 																													 StrideCol());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<T, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) noexcept
+	constexpr DenseMatrixView<T, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(col < Cols());
-		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
+		return DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
 																														  StrideRow(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) const noexcept
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ColSlice(const std::size_t col) const noexcept
 	{
 		LA_ASSUME(col < Cols());
-		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
+		return DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>(Data() + col * StrideCol(), Rows(), Slices(),
 																																 StrideRow(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<T, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) noexcept
+	constexpr DenseMatrixView<T, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(row < Rows());
-		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
+		return DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
 																														  StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) const noexcept
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RowSlice(const std::size_t row) const noexcept
 	{
 		LA_ASSUME(row < Rows());
-		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
+		return DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>(Data() + row * StrideRow(), Cols(), Slices(),
 																																 StrideCol(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<T, ProviderT, RowsT, StrideRowT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberRow(const std::size_t col,
+	constexpr VectorView<T, DomainT, RowsT, StrideRowT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberRow(const std::size_t col,
 																													   const std::size_t slice) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(col < Cols());
 		LA_ASSUME(slice < Slices());
-		return VectorView<ValueType, ProviderT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
+		return VectorView<ValueType, DomainT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, RowsT, StrideRowT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberRow(const std::size_t col,
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, RowsT, StrideRowT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberRow(const std::size_t col,
 																													   const std::size_t slice) const noexcept
 	{
 		LA_ASSUME(col < Cols());
 		LA_ASSUME(slice < Slices());
-		return VectorView<const ScalarType, ProviderT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
+		return VectorView<const ScalarType, DomainT, RowsT, StrideRowT>(Data() + col * StrideCol() + slice * StrideSlice(), Rows(), StrideRow());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<T, ProviderT, ColsT, StrideColT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberCol(const std::size_t row,
+	constexpr VectorView<T, DomainT, ColsT, StrideColT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberCol(const std::size_t row,
 																													   const std::size_t slice) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(row < Rows());
 		LA_ASSUME(slice < Slices());
-		return VectorView<ValueType, ProviderT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
+		return VectorView<ValueType, DomainT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, ColsT, StrideColT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberCol(const std::size_t row,
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, ColsT, StrideColT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberCol(const std::size_t row,
 																													   const std::size_t slice) const noexcept
 	{
 		LA_ASSUME(row < Rows());
 		LA_ASSUME(slice < Slices());
-		return VectorView<const ScalarType, ProviderT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
+		return VectorView<const ScalarType, DomainT, ColsT, StrideColT>(Data() + row * StrideRow() + slice * StrideSlice(), Cols(), StrideCol());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<T, ProviderT, SlicesT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberSlice(const std::size_t row,
+	constexpr VectorView<T, DomainT, SlicesT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberSlice(const std::size_t row,
 																														 const std::size_t col) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(row < Rows());
 		LA_ASSUME(col < Cols());
-		return VectorView<ValueType, ProviderT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
+		return VectorView<ValueType, DomainT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, SlicesT, StrideSliceT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberSlice(const std::size_t row,
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, SlicesT, StrideSliceT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FiberSlice(const std::size_t row,
 																														 const std::size_t col) const noexcept
 	{
 		LA_ASSUME(row < Rows());
 		LA_ASSUME(col < Cols());
-		return VectorView<const ScalarType, ProviderT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
+		return VectorView<const ScalarType, DomainT, SlicesT, StrideSliceT>(Data() + row * StrideRow() + col * StrideCol(), Slices(), StrideSlice());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<T, ProviderT, Dynamic, 1> TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() noexcept
+	constexpr VectorView<T, DomainT, Dynamic, 1> TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(IsContiguous());
-		return VectorView<ValueType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
+		return VectorView<ValueType, DomainT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr VectorView<const std::remove_const_t<T>, ProviderT, Dynamic, 1>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() const noexcept
+	constexpr VectorView<const std::remove_const_t<T>, DomainT, Dynamic, 1>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AsVector() const noexcept
 	{
 		LA_ASSUME(IsContiguous());
-		return VectorView<const ScalarType, ProviderT, Dynamic, 1>(Data(), Size(), 1);
+		return VectorView<const ScalarType, DomainT, Dynamic, 1>(Data(), Size(), 1);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorLayout TargetLayoutT>
-	Tensor<std::remove_const_t<T>, ProviderT, TargetLayoutT, RowsT, ColsT, SlicesT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ToLayout() const noexcept
+	Tensor<std::remove_const_t<T>, DomainT, TargetLayoutT, RowsT, ColsT, SlicesT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ToLayout() const noexcept
 	{
-		Tensor<ScalarType, ProviderT, TargetLayoutT, RowsT, ColsT, SlicesT> out(Rows(), Cols(), Slices());
+		Tensor<ScalarType, DomainT, TargetLayoutT, RowsT, ColsT, SlicesT> out(Rows(), Cols(), Slices());
 		out.CopyFrom(*this);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	std::vector<typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Get() const noexcept
+	std::vector<typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Get() const noexcept
 	{
 		std::vector<ScalarType> ret;
 		if (Empty())
@@ -237,7 +237,7 @@ namespace la
 		if (IsContiguous())
 		{
 			ret.resize(Size());
-			la::routines::Copy<ProviderT>(ret.data(), Data(), Size());
+			la::routines::Copy<DomainT>(ret.data(), Data(), Size());
 			return ret;
 		}
 
@@ -273,14 +273,14 @@ namespace la
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	constexpr DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::CopyFrom(const OtherTenT& rhs) noexcept
+	constexpr DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::CopyFrom(const OtherTenT& rhs) noexcept
 		requires IsMutable
 	{
 		using OtherType = std::remove_cvref_t<OtherTenT>;
-		static_assert(OtherType::ProviderValue == ProviderT);
+		static_assert(OtherType::DomainValue == DomainT);
 		static_assert(std::is_same_v<typename OtherType::ScalarType, ScalarType>);
 		LA_ASSUME(Rows() == rhs.Rows());
 		LA_ASSUME(Cols() == rhs.Cols());
@@ -295,15 +295,15 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols() && PaddedSlices() == rhs.PaddedSlices())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					la::Copy(dstView, srcView);
 					return Self();
 				}
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::Copy<ProviderT>(Data(), rhs.Data(), Size());
+				la::routines::Copy<DomainT>(Data(), rhs.Data(), Size());
 				return Self();
 			}
 		}
@@ -313,10 +313,10 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	constexpr DerivedT&
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::CopyFrom(const std::vector<ScalarType>& rhs) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Size() == rhs.size());
@@ -324,7 +324,7 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::Copy<ProviderT>(Data(), rhs.data(), Size());
+			la::routines::Copy<DomainT>(Data(), rhs.data(), Size());
 			return Self();
 		}
 		if constexpr (LayoutT == TensorLayout::RowColSlice)
@@ -333,7 +333,7 @@ namespace la
 			{
 				auto slice = Slice(k);
 				for (std::size_t j = 0; j < Cols(); ++j)
-					la::routines::Copy<ProviderT>(slice.Column(j).Data(), rhs.data() + (k * Cols() + j) * Rows(), Rows());
+					la::routines::Copy<DomainT>(slice.Column(j).Data(), rhs.data() + (k * Cols() + j) * Rows(), Rows());
 			}
 		}
 		else
@@ -348,23 +348,23 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Fill(const ScalarType value) noexcept
+	constexpr DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Fill(const ScalarType value) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if constexpr (!DerivedT::IsView)
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			flatView.Fill(value);
 			ZeroPadding();
 			return Self();
 		}
 		if (IsContiguous())
 		{
-			la::routines::Fill<ProviderT>(Data(), value, Size());
+			la::routines::Fill<DomainT>(Data(), value, Size());
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -372,9 +372,9 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ZeroPadding() noexcept
+	constexpr DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ZeroPadding() noexcept
 		requires IsMutable
 	{
 		if (!IsPadded() || Data() == nullptr)
@@ -388,7 +388,7 @@ namespace la
 		const std::size_t ax1 = order[1];
 		const std::size_t ax2 = order[2];
 
-		const auto zeroRange = [&](const std::size_t offset, const std::size_t count) noexcept { la::routines::Zero<ProviderT>(Data() + offset, count); };
+		const auto zeroRange = [&](const std::size_t offset, const std::size_t count) noexcept { la::routines::Zero<DomainT>(Data() + offset, count); };
 
 		for (std::size_t i2 = 0; i2 < paddedDims[ax2]; ++i2)
 		{
@@ -411,16 +411,16 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Reciprocal() noexcept
+	constexpr DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Reciprocal() noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::Reciprocal<ProviderT>(Data(), Size());
+			la::routines::Reciprocal<DomainT>(Data(), Size());
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -428,9 +428,9 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	constexpr DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::LinSpace(const ScalarType x0,
+	constexpr DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::LinSpace(const ScalarType x0,
 																																			  const ScalarType x1) noexcept
 		requires IsMutable
 	{
@@ -438,7 +438,7 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::LinSpace<ProviderT>(Data(), x0, x1, Size());
+			la::routines::LinSpace<DomainT>(Data(), x0, x1, Size());
 			return Self();
 		}
 		const auto n = Size();
@@ -458,20 +458,20 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression MatT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SetSlice(const MatT& mat,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SetSlice(const MatT& mat,
 																															 const std::size_t slice) noexcept
 		requires IsMutable
 	{
 		Slice(slice).CopyFrom(mat);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<VectorExpression VecT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SetColumn(const VecT& columnVector,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SetColumn(const VecT& columnVector,
 																															  const std::size_t column,
 																															  const std::size_t slice) noexcept
 		requires IsMutable
@@ -479,21 +479,21 @@ namespace la
 		FiberRow(column, slice).CopyFrom(columnVector);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	auto TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Add(const OtherTenT& rhs,
+	auto TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Add(const OtherTenT& rhs,
 																													   const ScalarType alpha) const noexcept
 	{
-		Tensor<ScalarType, ProviderT, LayoutT> out(*this);
+		Tensor<ScalarType, DomainT, LayoutT> out(*this);
 		out.AddEqual(rhs, alpha);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AddEqual(const OtherTenT& rhs,
+	DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AddEqual(const OtherTenT& rhs,
 																																 const ScalarType alpha) noexcept
 		requires IsMutable
 	{
@@ -510,16 +510,16 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols() && PaddedSlices() == rhs.PaddedSlices())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					la::ScaledMultiplyAddEqual(dstView, srcView, alpha);
 					return Self();
 				}
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), Size(), 1);
-				const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.Size(), 1);
+				VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), Size(), 1);
+				const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.Size(), 1);
 				la::ScaledMultiplyAddEqual(dstView, srcView, alpha);
 				return Self();
 			}
@@ -529,22 +529,22 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Scale(const ScalarType alpha) noexcept
+	DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Scale(const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if constexpr (!DerivedT::IsView)
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			la::Scale(flatView, alpha);
 			return Self();
 		}
 		if (IsContiguous())
 		{
-			VectorView<ValueType, ProviderT, Dynamic, 1> flatView(Data(), Size(), 1);
+			VectorView<ValueType, DomainT, Dynamic, 1> flatView(Data(), Size(), 1);
 			la::Scale(flatView, alpha);
 			return Self();
 		}
@@ -553,10 +553,10 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ElementWiseProduct(
+	DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ElementWiseProduct(
 		const OtherTenT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
@@ -572,15 +572,15 @@ namespace la
 			{
 				if (PaddedRows() == rhs.PaddedRows() && PaddedCols() == rhs.PaddedCols() && PaddedSlices() == rhs.PaddedSlices())
 				{
-					VectorView<ValueType, ProviderT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
-					const VectorView<const ScalarType, ProviderT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
+					VectorView<ValueType, DomainT, Dynamic, 1> dstView(Data(), PaddedSize(), 1);
+					const VectorView<const ScalarType, DomainT, Dynamic, 1> srcView(rhs.Data(), rhs.PaddedSize(), 1);
 					dstView.ElementWiseProduct(srcView, alpha);
 					return Self();
 				}
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::HadamardProduct<ProviderT>(Data(), rhs.Data(), Size(), alpha);
+				la::routines::HadamardProduct<DomainT>(Data(), rhs.Data(), Size(), alpha);
 				return Self();
 			}
 		}
@@ -589,32 +589,32 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::EuclideanNorm() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::EuclideanNorm() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
 		if constexpr (!DerivedT::IsView)
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			return la::EuclideanNorm(flatView);
 		}
 		if (IsContiguous())
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), Size(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), Size(), 1);
 			return la::EuclideanNorm(flatView);
 		}
-		const Tensor<ScalarType, ProviderT, LayoutT> tmp(*this);
+		const Tensor<ScalarType, DomainT, LayoutT> tmp(*this);
 		return tmp.EuclideanNorm();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression MatAT, MatrixExpression MatBT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedKroneckerProduct(
-		Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice>& out, const MatAT& lhs, const MatBT& rhs, const ScalarType alpha) noexcept
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedKroneckerProduct(
+		Tensor<ScalarType, DomainT, TensorLayout::RowColSlice>& out, const MatAT& lhs, const MatBT& rhs, const ScalarType alpha) noexcept
 	{
 		LA_ASSUME(out.Rows() == lhs.Rows());
 		LA_ASSUME(out.Cols() == rhs.Rows());
@@ -625,31 +625,31 @@ namespace la
 		if (out.IsContiguous() && lhs.IsContiguous() && rhs.IsContiguous() && std::remove_cvref_t<MatAT>::Layout == MatrixLayout::ColumnMajor
 			&& std::remove_cvref_t<MatBT>::Layout == MatrixLayout::ColumnMajor)
 		{
-			la::routines::BatchedTransposedKroneckerProduct<ProviderT>(out.Data(), out.Rows(), out.Cols(), out.Slices(), out.StrideCol(), out.StrideCol() * out.Cols(), lhs.Data(),
+			la::routines::BatchedTransposedKroneckerProduct<DomainT>(out.Data(), out.Rows(), out.Cols(), out.Slices(), out.StrideCol(), out.StrideCol() * out.Cols(), lhs.Data(),
 																	   lhs.LeadingDimension(), rhs.Data(), rhs.LeadingDimension(), alpha);
 			return;
 		}
 		for (std::size_t k = 0; k < out.Slices(); ++k)
 		{
 			auto slice = out.Slice(k);
-			DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor>::KroneckerProduct(slice, lhs.Column(k), rhs.Column(k), alpha);
+			DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor>::KroneckerProduct(slice, lhs.Column(k), rhs.Column(k), alpha);
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor>
-		TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SliceWiseSum() const noexcept
+	DenseMatrix<std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor>
+		TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SliceWiseSum() const noexcept
 	{
-		DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> out(Rows(), Cols(), ScalarType(0));
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> out(Rows(), Cols(), ScalarType(0));
 		SliceWiseSum(out);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression OutMatT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SliceWiseSum(OutMatT& out) const noexcept
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::SliceWiseSum(OutMatT& out) const noexcept
 		requires std::remove_cvref_t<OutMatT>::IsMutable
 	{
 		LA_ASSUME(out.Rows() == Rows());
@@ -660,9 +660,9 @@ namespace la
 		{
 			if (IsContiguous() && out.IsContiguous())
 			{
-				const Vector<ScalarType, ProviderT> ones(Slices(), ScalarType(1));
-				VectorView<ScalarType, ProviderT, Dynamic, 1> outFlat(out.Data(), Rows() * Cols(), 1);
-				const DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor> matView(Data(), Rows() * Cols(), Slices(), 1, Rows() * Cols());
+				const Vector<ScalarType, DomainT> ones(Slices(), ScalarType(1));
+				VectorView<ScalarType, DomainT, Dynamic, 1> outFlat(out.Data(), Rows() * Cols(), 1);
+				const DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor> matView(Data(), Rows() * Cols(), Slices(), 1, Rows() * Cols());
 				la::Dot(outFlat, matView, ones);
 				return;
 			}
@@ -672,26 +672,26 @@ namespace la
 			out.AddEqual(Slice(k), MatrixOperation::None, MatrixOperation::None, ScalarType(1), ScalarType(1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	Tensor<std::remove_const_t<T>, ProviderT, TensorLayout::RowColSlice>
-		TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
+	Tensor<std::remove_const_t<T>, DomainT, TensorLayout::RowColSlice>
+		TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
 			const OtherTenT& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const ScalarType alpha,
 			const ScalarType beta) const noexcept
 	{
 		const std::size_t outRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
 		const std::size_t outCols = rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows();
 		const std::size_t outSlices = std::max(Slices(), rhs.Slices());
-		Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice> out(outRows, outCols, outSlices, ScalarType(0));
+		Tensor<ScalarType, DomainT, TensorLayout::RowColSlice> out(outRows, outCols, outSlices, ScalarType(0));
 		BatchedMultiply(out, rhs, lhsOperation, rhsOperation, alpha, beta);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OutTenT, TensorExpression OtherTenT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
 		OutTenT& out, const OtherTenT& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const ScalarType alpha,
 		const ScalarType beta) const noexcept
 		requires std::remove_cvref_t<OutTenT>::IsMutable
@@ -706,7 +706,7 @@ namespace la
 				const std::size_t strideB = Slices() == 1 ? 0 : Rows() * Cols();
 				const std::size_t strideC = rhs.Slices() == 1 ? 0 : rhs.Rows() * rhs.Cols();
 				const std::size_t kDim = lhsOperation == MatrixOperation::None ? Cols() : Rows();
-				la::routines::BatchedMultiply<ProviderT>(out.Data(), out.StrideCol(), out.StrideSlice(), Data(), StrideCol(), strideB, rhs.Data(), rhs.StrideCol(), strideC,
+				la::routines::BatchedMultiply<DomainT>(out.Data(), out.StrideCol(), out.StrideSlice(), Data(), StrideCol(), strideB, rhs.Data(), rhs.StrideCol(), strideC,
 														 out.Rows(), out.Cols(), kDim, out.Slices(), lhsOperation, rhsOperation, alpha, beta);
 				return;
 			}
@@ -720,24 +720,24 @@ namespace la
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression MatT>
-	Tensor<std::remove_const_t<T>, ProviderT, TensorLayout::RowColSlice>
-		TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
+	Tensor<std::remove_const_t<T>, DomainT, TensorLayout::RowColSlice>
+		TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
 			const MatT& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		const std::size_t outRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
 		const std::size_t outCols = rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows();
-		Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice> out(outRows, outCols, Slices(), ScalarType(0));
+		Tensor<ScalarType, DomainT, TensorLayout::RowColSlice> out(outRows, outCols, Slices(), ScalarType(0));
 		BatchedMultiply(out, rhs, lhsOperation, rhsOperation, alpha, beta);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OutTenT, MatrixExpression MatT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedMultiply(
 		OutTenT& out, const MatT& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation, const ScalarType alpha,
 		const ScalarType beta) const noexcept
 		requires std::remove_cvref_t<OutTenT>::IsMutable
@@ -752,25 +752,25 @@ namespace la
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression MatT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(const MatT& rhs,
+	DenseMatrix<std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(const MatT& rhs,
 																															const MatrixOperation lhsOperation,
 																															const ScalarType alpha,
 																															const ScalarType beta) const noexcept
 	{
 		const std::size_t outRows = lhsOperation == MatrixOperation::None ? Rows() : Cols();
-		DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> out(outRows, Slices(), ScalarType(0));
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> out(outRows, Slices(), ScalarType(0));
 		BatchedDot(out, rhs, lhsOperation, alpha, beta);
 		return out;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression OutMatT, MatrixExpression MatT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(OutMatT& out, const MatT& rhs,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(OutMatT& out, const MatT& rhs,
 																															  const MatrixOperation lhsOperation,
 																															  const ScalarType alpha,
 																															  const ScalarType beta) const noexcept
@@ -785,7 +785,7 @@ namespace la
 			{
 				const std::size_t strideB = Slices() == 1 ? 0 : Rows() * Cols();
 				const std::size_t strideC = rhs.Cols() == 1 ? 0 : rhs.Rows();
-				la::routines::BatchedDot<ProviderT>(out.Data(), out.LeadingDimension(), Data(), StrideCol(), strideB, rhs.Data(), strideC, Rows(), Cols(), Slices(), lhsOperation,
+				la::routines::BatchedDot<DomainT>(out.Data(), out.LeadingDimension(), Data(), StrideCol(), strideB, rhs.Data(), strideC, Rows(), Cols(), Slices(), lhsOperation,
 													alpha, beta);
 				return;
 			}
@@ -798,11 +798,11 @@ namespace la
 		}
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<VectorExpression VecT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(const VecT& rhs,
+	DenseMatrix<std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(const VecT& rhs,
 																															const MatrixOperation lhsOperation,
 																															const ScalarType alpha,
 																															const ScalarType beta) const noexcept
@@ -810,10 +810,10 @@ namespace la
 		return BatchedDot(rhs.AsMatrix(), lhsOperation, alpha, beta);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression OutMatT, VectorExpression VecT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(OutMatT& out, const VecT& rhs,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::BatchedDot(OutMatT& out, const VecT& rhs,
 																															  const MatrixOperation lhsOperation,
 																															  const ScalarType alpha,
 																															  const ScalarType beta) const noexcept
@@ -822,16 +822,16 @@ namespace la
 		BatchedDot(out, rhs.AsMatrix(), lhsOperation, alpha, beta);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RandomUniform(const unsigned seed) noexcept
+	DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RandomUniform(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandUniform<ProviderT>(Data(), Size(), seed);
+			la::routines::RandUniform<DomainT>(Data(), Size(), seed);
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -839,16 +839,16 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	DerivedT& TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RandomGaussian(const unsigned seed) noexcept
+	DerivedT& TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::RandomGaussian(const unsigned seed) noexcept
 		requires IsMutable
 	{
 		if (Empty())
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandNormal<ProviderT>(Data(), Size(), seed);
+			la::routines::RandNormal<DomainT>(Data(), Size(), seed);
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -856,12 +856,12 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	int TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimumIndex() const noexcept
+	int TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimumIndex() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::ArgAbsMin<ProviderT>(Data(), Size());
+			return la::routines::ArgAbsMin<DomainT>(Data(), Size());
 		const auto hostVals = Get();
 		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
@@ -878,12 +878,12 @@ namespace la
 		return static_cast<int>(bestIdx);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	int TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximumIndex() const noexcept
+	int TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximumIndex() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::ArgAbsMax<ProviderT>(Data(), Size());
+			return la::routines::ArgAbsMax<DomainT>(Data(), Size());
 		const auto hostVals = Get();
 		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
@@ -900,13 +900,13 @@ namespace la
 		return static_cast<int>(bestIdx);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimum() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::AbsMin<ProviderT>(Data(), Size());
+			return la::routines::AbsMin<DomainT>(Data(), Size());
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMinimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -914,13 +914,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximum() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::AbsMax<ProviderT>(Data(), Size());
+			return la::routines::AbsMax<DomainT>(Data(), Size());
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMaximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -928,13 +928,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Minimum() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Minimum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::Min<ProviderT>(Data(), Size());
+			return la::routines::Min<DomainT>(Data(), Size());
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Minimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -942,13 +942,13 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Maximum() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Maximum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::Max<ProviderT>(Data(), Size());
+			return la::routines::Max<DomainT>(Data(), Size());
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Maximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -956,91 +956,91 @@ namespace la
 		return best;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	typename TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Sum() const noexcept
+	typename TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ScalarType
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Sum() const noexcept
 	{
 		if (Empty())
 			return ScalarType(0);
 		if constexpr (!DerivedT::IsView)
 		{
-			const VectorView<const ScalarType, ProviderT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
+			const VectorView<const ScalarType, DomainT, Dynamic, 1> flatView(Data(), PaddedSize(), 1);
 			return la::Sum(flatView);
 		}
 		if (IsContiguous())
-			return la::routines::Sum<ProviderT>(Data(), Size());
+			return la::routines::Sum<DomainT>(Data(), Size());
 		ScalarType total(0);
 		for (std::size_t k = 0; k < Slices(); ++k)
 			total += Slice(k).Sum();
 		return total;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	auto TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator+(const OtherTenT& rhs) const noexcept
+	auto TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator+(const OtherTenT& rhs) const noexcept
 	{
 		return Add(rhs, ScalarType(1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	auto TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator-(const OtherTenT& rhs) const noexcept
+	auto TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator-(const OtherTenT& rhs) const noexcept
 	{
 		return Add(rhs, ScalarType(-1));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	auto TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator%(const OtherTenT& rhs) const noexcept
+	auto TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator%(const OtherTenT& rhs) const noexcept
 	{
-		Tensor<ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT> ret(*this);
+		Tensor<ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT> ret(*this);
 		ret.ElementWiseProduct(rhs, ScalarType(1));
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	Tensor<std::remove_const_t<T>, ProviderT, LayoutT, RowsT, ColsT, SlicesT>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const ScalarType rhs) const noexcept
+	Tensor<std::remove_const_t<T>, DomainT, LayoutT, RowsT, ColsT, SlicesT>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const ScalarType rhs) const noexcept
 	{
-		Tensor<ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT> ret(*this);
+		Tensor<ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT> ret(*this);
 		ret.Scale(rhs);
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<TensorExpression OtherTenT>
-	auto TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const OtherTenT& rhs) const noexcept
+	auto TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const OtherTenT& rhs) const noexcept
 	{
 		return BatchedMultiply(rhs, MatrixOperation::None, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<MatrixExpression MatT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const MatT& rhs) const noexcept
+	DenseMatrix<std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const MatT& rhs) const noexcept
 	{
 		return BatchedDot(rhs, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	template<VectorExpression VecT>
-	DenseMatrix<std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor>
-	TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const VecT& rhs) const noexcept
+	DenseMatrix<std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor>
+	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::operator*(const VecT& rhs) const noexcept
 	{
 		return BatchedDot(rhs, MatrixOperation::None, ScalarType(1), ScalarType(0));
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ToBinaryFile(const std::filesystem::path& file,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::ToBinaryFile(const std::filesystem::path& file,
 																																 const bool compressed,
 																																 const std::string& mode) const noexcept
 	{
@@ -1051,9 +1051,9 @@ namespace la
 			npypp::SaveCompressed(file.c_str(), v, { Rows(), Cols(), Slices() }, mode);
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
-	void TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FromBinaryFile(const std::filesystem::path& file,
+	void TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::FromBinaryFile(const std::filesystem::path& file,
 																																   const bool compressed,
 																																   const bool useMemoryMapping) noexcept
 		requires IsMutable

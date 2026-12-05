@@ -20,8 +20,8 @@ namespace la
 		using CType = std::remove_cvref_t<decltype(C)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(B)>;
-		static_assert(CType::ProviderValue == AType::ProviderValue);
-		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(CType::DomainValue == AType::DomainValue);
+		static_assert(CType::DomainValue == BType::DomainValue);
 
 		if constexpr (IsHostObject<CType>)
 			host::cblas::Multiply<OpA, OpB>(C, A, B, alpha, beta);
@@ -36,8 +36,8 @@ namespace la
 		using CType = std::remove_cvref_t<decltype(C)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(B)>;
-		static_assert(CType::ProviderValue == AType::ProviderValue);
-		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(CType::DomainValue == AType::DomainValue);
+		static_assert(CType::DomainValue == BType::DomainValue);
 
 		if constexpr (IsHostObject<CType>)
 		{

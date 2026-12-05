@@ -3,21 +3,21 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT>
-	constexpr SparseVectorView<T, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::View() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	constexpr SparseVectorView<T, DomainT> SparseVectorBase<DerivedT, T, DomainT>::View() noexcept
 		requires IsMutable
 	{
-		return SparseVectorView<T, ProviderT>(ValuesData(), IndicesData(), NonZeroes(), Size());
+		return SparseVectorView<T, DomainT>(ValuesData(), IndicesData(), NonZeroes(), Size());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	constexpr SparseVectorView<const typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::View() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	constexpr SparseVectorView<const typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::View() const noexcept
 	{
-		return SparseVectorView<const ScalarType, ProviderT>(ValuesData(), IndicesData(), NonZeroes(), Size());
+		return SparseVectorView<const ScalarType, DomainT>(ValuesData(), IndicesData(), NonZeroes(), Size());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	std::vector<typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType> SparseVectorBase<DerivedT, T, ProviderT>::Get() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	std::vector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType> SparseVectorBase<DerivedT, T, DomainT>::Get() const noexcept
 	{
 		std::vector<ScalarType> ret(Size(), ScalarType(0));
 		if (NonZeroes() == 0)
@@ -32,14 +32,14 @@ namespace la
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	Vector<typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::AsDense() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	Vector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::AsDense() const noexcept
 	{
-		return Vector<ScalarType, ProviderT>(Get());
+		return Vector<ScalarType, DomainT>(Get());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	void SparseVectorBase<DerivedT, T, ProviderT>::ToBinaryFile(const std::filesystem::path& file) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	void SparseVectorBase<DerivedT, T, DomainT>::ToBinaryFile(const std::filesystem::path& file) const noexcept
 	{
 		const std::vector<std::size_t> shape { Size() };
 		const auto indices = NonZeroes() > 0 ? Indices().Get() : std::vector<int> {};
@@ -49,30 +49,30 @@ namespace la
 		npypp::SaveCompressed(file.string(), "data", values, { values.size() }, "a");
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	Vector<typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::Add(
-		const VectorView<const ScalarType, ProviderT>& rhs, const ScalarType alpha) const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	Vector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(
+		const VectorView<const ScalarType, DomainT>& rhs, const ScalarType alpha) const noexcept
 	{
 		LA_ASSUME(rhs.Size() == Size());
-		Vector<ScalarType, ProviderT> ret(rhs);
+		Vector<ScalarType, DomainT> ret(rhs);
 		if (NonZeroes() > 0)
-			la::routines::SparseAddEqual<ProviderT>(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha);
+			la::routines::SparseAddEqual<DomainT>(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha);
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
 	template<SparseVectorExpression OtherVecT>
-	SparseVector<typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType, ProviderT> SparseVectorBase<DerivedT, T, ProviderT>::Add(
+	SparseVector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(
 		const OtherVecT& rhs, const ScalarType alpha) const noexcept
 	{
-		SparseVector<ScalarType, ProviderT> ret(View());
+		SparseVector<ScalarType, DomainT> ret(View());
 		ret.AddEqual(rhs, alpha);
 		return ret;
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
 	template<SparseVectorExpression OtherVecT>
-	DerivedT& SparseVectorBase<DerivedT, T, ProviderT>::AddEqual(const OtherVecT& rhs, const ScalarType alpha) noexcept
+	DerivedT& SparseVectorBase<DerivedT, T, DomainT>::AddEqual(const OtherVecT& rhs, const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		LA_ASSUME(Size() == rhs.Size());
@@ -82,8 +82,8 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	DerivedT& SparseVectorBase<DerivedT, T, ProviderT>::Scale(const ScalarType alpha) noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	DerivedT& SparseVectorBase<DerivedT, T, DomainT>::Scale(const ScalarType alpha) noexcept
 		requires IsMutable
 	{
 		if (NonZeroes() > 0)
@@ -91,16 +91,16 @@ namespace la
 		return Self();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType SparseVectorBase<DerivedT, T, ProviderT>::EuclideanNorm() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType SparseVectorBase<DerivedT, T, DomainT>::EuclideanNorm() const noexcept
 	{
 		if (NonZeroes() == 0)
 			return ScalarType(0);
 		return Values().EuclideanNorm();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT>
-	typename SparseVectorBase<DerivedT, T, ProviderT>::ScalarType SparseVectorBase<DerivedT, T, ProviderT>::AbsoluteMaximum() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
+	typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType SparseVectorBase<DerivedT, T, DomainT>::AbsoluteMaximum() const noexcept
 	{
 		if (NonZeroes() == 0)
 			return ScalarType(0);

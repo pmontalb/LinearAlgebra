@@ -12,26 +12,26 @@ namespace la::perf
 		std::size_t N = 0;
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class MatrixVectorDot final: public ::perf::Profiler<MatrixVectorDot<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class MatrixVectorDot final: public ::perf::Profiler<MatrixVectorDot<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<MatrixVectorDot<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<MatrixVectorDot<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<MatrixVectorDot<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<MatrixVectorDot<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::Matrix<T, ProviderT>;
-		using Vector = la::Vector<T, ProviderT>;
+		using Matrix = la::Matrix<T, DomainT>;
+		using Vector = la::Vector<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Vector(this->_config.N);
@@ -42,8 +42,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Dot(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -56,25 +56,25 @@ namespace la::perf
 		Vector result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class MatrixMultiply final: public ::perf::Profiler<MatrixMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class MatrixMultiply final: public ::perf::Profiler<MatrixMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<MatrixMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<MatrixMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<MatrixMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<MatrixMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::Matrix<T, ProviderT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix 1... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating matrix 2... ";
-			B = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			B = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Matrix(this->_config.N, this->_config.N);
@@ -85,8 +85,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Multiply(result, B);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -99,25 +99,25 @@ namespace la::perf
 		Matrix result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class MatrixTransposeMultiply final: public ::perf::Profiler<MatrixTransposeMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class MatrixTransposeMultiply final: public ::perf::Profiler<MatrixTransposeMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<MatrixTransposeMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<MatrixTransposeMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<MatrixTransposeMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<MatrixTransposeMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::Matrix<T, ProviderT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix 1... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating matrix 2... ";
-			B = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			B = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Matrix(this->_config.N, this->_config.N);
@@ -128,8 +128,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Multiply(result, B, la::MatrixOperation::Transpose);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -142,29 +142,29 @@ namespace la::perf
 		Matrix result {};
 	};
 
-	template<typename T, la::Provider ProviderT, typename SolverT>
-	class DenseSolver final: public ::perf::Profiler<DenseSolver<T, ProviderT, SolverT>, Config>
+	template<typename T, la::MemoryDomain DomainT, typename SolverT>
+	class DenseSolver final: public ::perf::Profiler<DenseSolver<T, DomainT, SolverT>, Config>
 	{
-		using Base = ::perf::Profiler<DenseSolver<T, ProviderT, SolverT>, Config>;
+		using Base = ::perf::Profiler<DenseSolver<T, DomainT, SolverT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<DenseSolver<T, ProviderT, SolverT>, Config>::Profiler;
+		using ::perf::Profiler<DenseSolver<T, DomainT, SolverT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::Matrix<T, ProviderT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix 1... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 			auto _A = A.Get();
 			for (std::size_t i = 0; i < A.Rows(); ++i)
 				_A[i + i * A.Rows()] += T(10);
 			A = Matrix(_A, this->_config.N, this->_config.N);
 
 			std::cout << "creating matrix 2... ";
-			rhs = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			rhs = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating matrix 2 copy... ";
 			rhsCopy = rhs;
@@ -179,8 +179,8 @@ namespace la::perf
 		{
 			if (!solver.Solve(rhs))
 				std::abort();
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PostRunImpl() noexcept { rhs = rhsCopy; }
 
@@ -194,23 +194,23 @@ namespace la::perf
 		SolverT solver {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class SparseMatrixVectorDot final: public ::perf::Profiler<SparseMatrixVectorDot<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class SparseMatrixVectorDot final: public ::perf::Profiler<SparseMatrixVectorDot<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<SparseMatrixVectorDot<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<SparseMatrixVectorDot<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<SparseMatrixVectorDot<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<SparseMatrixVectorDot<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::SparseMatrix<T, ProviderT>;
-		using Vector = la::Vector<T, ProviderT>;
+		using Matrix = la::SparseMatrix<T, DomainT>;
+		using Vector = la::Vector<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating sparse matrix... ";
-			std::vector<typename la::SparseMatrix<T, ProviderT>::SparseKeyValueTriple> triples;
+			std::vector<typename la::SparseMatrix<T, DomainT>::SparseKeyValueTriple> triples;
 			triples.emplace_back(0, 0, -1.0f);
 			triples.emplace_back(0, 1, -2.0f);
 			for (std::size_t i = 1; i < this->_config.N - 1; ++i)
@@ -221,10 +221,10 @@ namespace la::perf
 			}
 			triples.emplace_back(this->_config.N - 1, this->_config.N - 2, -3.0f);
 			triples.emplace_back(this->_config.N - 1, this->_config.N - 1, -4.0f);
-			A = la::SparseMatrix<T, ProviderT>(triples, this->_config.N, this->_config.N);
+			A = la::SparseMatrix<T, DomainT>(triples, this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Vector(this->_config.N);
@@ -235,8 +235,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Dot(result, u, workBuffer);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -250,18 +250,18 @@ namespace la::perf
 		Vector result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class SparseMatrixMultiply final: public ::perf::Profiler<SparseMatrixMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class SparseMatrixMultiply final: public ::perf::Profiler<SparseMatrixMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<SparseMatrixMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<SparseMatrixMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<SparseMatrixMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<SparseMatrixMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using DenseMatrix = la::Matrix<T, ProviderT>;
-		using SparseMatrix = la::SparseMatrix<T, ProviderT>;
+		using DenseMatrix = la::Matrix<T, DomainT>;
+		using SparseMatrix = la::SparseMatrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
@@ -280,7 +280,7 @@ namespace la::perf
 			A = SparseMatrix(triples, this->_config.N, this->_config.N);
 
 			std::cout << "creating dense matrix... ";
-			B = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			B = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = DenseMatrix(this->_config.N, this->_config.N);
@@ -291,8 +291,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Multiply(result, B, workBuffer);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -303,34 +303,34 @@ namespace la::perf
 		SparseMatrix A {};
 		DenseMatrix B {};
 		DenseMatrix result {};
-		Vector<T, ProviderT> workBuffer {};
+		Vector<T, DomainT> workBuffer {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class TridiagonalMatrixVectorDot final: public ::perf::Profiler<TridiagonalMatrixVectorDot<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class TridiagonalMatrixVectorDot final: public ::perf::Profiler<TridiagonalMatrixVectorDot<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<TridiagonalMatrixVectorDot<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<TridiagonalMatrixVectorDot<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<TridiagonalMatrixVectorDot<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<TridiagonalMatrixVectorDot<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Matrix = la::TridiagonalMatrix<T, ProviderT>;
-		using Vector = la::Vector<T, ProviderT>;
+		using Matrix = la::TridiagonalMatrix<T, DomainT>;
+		using Vector = la::Vector<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating sparse matrix... ";
-			std::vector<typename la::TridiagonalMatrix<T, ProviderT>::Row> rows;
+			std::vector<typename la::TridiagonalMatrix<T, DomainT>::Row> rows;
 			rows.emplace_back(0.0f, -1.0f, -2.0f);
 			for (std::size_t i = 1; i < this->_config.N - 1; ++i)
 				rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
 			rows.emplace_back(-3.0f, -4.0f, 0.0f);
-			A = la::TridiagonalMatrix<T, ProviderT>(rows);
+			A = la::TridiagonalMatrix<T, DomainT>(rows);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Vector(this->_config.N);
@@ -341,8 +341,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Dot(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -355,31 +355,31 @@ namespace la::perf
 		Vector result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class TridiagonalMatrixMultiply final: public ::perf::Profiler<TridiagonalMatrixMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class TridiagonalMatrixMultiply final: public ::perf::Profiler<TridiagonalMatrixMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<TridiagonalMatrixMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<TridiagonalMatrixMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<TridiagonalMatrixMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<TridiagonalMatrixMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using TridiagonalMatrix = la::TridiagonalMatrix<T, ProviderT>;
-		using Matrix = la::Matrix<T, ProviderT>;
+		using TridiagonalMatrix = la::TridiagonalMatrix<T, DomainT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating sparse matrix... ";
-			std::vector<typename la::TridiagonalMatrix<T, ProviderT>::Row> rows;
+			std::vector<typename la::TridiagonalMatrix<T, DomainT>::Row> rows;
 			rows.emplace_back(0.0f, -1.0f, -2.0f);
 			for (std::size_t i = 1; i < this->_config.N - 1; ++i)
 				rows.emplace_back(1.1f * static_cast<float>(i), 1.0f * static_cast<float>(i), 1.2f * static_cast<float>(i));
 			rows.emplace_back(-3.0f, -4.0f, 0.0f);
-			A = la::TridiagonalMatrix<T, ProviderT>(rows);
+			A = la::TridiagonalMatrix<T, DomainT>(rows);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Matrix(this->_config.N);
@@ -390,8 +390,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.Multiply(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -404,18 +404,18 @@ namespace la::perf
 		Matrix result {};
 	};
 
-	template<typename T, la::Provider ProviderT, typename SolverT>
-	class SparseSolver final: public ::perf::Profiler<SparseSolver<T, ProviderT, SolverT>, Config>
+	template<typename T, la::MemoryDomain DomainT, typename SolverT>
+	class SparseSolver final: public ::perf::Profiler<SparseSolver<T, DomainT, SolverT>, Config>
 	{
-		using Base = ::perf::Profiler<SparseSolver<T, ProviderT, SolverT>, Config>;
+		using Base = ::perf::Profiler<SparseSolver<T, DomainT, SolverT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<SparseSolver<T, ProviderT, SolverT>, Config>::Profiler;
+		using ::perf::Profiler<SparseSolver<T, DomainT, SolverT>, Config>::Profiler;
 
 	private:
-		using SparseMatrix = la::SparseMatrix<T, ProviderT>;
-		using DenseMatrix = la::Matrix<T, ProviderT>;
+		using SparseMatrix = la::SparseMatrix<T, DomainT>;
+		using DenseMatrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
@@ -434,7 +434,7 @@ namespace la::perf
 			A = SparseMatrix(triples, this->_config.N, this->_config.N);
 
 			std::cout << "creating rhs... ";
-			rhs = la::LinSpace<T, ProviderT>(1.0, 2.0, this->_config.N, this->_config.N);
+			rhs = la::LinSpace<T, DomainT>(1.0, 2.0, this->_config.N, this->_config.N);
 
 			result = DenseMatrix(this->_config.N, this->_config.N);
 
@@ -448,8 +448,8 @@ namespace la::perf
 		{
 			if (!solver.Solve(result, rhs))
 				std::abort();
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -463,18 +463,18 @@ namespace la::perf
 		SolverT solver {};
 	};
 
-	template<typename T, la::Provider ProviderT, typename SolverT>
-	class TridiagonalSolver final: public ::perf::Profiler<TridiagonalSolver<T, ProviderT, SolverT>, Config>
+	template<typename T, la::MemoryDomain DomainT, typename SolverT>
+	class TridiagonalSolver final: public ::perf::Profiler<TridiagonalSolver<T, DomainT, SolverT>, Config>
 	{
-		using Base = ::perf::Profiler<TridiagonalSolver<T, ProviderT, SolverT>, Config>;
+		using Base = ::perf::Profiler<TridiagonalSolver<T, DomainT, SolverT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<TridiagonalSolver<T, ProviderT, SolverT>, Config>::Profiler;
+		using ::perf::Profiler<TridiagonalSolver<T, DomainT, SolverT>, Config>::Profiler;
 
 	private:
-		using TridiagonalMatrix = la::TridiagonalMatrix<T, ProviderT>;
-		using DenseMatrix = la::Matrix<T, ProviderT>;
+		using TridiagonalMatrix = la::TridiagonalMatrix<T, DomainT>;
+		using DenseMatrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
@@ -487,7 +487,7 @@ namespace la::perf
 			A = TridiagonalMatrix(rows);
 
 			std::cout << "creating rhs... ";
-			rhs = la::LinSpace<T, ProviderT>(1.0, 2.0, this->_config.N, this->_config.N);
+			rhs = la::LinSpace<T, DomainT>(1.0, 2.0, this->_config.N, this->_config.N);
 
 			result = DenseMatrix(this->_config.N, this->_config.N);
 
@@ -501,8 +501,8 @@ namespace la::perf
 		{
 			if (!solver.Solve(result, rhs))
 				std::abort();
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -517,18 +517,18 @@ namespace la::perf
 	};
 
 #ifdef LA_USE_CUDA
-	template<typename T, la::Provider ProviderT>
-	class BatchedTridiagonalSolver final: public ::perf::Profiler<BatchedTridiagonalSolver<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class BatchedTridiagonalSolver final: public ::perf::Profiler<BatchedTridiagonalSolver<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<BatchedTridiagonalSolver<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<BatchedTridiagonalSolver<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<BatchedTridiagonalSolver<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<BatchedTridiagonalSolver<T, DomainT>, Config>::Profiler;
 
 	private:
-		using TridiagonalMatrix = la::StridedTridiagonalMatrices<T, ProviderT>;
-		using DenseMatrix = la::Matrix<T, ProviderT>;
+		using TridiagonalMatrix = la::StridedTridiagonalMatrices<T, DomainT>;
+		using DenseMatrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
@@ -536,16 +536,16 @@ namespace la::perf
 			A = TridiagonalMatrix(this->_config.N, this->_config.N);
 			for (std::size_t n = 0; n < this->_config.N; ++n)
 			{
-				std::vector<typename la::TridiagonalMatrix<T, ProviderT>::Row> rows;
+				std::vector<typename la::TridiagonalMatrix<T, DomainT>::Row> rows;
 				rows.emplace_back(0.0, -3.0 * static_cast<double>(n + 1), -2.0 * static_cast<double>(n + 1));
 				for (std::size_t i = 1; i < this->_config.N - 1; ++i)
 					rows.emplace_back(1.1 * static_cast<double>(i), 1.0 * static_cast<double>(i), 1.2 * static_cast<double>(i));
 				rows.emplace_back(-3.0, -4.0, 0.0);
-				A.SetMatrix(la::TridiagonalMatrix<T, ProviderT>(rows), n);
+				A.SetMatrix(la::TridiagonalMatrix<T, DomainT>(rows), n);
 			}
 
 			std::cout << "creating rhs... ";
-			rhs = la::LinSpace<T, ProviderT>(1.0, 2.0, this->_config.N, this->_config.N);
+			rhs = la::LinSpace<T, DomainT>(1.0, 2.0, this->_config.N, this->_config.N);
 
 			result = DenseMatrix(this->_config.N, this->_config.N);
 
@@ -559,8 +559,8 @@ namespace la::perf
 		{
 			if (!solver.Solve(result, rhs))
 				std::abort();
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -571,30 +571,30 @@ namespace la::perf
 		DenseMatrix rhs {};
 		DenseMatrix result {};
 
-		::la::BatchedTridiagonalSolver<T, ProviderT> solver {};
+		::la::BatchedTridiagonalSolver<T, DomainT> solver {};
 	};
 #endif
 
-	template<typename T, la::Provider ProviderT>
-	class CubeVectorDot final: public ::perf::Profiler<CubeVectorDot<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class CubeVectorDot final: public ::perf::Profiler<CubeVectorDot<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<CubeVectorDot<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<CubeVectorDot<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<CubeVectorDot<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<CubeVectorDot<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Cube = la::Cube<T, ProviderT>;
-		using Matrix = la::Matrix<T, ProviderT>;
+		using Cube = la::Cube<T, DomainT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Matrix(this->_config.N, this->_config.N);
@@ -605,8 +605,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.BatchedDot(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -619,25 +619,25 @@ namespace la::perf
 		Matrix result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class CubeMultiply final: public ::perf::Profiler<CubeMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class CubeMultiply final: public ::perf::Profiler<CubeMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<CubeMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<CubeMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<CubeMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<CubeMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using Cube = la::Cube<T, ProviderT>;
+		using Cube = la::Cube<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
 			std::cout << "creating matrix... ";
-			A = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N, this->_config.N);
+			A = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N, this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Cube(this->_config.N, this->_config.N, this->_config.N);
@@ -648,8 +648,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.BatchedMultiply(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -662,22 +662,22 @@ namespace la::perf
 		Cube result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class SparseCubeVectorDot final: public ::perf::Profiler<SparseCubeVectorDot<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class SparseCubeVectorDot final: public ::perf::Profiler<SparseCubeVectorDot<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<SparseCubeVectorDot<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<SparseCubeVectorDot<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<SparseCubeVectorDot<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<SparseCubeVectorDot<T, DomainT>, Config>::Profiler;
 
 	private:
-		using SparseCube = la::SparseCube<T, ProviderT>;
-		using Matrix = la::Matrix<T, ProviderT>;
+		using SparseCube = la::SparseCube<T, DomainT>;
+		using Matrix = la::Matrix<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
-			std::vector<std::vector<typename la::SparseMatrix<T, ProviderT>::SparseKeyValueTriple>> triples(this->_config.N);
+			std::vector<std::vector<typename la::SparseMatrix<T, DomainT>::SparseKeyValueTriple>> triples(this->_config.N);
 			for (std::size_t m = 0; m < this->_config.N; ++m)
 			{
 				triples[m].emplace_back(0, 0, -1.0f);
@@ -694,7 +694,7 @@ namespace la::perf
 			A = SparseCube(triples, this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Matrix(this->_config.N, this->_config.N);
@@ -705,8 +705,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.BatchedDot(result, u);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -719,22 +719,22 @@ namespace la::perf
 		Matrix result {};
 	};
 
-	template<typename T, la::Provider ProviderT>
-	class SparseCubeMultiply final: public ::perf::Profiler<SparseCubeMultiply<T, ProviderT>, Config>
+	template<typename T, la::MemoryDomain DomainT>
+	class SparseCubeMultiply final: public ::perf::Profiler<SparseCubeMultiply<T, DomainT>, Config>
 	{
-		using Base = ::perf::Profiler<SparseCubeMultiply<T, ProviderT>, Config>;
+		using Base = ::perf::Profiler<SparseCubeMultiply<T, DomainT>, Config>;
 		friend Base;
 
 	public:
-		using ::perf::Profiler<SparseCubeMultiply<T, ProviderT>, Config>::Profiler;
+		using ::perf::Profiler<SparseCubeMultiply<T, DomainT>, Config>::Profiler;
 
 	private:
-		using SparseCube = la::SparseCube<T, ProviderT>;
-		using Cube = la::Cube<T, ProviderT>;
+		using SparseCube = la::SparseCube<T, DomainT>;
+		using Cube = la::Cube<T, DomainT>;
 
 		inline void OnStartImpl() noexcept
 		{
-			std::vector<std::vector<typename la::SparseMatrix<T, ProviderT>::SparseKeyValueTriple>> triples(this->_config.N);
+			std::vector<std::vector<typename la::SparseMatrix<T, DomainT>::SparseKeyValueTriple>> triples(this->_config.N);
 			for (std::size_t m = 0; m < this->_config.N; ++m)
 			{
 				triples[m].emplace_back(0, 0, -1.0f);
@@ -751,7 +751,7 @@ namespace la::perf
 			A = SparseCube(triples, this->_config.N, this->_config.N);
 
 			std::cout << "creating vector... ";
-			u = la::RandomGaussian<T, ProviderT>(this->_config.N, this->_config.N, this->_config.N);
+			u = la::RandomGaussian<T, DomainT>(this->_config.N, this->_config.N, this->_config.N);
 
 			std::cout << "creating result... ";
 			result = Cube(this->_config.N, this->_config.N, this->_config.N);
@@ -762,8 +762,8 @@ namespace la::perf
 		inline void RunImpl() noexcept
 		{
 			A.BatchedMultiply(result, u, workBuffer, true);
-			if constexpr (OnDevice<ProviderT>())
-				la::device::Synchronize<ProviderT>();
+			if constexpr (OnDevice<DomainT>())
+				la::device::Synchronize<DomainT>();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -774,6 +774,6 @@ namespace la::perf
 		SparseCube A {};
 		Cube u {};
 		Cube result {};
-		Vector<T, ProviderT> workBuffer {};
+		Vector<T, DomainT> workBuffer {};
 	};
 }	 // namespace la::perf

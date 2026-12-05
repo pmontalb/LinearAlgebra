@@ -6,7 +6,7 @@
 #include "Sparse/Matrix/SparseMatrix.h"
 
 
-template<typename ProviderT>
+template<typename DomainT>
 class SparseMatrixTests: public ::testing::Test
 {
 public:
@@ -41,9 +41,9 @@ TYPED_TEST_P(SparseMatrixTests, FromKeyValueTriple)
 {
 	static constexpr auto N = 10;
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	{
-		using sm = la::SparseMatrix<float, Provider>;
+		using sm = la::SparseMatrix<float, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0f);
 		triples.emplace_back(0, 1, -2.0f);
@@ -62,7 +62,7 @@ TYPED_TEST_P(SparseMatrixTests, FromKeyValueTriple)
 	}
 
 	{
-		using sm = la::SparseMatrix<double, Provider>;
+		using sm = la::SparseMatrix<double, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0);
 		triples.emplace_back(0, 1, -2.0);
@@ -82,10 +82,10 @@ TYPED_TEST_P(SparseMatrixTests, FromKeyValueTriple)
 TYPED_TEST_P(SparseMatrixTests, Copy)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using sm = la::SparseMatrix<float, Provider>;
+		using sm = la::SparseMatrix<float, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0f);
 		triples.emplace_back(0, 1, -2.0f);
@@ -106,7 +106,7 @@ TYPED_TEST_P(SparseMatrixTests, Copy)
 	}
 
 	{
-		using sm = la::SparseMatrix<double, Provider>;
+		using sm = la::SparseMatrix<double, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0);
 		triples.emplace_back(0, 1, -2.0);
@@ -130,10 +130,10 @@ TYPED_TEST_P(SparseMatrixTests, Copy)
 TYPED_TEST_P(SparseMatrixTests, Dot)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using sm = la::SparseMatrix<float, Provider>;
+		using sm = la::SparseMatrix<float, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0f);
 		triples.emplace_back(0, 1, -2.0f);
@@ -146,7 +146,7 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 		triples.emplace_back(N - 1, N - 2, -3.0f);
 		triples.emplace_back(N - 1, N - 1, -4.0f);
 		auto m = sm(triples, N, N);
-		const auto v = la::LinSpace<float, Provider>(1.0f, 2.0f, m.Rows());
+		const auto v = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m.Rows());
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
@@ -158,7 +158,7 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 	}
 
 	{
-		using sm = la::SparseMatrix<double, Provider>;
+		using sm = la::SparseMatrix<double, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0);
 		triples.emplace_back(0, 1, -2.0);
@@ -171,7 +171,7 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 		triples.emplace_back(N - 1, N - 2, -3.0);
 		triples.emplace_back(N - 1, N - 1, -4.0);
 		auto m = sm(triples, N, N);
-		const auto v = la::LinSpace<double, Provider>(1.0, 2.0, m.Rows());
+		const auto v = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m.Rows());
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
@@ -182,7 +182,7 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 		ASSERT_TRUE(this->AreEqual(x3, x4, 3.56e-15));
 
 		// View SpMV (no thirdPartyHandle owned by view)
-		la::SparseMatrixView<const double, Provider> mView = m;
+		la::SparseMatrixView<const double, MemoryDomain> mView = m;
 		ASSERT_EQ(mView.ThirdPartyHandle(), 0u);
 		auto x5 = mView * v;
 		ASSERT_TRUE(this->AreEqual(x5, x2, 3.56e-15));
@@ -192,10 +192,10 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 TYPED_TEST_P(SparseMatrixTests, Multiply)
 {
 	static constexpr auto N = 10;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using sm = la::SparseMatrix<float, Provider>;
+		using sm = la::SparseMatrix<float, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0f);
 		triples.emplace_back(0, 1, -2.0f);
@@ -208,7 +208,7 @@ TYPED_TEST_P(SparseMatrixTests, Multiply)
 		triples.emplace_back(N - 1, N - 2, -3.0f);
 		triples.emplace_back(N - 1, N - 1, -4.0f);
 		auto m1 = sm(triples, N, N);
-		const auto m2 = la::LinSpace<float, Provider>(1.0f, 2.0f, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m1.Rows(), m1.Cols());
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
@@ -220,7 +220,7 @@ TYPED_TEST_P(SparseMatrixTests, Multiply)
 	}
 
 	{
-		using sm = la::SparseMatrix<double, Provider>;
+		using sm = la::SparseMatrix<double, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0);
 		triples.emplace_back(0, 1, -2.0);
@@ -233,7 +233,7 @@ TYPED_TEST_P(SparseMatrixTests, Multiply)
 		triples.emplace_back(N - 1, N - 2, -3.0);
 		triples.emplace_back(N - 1, N - 1, -4.0);
 		auto m1 = sm(triples, N, N);
-		const auto m2 = la::LinSpace<double, Provider>(1.0, 2.0, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m1.Rows(), m1.Cols());
 
 		auto x1 = m1 * m2;
 		auto x2 = m1.AsDense() * m2;
@@ -244,7 +244,7 @@ TYPED_TEST_P(SparseMatrixTests, Multiply)
 		ASSERT_TRUE(this->AreEqual(x3, x4, 2e-14));
 
 		// View SpMM (no thirdPartyHandle owned by view)
-		la::SparseMatrixView<const double, Provider> m1View = m1;
+		la::SparseMatrixView<const double, MemoryDomain> m1View = m1;
 		ASSERT_EQ(m1View.ThirdPartyHandle(), 0u);
 		auto x5 = m1View * m2;
 		ASSERT_TRUE(this->AreEqual(x5, x2, 2e-14));
@@ -253,8 +253,8 @@ TYPED_TEST_P(SparseMatrixTests, Multiply)
 
 TYPED_TEST_P(SparseMatrixTests, Move)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	using sm = la::SparseMatrix<double, Provider>;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	using sm = la::SparseMatrix<double, MemoryDomain>;
 	std::vector<typename sm::SparseKeyValueTriple> triples;
 	triples.emplace_back(0, 0, 2.0);
 	triples.emplace_back(1, 1, 3.0);

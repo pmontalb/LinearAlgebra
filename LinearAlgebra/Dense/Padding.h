@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Utilities/Assert.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include <Simd.h>
 
 #include <cassert>
@@ -9,7 +9,7 @@
 
 namespace la
 {
-	template<bool Pad, typename T, Provider ProviderT>
+	template<bool Pad, typename T, MemoryDomain DomainT>
 	[[nodiscard]] constexpr std::size_t Padded(const std::size_t unpadded) noexcept
 	{
 		LA_ASSUME(unpadded > 0);
@@ -18,7 +18,7 @@ namespace la
 
 		constexpr std::size_t width = []()
 		{
-			if constexpr (OnDevice<ProviderT>())
+			if constexpr (OnDevice<DomainT>())
 			{
 				// 128-bit (LDG.E.128 / float4) CUDA & cuSPARSE DnVec alignment
 				constexpr std::size_t deviceVectorAlignmentBytes = 16;

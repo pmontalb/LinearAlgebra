@@ -18,7 +18,7 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT = TensorLayout::RowColSlice, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT = TensorLayout::RowColSlice, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic,
 			 std::size_t SlicesT = Dynamic, std::size_t StrideRowT = Dynamic, std::size_t StrideColT = Dynamic, std::size_t StrideSliceT = Dynamic>
 	class TensorBase: public detail::TensorBaseTag
 	{
@@ -27,7 +27,7 @@ namespace la
 		using ScalarType = std::remove_const_t<T>;
 		using Derived = DerivedT;
 		using LayoutTraits = TensorLayoutTraits<LayoutT>;
-		static constexpr Provider ProviderValue = ProviderT;
+		static constexpr MemoryDomain DomainValue = DomainT;
 		static constexpr MathDomain Domain = DomainTypeTraits<ScalarType>::Domain;
 		static constexpr TensorLayout Layout = LayoutT;
 		static constexpr MatrixLayout SliceMatrixLayout = LayoutTraits::SliceMatrixLayout;
@@ -85,23 +85,23 @@ namespace la
 		}
 
 		// zero-copy views & slicing
-		[[nodiscard]] constexpr TensorView<ValueType, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> View() noexcept
+		[[nodiscard]] constexpr TensorView<ValueType, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> View() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr TensorView<const ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> View() const noexcept;
-		[[nodiscard]] constexpr TensorView<const ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> ConstView() const noexcept;
+		[[nodiscard]] constexpr TensorView<const ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> View() const noexcept;
+		[[nodiscard]] constexpr TensorView<const ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT> ConstView() const noexcept;
 
-		[[nodiscard]] constexpr TensorView<ValueType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
+		[[nodiscard]] constexpr TensorView<ValueType, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
 		SubTensor(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart, const std::size_t nCols, const std::size_t sliceStart,
 				  const std::size_t nSlices) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr TensorView<const ScalarType, ProviderT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
+		[[nodiscard]] constexpr TensorView<const ScalarType, DomainT, LayoutT, Dynamic, Dynamic, Dynamic, StrideRowT, StrideColT, StrideSliceT>
 		SubTensor(const std::size_t rowStart, const std::size_t nRows, const std::size_t colStart, const std::size_t nCols, const std::size_t sliceStart,
 				  const std::size_t nSlices) const noexcept;
 
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
 		Slice(const std::size_t slice) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, TensorLayoutTraits<LayoutT>::SliceMatrixLayout, RowsT, ColsT, StrideRowT, StrideColT>
 		Slice(const std::size_t slice) const noexcept;
 		[[nodiscard]] constexpr auto GetMatrix(const std::size_t slice) noexcept
 			requires IsMutable
@@ -110,34 +110,34 @@ namespace la
 		}
 		[[nodiscard]] constexpr auto GetMatrix(const std::size_t slice) const noexcept { return Slice(slice); }
 
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT> ColSlice(const std::size_t col) noexcept
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT> ColSlice(const std::size_t col) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, RowsT, SlicesT, StrideRowT, StrideSliceT>
 		ColSlice(const std::size_t col) const noexcept;
 
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT> RowSlice(const std::size_t row) noexcept
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT> RowSlice(const std::size_t row) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, ColsT, SlicesT, StrideColT, StrideSliceT>
 		RowSlice(const std::size_t row) const noexcept;
 
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, RowsT, StrideRowT> FiberRow(const std::size_t col, const std::size_t slice) noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, RowsT, StrideRowT> FiberRow(const std::size_t col, const std::size_t slice) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, RowsT, StrideRowT> FiberRow(const std::size_t col, const std::size_t slice) const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, RowsT, StrideRowT> FiberRow(const std::size_t col, const std::size_t slice) const noexcept;
 
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, ColsT, StrideColT> FiberCol(const std::size_t row, const std::size_t slice) noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, ColsT, StrideColT> FiberCol(const std::size_t row, const std::size_t slice) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, ColsT, StrideColT> FiberCol(const std::size_t row, const std::size_t slice) const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, ColsT, StrideColT> FiberCol(const std::size_t row, const std::size_t slice) const noexcept;
 
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, SlicesT, StrideSliceT> FiberSlice(const std::size_t row, const std::size_t col) noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, SlicesT, StrideSliceT> FiberSlice(const std::size_t row, const std::size_t col) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, SlicesT, StrideSliceT> FiberSlice(const std::size_t row, const std::size_t col) const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, SlicesT, StrideSliceT> FiberSlice(const std::size_t row, const std::size_t col) const noexcept;
 
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, Dynamic, 1> AsVector() noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, Dynamic, 1> AsVector() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, Dynamic, 1> AsVector() const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, Dynamic, 1> AsVector() const noexcept;
 
 		template<TensorLayout TargetLayoutT>
-		[[nodiscard]] Tensor<ScalarType, ProviderT, TargetLayoutT, RowsT, ColsT, SlicesT> ToLayout() const noexcept;
+		[[nodiscard]] Tensor<ScalarType, DomainT, TargetLayoutT, RowsT, ColsT, SlicesT> ToLayout() const noexcept;
 
 		// host download & compile-time gated host element access (disallowed on device buffers)
 		[[nodiscard]] std::vector<ScalarType> Get() const noexcept;
@@ -145,7 +145,7 @@ namespace la
 		[[nodiscard]] std::vector<ScalarType> Get(const std::size_t column, const std::size_t slice) const noexcept { return FiberRow(column, slice).Get(); }
 
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i) const noexcept
-			requires (OnHost<ProviderT>())
+			requires (OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			if (IsContiguous())
@@ -161,7 +161,7 @@ namespace la
 		}
 
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i) noexcept
-			requires (IsMutable && OnHost<ProviderT>())
+			requires (IsMutable && OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			if (IsContiguous())
@@ -177,7 +177,7 @@ namespace la
 		}
 
 		[[nodiscard]] constexpr ScalarType operator()(const std::size_t i, const std::size_t j, const std::size_t k) const noexcept
-			requires (OnHost<ProviderT>())
+			requires (OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Rows());
 			LA_ASSUME(j < Cols());
@@ -186,7 +186,7 @@ namespace la
 		}
 
 		[[nodiscard]] constexpr ScalarType& operator()(const std::size_t i, const std::size_t j, const std::size_t k) noexcept
-			requires (IsMutable && OnHost<ProviderT>())
+			requires (IsMutable && OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Rows());
 			LA_ASSUME(j < Cols());
@@ -196,12 +196,12 @@ namespace la
 
 #if defined(__cpp_multidimensional_subscript) && __cpp_multidimensional_subscript >= 202110L
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i, const std::size_t j, const std::size_t k) const noexcept
-			requires (OnHost<ProviderT>())
+			requires (OnHost<DomainT>())
 		{
 			return (*this)(i, j, k);
 		}
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i, const std::size_t j, const std::size_t k) noexcept
-			requires (IsMutable && OnHost<ProviderT>())
+			requires (IsMutable && OnHost<DomainT>())
 		{
 			return (*this)(i, j, k);
 		}
@@ -249,14 +249,14 @@ namespace la
 		[[nodiscard]] ScalarType EuclideanNorm() const noexcept;
 
 		template<MatrixExpression MatAT, MatrixExpression MatBT>
-		static void BatchedKroneckerProduct(Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice>& out, const MatAT& lhs, const MatBT& rhs,
+		static void BatchedKroneckerProduct(Tensor<ScalarType, DomainT, TensorLayout::RowColSlice>& out, const MatAT& lhs, const MatBT& rhs,
 											const ScalarType alpha = ScalarType(1)) noexcept;
 
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> SliceWiseSum() const noexcept;
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> SliceWiseSum() const noexcept;
 		template<MatrixExpression OutMatT>
 		void SliceWiseSum(OutMatT& out) const noexcept
 			requires std::remove_cvref_t<OutMatT>::IsMutable;
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> CubeWiseSum() const noexcept { return SliceWiseSum(); }
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> CubeWiseSum() const noexcept { return SliceWiseSum(); }
 		template<MatrixExpression OutMatT>
 		void CubeWiseSum(OutMatT& out) const noexcept
 			requires std::remove_cvref_t<OutMatT>::IsMutable
@@ -265,7 +265,7 @@ namespace la
 		}
 
 		template<TensorExpression OtherTenT>
-		[[nodiscard]] Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice> BatchedMultiply(const OtherTenT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
+		[[nodiscard]] Tensor<ScalarType, DomainT, TensorLayout::RowColSlice> BatchedMultiply(const OtherTenT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
 																							   const MatrixOperation rhsOperation = MatrixOperation::None,
 																							   const ScalarType alpha = ScalarType(1), const ScalarType beta = ScalarType(0)) const noexcept;
 		template<TensorExpression OutTenT, TensorExpression OtherTenT>
@@ -274,7 +274,7 @@ namespace la
 							 const ScalarType beta = ScalarType(0)) const noexcept
 			requires std::remove_cvref_t<OutTenT>::IsMutable;
 		template<MatrixExpression MatT>
-		[[nodiscard]] Tensor<ScalarType, ProviderT, TensorLayout::RowColSlice> BatchedMultiply(const MatT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
+		[[nodiscard]] Tensor<ScalarType, DomainT, TensorLayout::RowColSlice> BatchedMultiply(const MatT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
 																							   const MatrixOperation rhsOperation = MatrixOperation::None,
 																							   const ScalarType alpha = ScalarType(1), const ScalarType beta = ScalarType(0)) const noexcept;
 		template<TensorExpression OutTenT, MatrixExpression MatT>
@@ -284,7 +284,7 @@ namespace la
 			requires std::remove_cvref_t<OutTenT>::IsMutable;
 
 		template<MatrixExpression MatT>
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> BatchedDot(const MatT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> BatchedDot(const MatT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
 																							   const ScalarType alpha = ScalarType(1), const ScalarType beta = ScalarType(0)) const noexcept;
 		template<MatrixExpression OutMatT, MatrixExpression MatT>
 		void BatchedDot(OutMatT& out, const MatT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const ScalarType alpha = ScalarType(1),
@@ -292,7 +292,7 @@ namespace la
 			requires std::remove_cvref_t<OutMatT>::IsMutable;
 
 		template<VectorExpression VecT>
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> BatchedDot(const VecT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> BatchedDot(const VecT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None,
 																							   const ScalarType alpha = ScalarType(1), const ScalarType beta = ScalarType(0)) const noexcept;
 		template<MatrixExpression OutMatT, VectorExpression VecT>
 		void BatchedDot(OutMatT& out, const VecT& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const ScalarType alpha = ScalarType(1),
@@ -341,7 +341,7 @@ namespace la
 			return ElementWiseProduct(rhs, ScalarType(1));
 		}
 
-		[[nodiscard]] Tensor<ScalarType, ProviderT, LayoutT, RowsT, ColsT, SlicesT> operator*(const ScalarType rhs) const noexcept;
+		[[nodiscard]] Tensor<ScalarType, DomainT, LayoutT, RowsT, ColsT, SlicesT> operator*(const ScalarType rhs) const noexcept;
 		Derived& operator*=(const ScalarType rhs) noexcept
 			requires IsMutable
 		{
@@ -352,10 +352,10 @@ namespace la
 		[[nodiscard]] auto operator*(const OtherTenT& rhs) const noexcept;
 
 		template<MatrixExpression MatT>
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> operator*(const MatT& rhs) const noexcept;
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> operator*(const MatT& rhs) const noexcept;
 
 		template<VectorExpression VecT>
-		[[nodiscard]] DenseMatrix<ScalarType, ProviderT, MatrixLayout::ColumnMajor> operator*(const VecT& rhs) const noexcept;
+		[[nodiscard]] DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> operator*(const VecT& rhs) const noexcept;
 
 		// binary I/O
 		void ToBinaryFile(const std::filesystem::path& file, const bool compressed = false, const std::string& mode = "w") const noexcept;

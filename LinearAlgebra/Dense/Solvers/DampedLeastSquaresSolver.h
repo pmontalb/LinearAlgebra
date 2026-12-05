@@ -5,7 +5,7 @@
 
 namespace la
 {
-	template<std::size_t N, std::floating_point RealT = double, Provider ProviderT = Provider::OpenBlas>
+	template<std::size_t N, std::floating_point RealT = double, MemoryDomain DomainT = MemoryDomain::Host>
 	class DampedLeastSquaresSolver
 	{
 	public:
@@ -20,18 +20,18 @@ namespace la
 		{
 			LA_ASSUME(nCols > 0);
 			LA_ASSUME(nRows >= nCols);
-			_qr = ColumnWiseMatrix<RealT, ProviderT>(nRows, nCols);
-			_qtb = Vector<RealT, ProviderT>(nRows);
+			_qr = ColumnWiseMatrix<RealT, DomainT>(nRows, nCols);
+			_qtb = Vector<RealT, DomainT>(nRows);
 			if constexpr (N == std::dynamic_extent)
 			{
-				_r = RowWiseMatrix<RealT, ProviderT, N, N>(nCols, nCols);
-				_s = RowWiseMatrix<RealT, ProviderT, N, N>(nCols, nCols);
-				_z = Vector<RealT, ProviderT, N>(nCols);
-				_x = Vector<RealT, ProviderT, N>(nCols);
-				_d = Vector<RealT, ProviderT, N>(nCols);
-				_workspace = Vector<RealT, ProviderT, N>(nCols);
-				_norms = Vector<RealT, ProviderT, N>(nCols);
-				_referenceNorms = Vector<RealT, ProviderT, N>(nCols);
+				_r = RowWiseMatrix<RealT, DomainT, N, N>(nCols, nCols);
+				_s = RowWiseMatrix<RealT, DomainT, N, N>(nCols, nCols);
+				_z = Vector<RealT, DomainT, N>(nCols);
+				_x = Vector<RealT, DomainT, N>(nCols);
+				_d = Vector<RealT, DomainT, N>(nCols);
+				_workspace = Vector<RealT, DomainT, N>(nCols);
+				_norms = Vector<RealT, DomainT, N>(nCols);
+				_referenceNorms = Vector<RealT, DomainT, N>(nCols);
 			}
 			_permutation.resize(nCols);
 			_hasSolution = false;
@@ -121,16 +121,16 @@ namespace la
 		[[nodiscard]] RealT GetGradientNorm() const noexcept { return _gradientNorm; }
 
 	private:
-		ColumnWiseMatrix<RealT, ProviderT> _qr;
-		Vector<RealT, ProviderT> _qtb;
-		RowWiseMatrix<RealT, ProviderT, N, N> _r;
-		RowWiseMatrix<RealT, ProviderT, N, N> _s;
-		Vector<RealT, ProviderT, N> _z;
-		Vector<RealT, ProviderT, N> _x;
-		Vector<RealT, ProviderT, N> _d;
-		Vector<RealT, ProviderT, N> _workspace;
-		Vector<RealT, ProviderT, N> _norms;
-		Vector<RealT, ProviderT, N> _referenceNorms;
+		ColumnWiseMatrix<RealT, DomainT> _qr;
+		Vector<RealT, DomainT> _qtb;
+		RowWiseMatrix<RealT, DomainT, N, N> _r;
+		RowWiseMatrix<RealT, DomainT, N, N> _s;
+		Vector<RealT, DomainT, N> _z;
+		Vector<RealT, DomainT, N> _x;
+		Vector<RealT, DomainT, N> _d;
+		Vector<RealT, DomainT, N> _workspace;
+		Vector<RealT, DomainT, N> _norms;
+		Vector<RealT, DomainT, N> _referenceNorms;
 		std::vector<std::size_t> _permutation;
 		RealT _gradientNorm = RealT { 0 };
 		bool _hasSolution = false;

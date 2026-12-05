@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../Dense/Enums/MatrixLayout.h"
-#include "../Enums/Provider.h"
+#include "../Enums/MemoryDomain.h"
 #include "../Sparse/Enums/SparseFormat.h"
 #include "../Dense/Enums/TensorLayout.h"
 #include "Dimensions.h"
@@ -91,14 +91,14 @@ namespace la
 	concept SparseTensorExpression = IsSparseTensor<T>;
 
 	template<typename T>
-	concept IsHostObject = OnHost<std::remove_cvref_t<T>::ProviderValue>();
+	concept IsHostObject = OnHost<std::remove_cvref_t<T>::DomainValue>();
 
 	template<typename T>
-	concept IsDeviceObject = OnDevice<std::remove_cvref_t<T>::ProviderValue>();
+	concept IsDeviceObject = OnDevice<std::remove_cvref_t<T>::DomainValue>();
 
 	template<typename T>
 	concept IsColumnWiseDeviceMatrix = IsDeviceObject<T> && IsColumnWiseMatrix<T>;
 
 	template<typename T>
-	concept IsValidMatrixLayoutForProvider = IsMatrix<T> && (IsHostObject<T> || IsColumnWiseMatrix<T>);
+	concept IsValidMatrixLayoutForDomain = IsMatrix<T> && (IsHostObject<T> || IsColumnWiseMatrix<T>);
 }	 // namespace la

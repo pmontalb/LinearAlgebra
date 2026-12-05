@@ -5,7 +5,7 @@
 
 #include "Sparse/Tensor/SparseTensor.h"
 
-template<typename ProviderT>
+template<typename DomainT>
 class SparseCubeTests: public ::testing::Test
 {
 public:
@@ -41,10 +41,10 @@ TYPED_TEST_P(SparseCubeTests, FromKeyValueTriple)
 	static constexpr auto N = 10;
 	static constexpr auto M = 3;
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	{
 		using Real = float;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -59,13 +59,13 @@ TYPED_TEST_P(SparseCubeTests, FromKeyValueTriple)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 		std::cout << sc << std::endl;
 	}
 
 	{
 		using Real = double;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -80,7 +80,7 @@ TYPED_TEST_P(SparseCubeTests, FromKeyValueTriple)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 		std::cout << sc << std::endl;
 	}
 }
@@ -89,11 +89,11 @@ TYPED_TEST_P(SparseCubeTests, Copy)
 {
 	static constexpr auto N = 10;
 	static constexpr auto M = 3;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
 		using Real = float;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -108,7 +108,7 @@ TYPED_TEST_P(SparseCubeTests, Copy)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
 		const auto sc2(sc);
 		std::cout << sc2 << std::endl;
@@ -119,7 +119,7 @@ TYPED_TEST_P(SparseCubeTests, Copy)
 
 	{
 		using Real = double;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -134,7 +134,7 @@ TYPED_TEST_P(SparseCubeTests, Copy)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
 		const auto sc2(sc);
 		std::cout << sc2 << std::endl;
@@ -148,11 +148,11 @@ TYPED_TEST_P(SparseCubeTests, Dot)
 {
 	static constexpr auto N = 10;
 	static constexpr auto M = 3;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
 		using Real = float;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -167,9 +167,9 @@ TYPED_TEST_P(SparseCubeTests, Dot)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
-		la::Matrix<Real, Provider> u(N, M);
+		la::Matrix<Real, MemoryDomain> u(N, M);
 		u.RandomGaussian();
 
 		const auto m = sc * u;
@@ -183,7 +183,7 @@ TYPED_TEST_P(SparseCubeTests, Dot)
 
 	{
 		using Real = double;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -198,9 +198,9 @@ TYPED_TEST_P(SparseCubeTests, Dot)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
-		la::Matrix<Real, Provider> u(N, M);
+		la::Matrix<Real, MemoryDomain> u(N, M);
 		u.RandomGaussian();
 
 		const auto m = sc * u;
@@ -217,11 +217,11 @@ TYPED_TEST_P(SparseCubeTests, Multiply)
 {
 	static constexpr auto N = 10;
 	static constexpr auto M = 3;
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
 		using Real = float;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -236,9 +236,9 @@ TYPED_TEST_P(SparseCubeTests, Multiply)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
-		la::Cube<Real, Provider> C(N, N, M);
+		la::Cube<Real, MemoryDomain> C(N, N, M);
 		C.RandomGaussian();
 
 		const auto m = sc * C;
@@ -252,7 +252,7 @@ TYPED_TEST_P(SparseCubeTests, Multiply)
 
 	{
 		using Real = double;
-		using sm = la::SparseMatrix<Real, Provider>;
+		using sm = la::SparseMatrix<Real, MemoryDomain>;
 		std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(M);
 		for (std::size_t m = 0; m < M; ++m)
 		{
@@ -267,9 +267,9 @@ TYPED_TEST_P(SparseCubeTests, Multiply)
 			triples[m].emplace_back(N - 1, N - 2, Real(-3.0));
 			triples[m].emplace_back(N - 1, N - 1, Real(-4.0));
 		}
-		auto sc = la::SparseCube<Real, Provider>(triples, N, N);
+		auto sc = la::SparseCube<Real, MemoryDomain>(triples, N, N);
 
-		la::Cube<Real, Provider> C(N, N, M);
+		la::Cube<Real, MemoryDomain> C(N, N, M);
 		C.RandomGaussian();
 
 		const auto m = sc * C;
@@ -284,15 +284,15 @@ TYPED_TEST_P(SparseCubeTests, Multiply)
 
 TYPED_TEST_P(SparseCubeTests, EmptyMiddleAndTrailingRows)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	using sm = la::SparseMatrix<double, Provider>;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	using sm = la::SparseMatrix<double, MemoryDomain>;
 	std::vector<std::vector<typename sm::SparseKeyValueTriple>> triples(2);
 	for (std::size_t m = 0; m < 2; ++m)
 	{
 		triples[m].emplace_back(0, 0, 1.0);
 		triples[m].emplace_back(2, 2, 2.0);
 	}
-	const auto sc = la::SparseCube<double, Provider>(triples, 4, 4);
+	const auto sc = la::SparseCube<double, MemoryDomain>(triples, 4, 4);
 	EXPECT_EQ(sc.Matrices(), 2u);
 }
 

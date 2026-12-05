@@ -65,7 +65,7 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Device/Backend/Sparse/CuSparseCsrHandle.h"
 #include "Routines/Device/MemoryManager.h"
 #include "Utilities/Concepts.h"
@@ -84,12 +84,12 @@ namespace la::device::cblas
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using BType = std::remove_cvref_t<decltype(B)>;
 		using RealT = typename CType::ScalarType;
-		static_assert(CType::ProviderValue == AType::ProviderValue);
-		static_assert(CType::ProviderValue == BType::ProviderValue);
+		static_assert(CType::DomainValue == AType::DomainValue);
+		static_assert(CType::DomainValue == BType::DomainValue);
 		static_assert(!IsHostObject<CType> && !IsHostObject<AType> && !IsHostObject<BType>);
 		LA_ASSUME(C.IsInnerContiguous());
 		LA_ASSUME(B.IsInnerContiguous());
-		if constexpr (CType::ProviderValue == Provider::cuBlas)
+		if constexpr (CType::DomainValue == MemoryDomain::Device)
 		{
 			auto handle = A.ThirdPartyHandle();
 			const auto tempHandle = (handle == 0x0);
@@ -108,7 +108,7 @@ namespace la::device::cblas
 			{
 				// NOLINTNEXTLINE
 				auto* ptr = reinterpret_cast<RealT*>(workPtr);
-				la::routines::device::Free<CType::ProviderValue>(ptr);
+				la::routines::device::Free<CType::DomainValue>(ptr);
 			}
 			if (tempHandle)
 			{
@@ -117,7 +117,7 @@ namespace la::device::cblas
 			}
 		}
 		else
-			StaticAssertFail<CType::ProviderValue>();
+			StaticAssertFail<CType::DomainValue>();
 	}
 }	 // namespace la::device::cblas
 

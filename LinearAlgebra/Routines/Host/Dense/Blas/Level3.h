@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Dense/Enums/MatrixOperation.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/Config.h"
@@ -16,12 +16,12 @@
 namespace la::routines::host
 {
 	// A = alpha * op(B) * op(C) + beta * A
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void SubMultiply(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict B, const std::size_t ldB, const RealT* const __restrict C,
 									  const std::size_t ldC, const std::size_t m, const std::size_t kDim, const std::size_t n, const MatrixOperation opB, const MatrixOperation opC,
 									  const RealT alpha, const RealT beta) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(B != nullptr);
 		LA_ASSUME(C != nullptr);
@@ -61,13 +61,13 @@ namespace la::routines::host
 	}
 
 	// A[k] = alpha * op(B[k]) * op(C[k]) + beta * A[k]
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void BatchedMultiply(RealT* const __restrict A, const std::size_t ldA, const std::size_t strideA, const RealT* const __restrict B, const std::size_t ldB,
 										  const std::size_t strideB, const RealT* const __restrict C, const std::size_t ldC, const std::size_t strideC, const std::size_t m,
 										  const std::size_t n, const std::size_t kDim, const std::size_t nCubes, const MatrixOperation opB, const MatrixOperation opC,
 										  const RealT alpha, const RealT beta) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(B != nullptr);
 		LA_ASSUME(C != nullptr);
@@ -77,6 +77,6 @@ namespace la::routines::host
 		LA_ASSUME(nCubes > 0);
 
 		for (std::size_t b = 0; b < nCubes; ++b)
-			SubMultiply<ProviderT>(A + b * strideA, ldA, B + b * strideB, ldB, C + b * strideC, ldC, m, kDim, n, opB, opC, alpha, beta);
+			SubMultiply<DomainT>(A + b * strideA, ldA, B + b * strideB, ldB, C + b * strideC, ldC, m, kDim, n, opB, opC, alpha, beta);
 	}
 }	 // namespace la::routines::host

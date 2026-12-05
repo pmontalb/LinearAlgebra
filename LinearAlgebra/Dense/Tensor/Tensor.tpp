@@ -7,9 +7,9 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	void Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::AllocatePadded(
+	void Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::AllocatePadded(
 		const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const std::size_t paddedRows, const std::size_t paddedCols,
 		const std::size_t paddedSlices) noexcept
 	{
@@ -41,25 +41,25 @@ namespace la
 		}
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	void Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Deallocate() noexcept
+	void Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Deallocate() noexcept
 	{
 		if constexpr (!UseStaticStorage)
 			_storage.Deallocate();
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor() noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor() noexcept
 	{
 		if constexpr (RowsT != Dynamic && ColsT != Dynamic && SlicesT != Dynamic)
 			AllocatePadded(RowsT, ColsT, SlicesT, DefaultStaticPaddedRows(), DefaultStaticPaddedCols(), DefaultStaticPaddedSlices());
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
 																										  const std::size_t nSlices) noexcept
 	{
 		if constexpr (RowsT != Dynamic)
@@ -68,40 +68,40 @@ namespace la
 			LA_ASSUME(nCols == ColsT);
 		if constexpr (SlicesT != Dynamic)
 			LA_ASSUME(nSlices == SlicesT);
-		AllocatePadded(nRows, nCols, nSlices, (PaddedRowsT != Dynamic) ? PaddedRowsT : (nRows == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, ProviderT>(nRows)),
-					   (PaddedColsT != Dynamic) ? PaddedColsT : (nCols == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, ProviderT>(nCols)),
-					   (PaddedSlicesT != Dynamic) ? PaddedSlicesT : (nSlices == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(nSlices)));
+		AllocatePadded(nRows, nCols, nSlices, (PaddedRowsT != Dynamic) ? PaddedRowsT : (nRows == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, DomainT>(nRows)),
+					   (PaddedColsT != Dynamic) ? PaddedColsT : (nCols == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, DomainT>(nCols)),
+					   (PaddedSlicesT != Dynamic) ? PaddedSlicesT : (nSlices == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, DomainT>(nSlices)));
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
 																										  const std::size_t nSlices, const T value) noexcept
 		: Tensor(nRows, nCols, nSlices)
 	{
 		this->Fill(value);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const TensorPaddedShape paddedShape) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const TensorPaddedShape paddedShape) noexcept
 		requires (RowsT != Dynamic && ColsT != Dynamic && SlicesT != Dynamic)
 		: Tensor(RowsT, ColsT, SlicesT, paddedShape)
 	{
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
 																										  const std::size_t nSlices,
 																										  const TensorPaddedShape paddedShape) noexcept
 	{
 		AllocatePadded(nRows, nCols, nSlices, paddedShape.rows, paddedShape.cols, paddedShape.slices);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::size_t nRows, const std::size_t nCols,
 																										  const std::size_t nSlices, const T value,
 																										  const TensorPaddedShape paddedShape) noexcept
 		: Tensor(nRows, nCols, nSlices, paddedShape)
@@ -109,17 +109,17 @@ namespace la
 		this->Fill(value);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const Tensor& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const Tensor& rhs) noexcept
 	{
 		AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(), rhs.PaddedRows(), rhs.PaddedCols(), rhs.PaddedSlices());
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(Tensor&& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(Tensor&& rhs) noexcept
 		: _nRows(rhs._nRows),
 		  _nCols(rhs._nCols),
 		  _nSlices(rhs._nSlices),
@@ -142,31 +142,31 @@ namespace la
 			rhs._nSlices.Set(0);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
 	template<TensorExpression OtherTenT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const OtherTenT& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const OtherTenT& rhs) noexcept
 	{
 		AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(),
-					   (PaddedRowsT != Dynamic) ? PaddedRowsT : (rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, ProviderT>(rhs.Rows())),
-					   (PaddedColsT != Dynamic) ? PaddedColsT : (rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, ProviderT>(rhs.Cols())),
-					   (PaddedSlicesT != Dynamic) ? PaddedSlicesT : (rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(rhs.Slices())));
+					   (PaddedRowsT != Dynamic) ? PaddedRowsT : (rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, DomainT>(rhs.Rows())),
+					   (PaddedColsT != Dynamic) ? PaddedColsT : (rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, DomainT>(rhs.Cols())),
+					   (PaddedSlicesT != Dynamic) ? PaddedSlicesT : (rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, DomainT>(rhs.Slices())));
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::vector<T>& rhs, const std::size_t nRows,
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::Tensor(const std::vector<T>& rhs, const std::size_t nRows,
 																										  const std::size_t nCols, const std::size_t nSlices) noexcept
 		: Tensor(nRows, nCols, nSlices)
 	{
 		this->CopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(const Tensor& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(const Tensor& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -175,9 +175,9 @@ namespace la
 			if constexpr (RowsT == Dynamic && ColsT == Dynamic && SlicesT == Dynamic)
 			{
 				Deallocate();
-				AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(), rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, ProviderT>(rhs.Rows()),
-							   rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, ProviderT>(rhs.Cols()),
-							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(rhs.Slices()));
+				AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(), rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, DomainT>(rhs.Rows()),
+							   rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, DomainT>(rhs.Cols()),
+							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, DomainT>(rhs.Slices()));
 			}
 			else
 				LA_FAIL();
@@ -186,10 +186,10 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(Tensor&& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(Tensor&& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -210,20 +210,20 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
 	template<TensorExpression OtherTenT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(const OtherTenT& rhs) noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>&
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::operator=(const OtherTenT& rhs) noexcept
 	{
 		if (this->Rows() != rhs.Rows() || this->Cols() != rhs.Cols() || this->Slices() != rhs.Slices())
 		{
 			if constexpr (RowsT == Dynamic && ColsT == Dynamic && SlicesT == Dynamic)
 			{
 				Deallocate();
-				AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(), rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, ProviderT>(rhs.Rows()),
-							   rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, ProviderT>(rhs.Cols()),
-							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, ProviderT>(rhs.Slices()));
+				AllocatePadded(rhs.Rows(), rhs.Cols(), rhs.Slices(), rhs.Rows() == 0 ? std::size_t { 0 } : Padded<PadRowsFast, T, DomainT>(rhs.Rows()),
+							   rhs.Cols() == 0 ? std::size_t { 0 } : Padded<PadColsFast, T, DomainT>(rhs.Cols()),
+							   rhs.Slices() == 0 ? std::size_t { 0 } : Padded<PadSlicesFast, T, DomainT>(rhs.Slices()));
 			}
 			else
 				LA_FAIL();
@@ -232,17 +232,17 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t PaddedRowsT, std::size_t PaddedColsT,
 			 std::size_t PaddedSlicesT>
-	Tensor<T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::~Tensor() noexcept
+	Tensor<T, DomainT, LayoutT, RowsT, ColsT, SlicesT, PaddedRowsT, PaddedColsT, PaddedSlicesT>::~Tensor() noexcept
 	{
 		Deallocate();
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
+	template<typename DerivedT, typename T, MemoryDomain DomainT, TensorLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t SlicesT, std::size_t StrideRowT,
 			 std::size_t StrideColT, std::size_t StrideSliceT>
 	std::ostream& operator<<(std::ostream& os,
-							 const TensorBase<DerivedT, T, ProviderT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>& ten) noexcept
+							 const TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>& ten) noexcept
 	{
 		for (std::size_t k = 0; k < ten.Slices(); ++k)
 		{
@@ -252,26 +252,26 @@ namespace la
 		return os;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT>
-	constexpr Tensor<T, ProviderT, LayoutT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices) noexcept
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT>
+	constexpr Tensor<T, DomainT, LayoutT> LinSpace(const T x0, const T x1, const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices) noexcept
 	{
-		Tensor<T, ProviderT, LayoutT> t(nRows, nCols, nSlices);
+		Tensor<T, DomainT, LayoutT> t(nRows, nCols, nSlices);
 		t.LinSpace(x0, x1);
 		return t;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT>
-	Tensor<T, ProviderT, LayoutT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const unsigned seed) noexcept
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT>
+	Tensor<T, DomainT, LayoutT> RandomUniform(const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const unsigned seed) noexcept
 	{
-		Tensor<T, ProviderT, LayoutT> t(nRows, nCols, nSlices);
+		Tensor<T, DomainT, LayoutT> t(nRows, nCols, nSlices);
 		t.RandomUniform(seed);
 		return t;
 	}
 
-	template<typename T, Provider ProviderT, TensorLayout LayoutT>
-	Tensor<T, ProviderT, LayoutT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const unsigned seed) noexcept
+	template<typename T, MemoryDomain DomainT, TensorLayout LayoutT>
+	Tensor<T, DomainT, LayoutT> RandomGaussian(const std::size_t nRows, const std::size_t nCols, const std::size_t nSlices, const unsigned seed) noexcept
 	{
-		Tensor<T, ProviderT, LayoutT> t(nRows, nCols, nSlices);
+		Tensor<T, DomainT, LayoutT> t(nRows, nCols, nSlices);
 		t.RandomGaussian(seed);
 		return t;
 	}
@@ -280,7 +280,7 @@ namespace la
 	auto ZerosLike(const TenT& ten) noexcept
 	{
 		using T = std::remove_cvref_t<TenT>;
-		return Tensor<typename T::ScalarType, T::ProviderValue, T::Layout, T::StaticRows, T::StaticCols, T::StaticSlices>(ten.Rows(), ten.Cols(), ten.Slices(),
+		return Tensor<typename T::ScalarType, T::DomainValue, T::Layout, T::StaticRows, T::StaticCols, T::StaticSlices>(ten.Rows(), ten.Cols(), ten.Slices(),
 																														 typename T::ScalarType(0));
 	}
 
@@ -288,12 +288,12 @@ namespace la
 	auto OnesLike(const TenT& ten) noexcept
 	{
 		using T = std::remove_cvref_t<TenT>;
-		return Tensor<typename T::ScalarType, T::ProviderValue, T::Layout, T::StaticRows, T::StaticCols, T::StaticSlices>(ten.Rows(), ten.Cols(), ten.Slices(),
+		return Tensor<typename T::ScalarType, T::DomainValue, T::Layout, T::StaticRows, T::StaticCols, T::StaticSlices>(ten.Rows(), ten.Cols(), ten.Slices(),
 																														 typename T::ScalarType(1));
 	}
 
 	template<MatrixExpression MatT, TensorExpression TenT>
-	Tensor<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<TenT>::ProviderValue, TensorLayout::RowColSlice>
+	Tensor<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<TenT>::DomainValue, TensorLayout::RowColSlice>
 		BatchedMultiply(const MatT& lhs, const TenT& rhs, const MatrixOperation lhsOperation, const MatrixOperation rhsOperation,
 						const typename std::remove_cvref_t<MatT>::ScalarType alpha, const typename std::remove_cvref_t<MatT>::ScalarType beta) noexcept
 	{
@@ -302,7 +302,7 @@ namespace la
 		using ScalarT = typename M::ScalarType;
 		const std::size_t outRows = lhsOperation == MatrixOperation::None ? lhs.Rows() : lhs.Cols();
 		const std::size_t outCols = rhsOperation == MatrixOperation::None ? rhs.Cols() : rhs.Rows();
-		Tensor<ScalarT, T::ProviderValue, TensorLayout::RowColSlice> out(outRows, outCols, rhs.Slices(), ScalarT(0));
+		Tensor<ScalarT, T::DomainValue, TensorLayout::RowColSlice> out(outRows, outCols, rhs.Slices(), ScalarT(0));
 		for (std::size_t k = 0; k < out.Slices(); ++k)
 		{
 			auto outSlice = out.Slice(k);
@@ -312,13 +312,13 @@ namespace la
 	}
 
 	template<MatrixExpression MatAT, MatrixExpression MatBT>
-	Tensor<typename std::remove_cvref_t<MatAT>::ScalarType, std::remove_cvref_t<MatAT>::ProviderValue, TensorLayout::RowColSlice>
+	Tensor<typename std::remove_cvref_t<MatAT>::ScalarType, std::remove_cvref_t<MatAT>::DomainValue, TensorLayout::RowColSlice>
 		BatchedKroneckerProduct(const MatAT& lhs, const MatBT& rhs, const typename std::remove_cvref_t<MatAT>::ScalarType alpha) noexcept
 	{
 		using MA = std::remove_cvref_t<MatAT>;
 		using ScalarT = typename MA::ScalarType;
-		Tensor<ScalarT, MA::ProviderValue, TensorLayout::RowColSlice> out(lhs.Rows(), rhs.Rows(), lhs.Cols(), ScalarT(0));
-		Tensor<ScalarT, MA::ProviderValue, TensorLayout::RowColSlice>::BatchedKroneckerProduct(out, lhs, rhs, alpha);
+		Tensor<ScalarT, MA::DomainValue, TensorLayout::RowColSlice> out(lhs.Rows(), rhs.Rows(), lhs.Cols(), ScalarT(0));
+		Tensor<ScalarT, MA::DomainValue, TensorLayout::RowColSlice>::BatchedKroneckerProduct(out, lhs, rhs, alpha);
 		return out;
 	}
 }	 // namespace la

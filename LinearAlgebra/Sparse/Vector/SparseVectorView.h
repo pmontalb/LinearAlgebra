@@ -8,11 +8,11 @@
 namespace la
 {
 	// Non-owning view over sparse vector data (values + indices). Use T = const U for read-only views.
-	template<typename T, Provider ProviderT>
-	class SparseVectorView: public SparseVectorBase<SparseVectorView<T, ProviderT>, T, ProviderT>
+	template<typename T, MemoryDomain DomainT>
+	class SparseVectorView: public SparseVectorBase<SparseVectorView<T, DomainT>, T, DomainT>
 	{
 	public:
-		using SparseVectorBaseType = SparseVectorBase<SparseVectorView<T, ProviderT>, T, ProviderT>;
+		using SparseVectorBaseType = SparseVectorBase<SparseVectorView<T, DomainT>, T, DomainT>;
 		using ScalarType = typename SparseVectorBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseVectorBaseType::Domain;
 		static constexpr bool IsView = true;
@@ -25,12 +25,12 @@ namespace la
 		{
 		}
 
-		constexpr SparseVectorView(SparseVector<ScalarType, ProviderT>& vec) noexcept
+		constexpr SparseVectorView(SparseVector<ScalarType, DomainT>& vec) noexcept
 			: _denseSize(vec.Size()), _nnz(vec.NonZeroes()), _values(vec.ValuesData()), _indices(vec.IndicesData())
 		{
 		}
 
-		constexpr SparseVectorView(const SparseVector<ScalarType, ProviderT>& vec) noexcept
+		constexpr SparseVectorView(const SparseVector<ScalarType, DomainT>& vec) noexcept
 			requires (!IsMutable)
 			: _denseSize(vec.Size()), _nnz(vec.NonZeroes()), _values(vec.ValuesData()), _indices(vec.IndicesData())
 		{
@@ -38,7 +38,7 @@ namespace la
 
 		template<typename OtherT>
 			requires (!IsMutable && std::is_same_v<OtherT, ScalarType>)
-		constexpr SparseVectorView(const SparseVectorView<OtherT, ProviderT>& other) noexcept
+		constexpr SparseVectorView(const SparseVectorView<OtherT, DomainT>& other) noexcept
 			: _denseSize(other.Size()), _nnz(other.NonZeroes()), _values(other.ValuesData()), _indices(other.IndicesData())
 		{
 		}

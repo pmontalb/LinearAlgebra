@@ -157,57 +157,57 @@ static constexpr std::array<std::size_t, 10> GetSizes(const Task task)
 	}
 }
 
-template<const Task TaskT, typename T, la::Provider ProviderT>
+template<const Task TaskT, typename T, la::MemoryDomain MemDomainT>
 decltype(auto) GetProfiler(const la::perf::Config& config)
 {
 	if constexpr (TaskT == Task::Dot)
-		return la::perf::MatrixVectorDot<T, ProviderT>(config);
+		return la::perf::MatrixVectorDot<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::Multiply)
-		return la::perf::MatrixMultiply<T, ProviderT>(config);
+		return la::perf::MatrixMultiply<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::SparseDot)
-		return la::perf::SparseMatrixVectorDot<T, ProviderT>(config);
+		return la::perf::SparseMatrixVectorDot<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::SparseMultiply)
-		return la::perf::SparseMatrixMultiply<T, ProviderT>(config);
+		return la::perf::SparseMatrixMultiply<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::BatchedDot)
-		return la::perf::CubeVectorDot<T, ProviderT>(config);
+		return la::perf::CubeVectorDot<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::BatchedMultiply)
-		return la::perf::CubeMultiply<T, ProviderT>(config);
+		return la::perf::CubeMultiply<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::BatchedSparseDot)
-		return la::perf::SparseCubeVectorDot<T, ProviderT>(config);
+		return la::perf::SparseCubeVectorDot<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::BatchedSparseMultiply)
-		return la::perf::SparseCubeMultiply<T, ProviderT>(config);
+		return la::perf::SparseCubeMultiply<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::TridiagonalDot)
-		return la::perf::TridiagonalMatrixVectorDot<T, ProviderT>(config);
+		return la::perf::TridiagonalMatrixVectorDot<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::TridiagonalMultiply)
-		return la::perf::TridiagonalMatrixMultiply<T, ProviderT>(config);
+		return la::perf::TridiagonalMatrixMultiply<T, MemDomainT>(config);
 	else if constexpr (TaskT == Task::LuSolve)
-		return la::perf::DenseSolver<T, ProviderT, la::PluSolver<la::Dynamic, T, ProviderT>>(config);
+		return la::perf::DenseSolver<T, MemDomainT, la::PluSolver<la::Dynamic, T, MemDomainT>>(config);
 	else if constexpr (TaskT == Task::QrSolve)
-		return la::perf::DenseSolver<T, ProviderT, la::QrSolver<la::Dynamic, T, ProviderT>>(config);
+		return la::perf::DenseSolver<T, MemDomainT, la::QrSolver<la::Dynamic, T, MemDomainT>>(config);
 	else if constexpr (TaskT == Task::SparseSolve)
 	{
-		if constexpr (ProviderT == la::Provider::Mkl)
+		if constexpr (MemDomainT == la::MemoryDomain::Host)
 #ifdef LA_USE_MKL
-			return la::perf::SparseSolver<T, ProviderT, la::PardisoLuSparseSolver<T, ProviderT>>(config);
+			return la::perf::SparseSolver<T, MemDomainT, la::PardisoLuSparseSolver<T, MemDomainT>>(config);
 #else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<MemDomainT>();
 #endif
-		else if constexpr (ProviderT == la::Provider::cuBlas)
+		else if constexpr (MemDomainT == la::MemoryDomain::Device)
 #ifdef LA_USE_CUDA
-			return la::perf::SparseSolver<T, ProviderT, la::QrSparseSolver<T, ProviderT>>(config);
+			return la::perf::SparseSolver<T, MemDomainT, la::QrSparseSolver<T, MemDomainT>>(config);
 #else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<MemDomainT>();
 #endif
 		else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<MemDomainT>();
 	}
 	else if constexpr (TaskT == Task::TridiagonalSolveThomas || TaskT == Task::TridiagonalSolveLu)
-		return la::perf::TridiagonalSolver<T, ProviderT, la::TridiagonalSolver<T, ProviderT>>(config);
+		return la::perf::TridiagonalSolver<T, MemDomainT, la::TridiagonalSolver<T, MemDomainT>>(config);
 	else if constexpr (TaskT == Task::BatchedTridiagonalSolve)
 #ifdef LA_USE_CUDA
-		return la::perf::BatchedTridiagonalSolver<T, ProviderT>(config);
+		return la::perf::BatchedTridiagonalSolver<T, MemDomainT>(config);
 #else
-		StaticAssertFail<ProviderT>();
+		StaticAssertFail<MemDomainT>();
 #endif
 	else
 	{
@@ -215,7 +215,7 @@ decltype(auto) GetProfiler(const la::perf::Config& config)
 	}
 }
 
-template<la::MathDomain DomainT, la::Provider ProviderT, Task TaskT>
+template<la::MathDomain DomainT, la::MemoryDomain MemDomainT, Task TaskT>
 void Run(std::string outPath)
 {
 	la::perf::Config config;
@@ -230,13 +230,13 @@ void Run(std::string outPath)
 		config.N = size;
 
 		std::string filePath = outPath + "." + ToString(TaskT) + "." + std::to_string(size) + "." + ToString(DomainT) + ".json";
-		auto profiler = GetProfiler<TaskT, Real, ProviderT>(config);
+		auto profiler = GetProfiler<TaskT, Real, MemDomainT>(config);
 		profiler.Profile();
 		Serialize(profiler.ToJson(), filePath);
 	}
 }
 
-template<la::Provider ProviderT>
+template<la::MemoryDomain MemDomainT>
 void Main(int argc, char** argv)
 {
 	if (argc < 4)
@@ -247,9 +247,9 @@ void Main(int argc, char** argv)
 
 #define TASK_RUNNER(TASK)                                                                                                                                                                              \
 	if (GetMathDomain(argv[3]) == la::MathDomain::Float)                                                                                                                                               \
-		Run<la::MathDomain::Float, ProviderT, TASK>(outPath);                                                                                                                                          \
+		Run<la::MathDomain::Float, MemDomainT, TASK>(outPath);                                                                                                                                         \
 	else if (GetMathDomain(argv[3]) == la::MathDomain::Double)                                                                                                                                         \
-		Run<la::MathDomain::Double, ProviderT, TASK>(outPath);                                                                                                                                         \
+		Run<la::MathDomain::Double, MemDomainT, TASK>(outPath);                                                                                                                                        \
 	else                                                                                                                                                                                               \
 		std::exit(1);
 

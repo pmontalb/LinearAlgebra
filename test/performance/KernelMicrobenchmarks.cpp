@@ -50,16 +50,16 @@ namespace la::routines::cuda::detail
 
 namespace
 {
-	constexpr la::Provider HostProvider() noexcept
+	constexpr la::MemoryDomain HostDomain() noexcept
 	{
 #if defined(LA_USE_MKL)
-		return la::Provider::Mkl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_AOCL)
-		return la::Provider::Aocl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_OPENBLAS)
-		return la::Provider::OpenBlas;
+		return la::MemoryDomain::Host;
 #else
-		return la::Provider::BlasLapack;
+		return la::MemoryDomain::Host;
 #endif
 	}
 
@@ -174,7 +174,7 @@ namespace
 				  << " |\n";
 	}
 
-	template<std::size_t N, la::Provider P, typename RunFn>
+	template<std::size_t N, la::MemoryDomain P, typename RunFn>
 	void RunStaticExtentBenchmarks(RunFn&& run)
 	{
 		// Level 1 (static inline std::array storage)
@@ -420,7 +420,7 @@ namespace
 		}
 	}
 
-	template<la::Provider P, std::size_t... Ns, typename RunFn>
+	template<la::MemoryDomain P, std::size_t... Ns, typename RunFn>
 	void RunAllStaticExtentBenchmarks(std::index_sequence<Ns...>, RunFn&& run)
 	{
 		(RunStaticExtentBenchmarks<Ns, P>(run), ...);
@@ -438,7 +438,7 @@ int main(int argc, char** argv)
 			return;
 		RunBench(routine, layer, size, nIterations, nIterationsPerCycle, fn, filterRoutine, filterSize);
 	};
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	{
 		la::Vector<double, P> w1(4096);
 		la::Vector<double, P> w2(4096);
@@ -452,7 +452,7 @@ int main(int argc, char** argv)
 	}
 #if defined(LA_USE_CUDA)
 	{
-		la::Vector<double, la::Provider::cuBlas> dWarm(64);
+		la::Vector<double, la::MemoryDomain::Device> dWarm(64);
 		dWarm.Fill(1.0);
 		perf::DoNotOptimize(la::routines::cuda::detail::CublasHandle());
 		perf::DoNotOptimize(la::routines::cuda::detail::CusolverDenseHandle());
@@ -550,7 +550,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 		{
-			constexpr auto CudaP = la::Provider::cuBlas;
+			constexpr auto CudaP = la::MemoryDomain::Device;
 			la::Vector<double, CudaP> dX(n);
 			la::Vector<double, CudaP> dY(n);
 			dX.CopyFrom(std::vector<double>(x.Data(), x.Data() + n));
@@ -642,7 +642,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 		{
-			constexpr auto CudaP = la::Provider::cuBlas;
+			constexpr auto CudaP = la::MemoryDomain::Device;
 			la::ColumnWiseMatrix<double, CudaP> dA(n, n);
 			la::Vector<double, CudaP> dX(n);
 			la::Vector<double, CudaP> dY(n);
@@ -705,7 +705,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 		{
-			constexpr auto CudaP = la::Provider::cuBlas;
+			constexpr auto CudaP = la::MemoryDomain::Device;
 			la::ColumnWiseMatrix<double, CudaP> dA(n, n);
 			la::ColumnWiseMatrix<double, CudaP> dB(n, n);
 			la::ColumnWiseMatrix<double, CudaP> dC(n, n);
@@ -792,7 +792,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 		{
-			constexpr auto CudaP = la::Provider::cuBlas;
+			constexpr auto CudaP = la::MemoryDomain::Device;
 			la::Vector<double, CudaP> dLower(n);
 			la::Vector<double, CudaP> dDiag(n);
 			la::Vector<double, CudaP> dUpper(n);
@@ -845,7 +845,7 @@ int main(int argc, char** argv)
 	{
 		if (n > 2048)
 			continue;
-		constexpr auto CudaP = la::Provider::cuBlas;
+		constexpr auto CudaP = la::MemoryDomain::Device;
 		la::ColumnWiseMatrix<double, CudaP> dMat(n, n);
 		la::Vector<double, CudaP> dAlpha(n);
 		la::Vector<int, CudaP> dArgMin(n);
@@ -966,7 +966,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 		{
-			constexpr auto CudaP = la::Provider::cuBlas;
+			constexpr auto CudaP = la::MemoryDomain::Device;
 			la::ColumnWiseMatrix<double, CudaP> dAorig(n, n);
 			la::ColumnWiseMatrix<double, CudaP> dAwork(n, n);
 			la::Vector<int, CudaP> dPiv(n);
@@ -1040,7 +1040,7 @@ int main(int argc, char** argv)
 
 #if defined(LA_USE_CUDA)
 			{
-				constexpr auto CudaP = la::Provider::cuBlas;
+				constexpr auto CudaP = la::MemoryDomain::Device;
 				la::ColumnWiseMatrix<double, CudaP> dAorig(n, n);
 				la::ColumnWiseMatrix<double, CudaP> dAwork(n, n);
 				la::Vector<double, CudaP> dSigma(n);

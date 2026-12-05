@@ -5,7 +5,7 @@
 
 #include "Sparse/Vector/SparseVector.h"
 
-template<typename ProviderT>
+template<typename DomainT>
 class SparseVectorTests: public ::testing::Test
 {
 public:
@@ -38,9 +38,9 @@ TYPED_TEST_SUITE_P(SparseVectorTests);
 
 TYPED_TEST_P(SparseVectorTests, FromKeyValuePair)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	{
-		using svf = la::SparseVector<float, Provider>;
+		using svf = la::SparseVector<float, MemoryDomain>;
 		std::vector<typename svf::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0f);
 		pairs.emplace_back(10, 4.0f);
@@ -50,7 +50,7 @@ TYPED_TEST_P(SparseVectorTests, FromKeyValuePair)
 	}
 
 	{
-		using svd = la::SparseVector<double, Provider>;
+		using svd = la::SparseVector<double, MemoryDomain>;
 		std::vector<typename svd::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0);
 		pairs.emplace_back(10, 4.0);
@@ -60,7 +60,7 @@ TYPED_TEST_P(SparseVectorTests, FromKeyValuePair)
 	}
 
 	{
-		using svi = la::SparseVector<int, Provider>;
+		using svi = la::SparseVector<int, MemoryDomain>;
 		std::vector<typename svi::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2);
 		pairs.emplace_back(10, 4);
@@ -72,10 +72,10 @@ TYPED_TEST_P(SparseVectorTests, FromKeyValuePair)
 
 TYPED_TEST_P(SparseVectorTests, Copy)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using svf = la::SparseVector<float, Provider>;
+		using svf = la::SparseVector<float, MemoryDomain>;
 		std::vector<typename svf::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0f);
 		pairs.emplace_back(10, 4.0f);
@@ -89,7 +89,7 @@ TYPED_TEST_P(SparseVectorTests, Copy)
 	}
 
 	{
-		using svd = la::SparseVector<double, Provider>;
+		using svd = la::SparseVector<double, MemoryDomain>;
 		std::vector<typename svd::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0);
 		pairs.emplace_back(10, 4.0);
@@ -101,7 +101,7 @@ TYPED_TEST_P(SparseVectorTests, Copy)
 	}
 
 	{
-		using svi = la::SparseVector<int, Provider>;
+		using svi = la::SparseVector<int, MemoryDomain>;
 		std::vector<typename svi::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2);
 		pairs.emplace_back(10, 4);
@@ -115,16 +115,16 @@ TYPED_TEST_P(SparseVectorTests, Copy)
 
 TYPED_TEST_P(SparseVectorTests, Add)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	
 	{
-		using svf = la::SparseVector<float, Provider>;
+		using svf = la::SparseVector<float, MemoryDomain>;
 		std::vector<typename svf::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0f);
 		pairs.emplace_back(10, 4.0f);
 		pairs.emplace_back(12, 1.0f);
 		const auto v1 = svf(pairs, 20);
-		const auto v2 = la::LinSpace<float, Provider>(1.0, 2.0, v1.Size());
+		const auto v2 = la::LinSpace<float, MemoryDomain>(1.0, 2.0, v1.Size());
 		const auto v3 = v1 + v2;
 		const auto v4 = v2 + v1;
 		const auto v5 = v1.Add(v2, 2.0);
@@ -142,13 +142,13 @@ TYPED_TEST_P(SparseVectorTests, Add)
 	}
 
 	{
-		using svd = la::SparseVector<double, Provider>;
+		using svd = la::SparseVector<double, MemoryDomain>;
 		std::vector<typename svd::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0);
 		pairs.emplace_back(10, 4.0);
 		pairs.emplace_back(12, 1.0);
 		const auto v1 = svd(pairs, 20);
-		const auto v2 = la::LinSpace<double, Provider>(1.0, 2.0, v1.Size());
+		const auto v2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, v1.Size());
 		const auto v3 = v1 + v2;
 		const auto v4 = v2 + v1;
 		const auto v5 = v1.Add(v2, 2.0);
@@ -166,17 +166,17 @@ TYPED_TEST_P(SparseVectorTests, Add)
 	}
 
 	{
-		if constexpr (la::OnDevice<Provider>())
+		if constexpr (la::OnDevice<MemoryDomain>())
 			return;
 		else
 		{
-			using svi = la::SparseVector<int, Provider>;
+			using svi = la::SparseVector<int, MemoryDomain>;
 			std::vector<typename svi::SparseKeyValuePair> pairs;
 			pairs.emplace_back(1, 2);
 			pairs.emplace_back(10, 4);
 			pairs.emplace_back(12, 1);
 			const auto v1 = svi(pairs, 20);
-			const auto v2 = la::LinSpace<int, Provider>(1, 10, v1.Size());
+			const auto v2 = la::LinSpace<int, MemoryDomain>(1, 10, v1.Size());
 			const auto v3 = v1 + v2;
 			const auto v4 = v2 + v1;
 			const auto v5 = v1.Add(v2, 2.0);
@@ -197,16 +197,16 @@ TYPED_TEST_P(SparseVectorTests, Add)
 
 TYPED_TEST_P(SparseVectorTests, Subtract)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	{
-		using svf = la::SparseVector<float, Provider>;
+		using svf = la::SparseVector<float, MemoryDomain>;
 		std::vector<typename svf::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0f);
 		pairs.emplace_back(10, 4.0f);
 		pairs.emplace_back(12, 1.0f);
 		const auto v1 = svf(pairs, 20);
-		const auto v2 = la::LinSpace<float, Provider>(1.0, 2.0, v1.Size());
+		const auto v2 = la::LinSpace<float, MemoryDomain>(1.0, 2.0, v1.Size());
 		const auto v3 = v1 - v2;
 		const auto v4 = v2 - v1;
 
@@ -224,13 +224,13 @@ TYPED_TEST_P(SparseVectorTests, Subtract)
 	}
 
 	{
-		using svd = la::SparseVector<double, Provider>;
+		using svd = la::SparseVector<double, MemoryDomain>;
 		std::vector<typename svd::SparseKeyValuePair> pairs;
 		pairs.emplace_back(1, 2.0);
 		pairs.emplace_back(10, 4.0);
 		pairs.emplace_back(12, 1.0);
 		const auto v1 = svd(pairs, 20);
-		const auto v2 = la::LinSpace<double, Provider>(1.0, 2.0, v1.Size());
+		const auto v2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, v1.Size());
 		const auto v3 = v1 - v2;
 		const auto v4 = v2 - v1;
 
@@ -248,17 +248,17 @@ TYPED_TEST_P(SparseVectorTests, Subtract)
 	}
 
 	{
-		if constexpr (la::OnDevice<Provider>())
+		if constexpr (la::OnDevice<MemoryDomain>())
 			return;
 		else
 		{
-			using svi = la::SparseVector<int, Provider>;
+			using svi = la::SparseVector<int, MemoryDomain>;
 			std::vector<typename svi::SparseKeyValuePair> pairs;
 			pairs.emplace_back(1, 2);
 			pairs.emplace_back(10, 4);
 			pairs.emplace_back(12, 1);
 			const auto v1 = svi(pairs, 20);
-			const auto v2 = la::LinSpace<int, Provider>(1, 10, v1.Size());
+			const auto v2 = la::LinSpace<int, MemoryDomain>(1, 10, v1.Size());
 			const auto v3 = v1 - v2;
 			const auto v4 = v2 - v1;
 

@@ -6,7 +6,7 @@
 #include "CubeTestTemplate.h"
 #include "IgnoreWarning.h"
 
-using MklType = std::integral_constant<int, static_cast<int>(la::Provider::Mkl)>;
+using MklType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__

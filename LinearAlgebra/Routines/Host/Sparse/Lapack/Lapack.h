@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Dense/Enums/MatrixOperation.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Assert.h"
 
 #include <cstddef>
@@ -9,12 +9,12 @@
 
 namespace la::routines::host
 {
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void ThomasAlgorithm(RealT* const __restrict out, const std::size_t ldOut, const RealT* const __restrict lower, const RealT* const __restrict diag,
 										  const RealT* const __restrict upper, const RealT* const __restrict rhs, const std::size_t ldRhs, RealT* const __restrict workBuffer,
 										  const std::size_t nRows, const std::size_t nCols, const MatrixOperation opB) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(out != nullptr);
 		LA_ASSUME(lower != nullptr);
 		LA_ASSUME(diag != nullptr);
@@ -51,12 +51,12 @@ namespace la::routines::host
 		}
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	LA_ALWAYS_INLINE void BatchedTridiagonalSolver(RealT* const __restrict out, const std::size_t nRows, const std::size_t nCols, const std::size_t ldOut,
 												   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
 												   const MatrixOperation opB) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(out != nullptr);
 		LA_ASSUME(lower != nullptr);
 		LA_ASSUME(diag != nullptr);
@@ -91,12 +91,12 @@ namespace la::routines::host
 			}
 		}
 	}
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE bool SparseQrSolve(const RealT* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t,
 													  const std::size_t, const RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict,
 													  const std::size_t) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		return false;
 	}
 }	 // namespace la::routines::host

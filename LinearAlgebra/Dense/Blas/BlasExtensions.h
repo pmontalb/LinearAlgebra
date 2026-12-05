@@ -25,8 +25,8 @@ namespace la
 		using ZType = std::remove_cvref_t<decltype(z)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(ZType::ProviderValue == XType::ProviderValue);
-		static_assert(ZType::ProviderValue == YType::ProviderValue);
+		static_assert(ZType::DomainValue == XType::DomainValue);
+		static_assert(ZType::DomainValue == YType::DomainValue);
 
 		const auto n = CommonSize(z, x, y);
 		LA_ASSUME(n > 0);

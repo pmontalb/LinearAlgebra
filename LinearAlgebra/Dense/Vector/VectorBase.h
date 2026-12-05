@@ -3,7 +3,7 @@
 #include "Dense/Blas/Level1.h"
 #include "Dense/Enums/MatrixLayout.h"
 #include "Enums/MathDomain.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Npy++.h"
@@ -20,14 +20,14 @@
 
 namespace la
 {
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT = Dynamic, std::size_t StrideT = 1>
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT = Dynamic, std::size_t StrideT = 1>
 	class VectorBase: public detail::VectorBaseTag
 	{
 	public:
 		using ValueType = T;
 		using ScalarType = std::remove_const_t<T>;
 		using Derived = DerivedT;
-		static constexpr Provider ProviderValue = ProviderT;
+		static constexpr MemoryDomain DomainValue = DomainT;
 		static constexpr MathDomain Domain = DomainTypeTraits<ScalarType>::Domain;
 		static constexpr bool IsMutable = !std::is_const_v<T>;
 		static constexpr std::size_t StaticSize = SizeT;
@@ -57,45 +57,45 @@ namespace la
 		[[nodiscard]] constexpr bool IsPadded() const noexcept { return PaddedSize() > Size(); }
 
 		// zero-copy views & matrix projections
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, SizeT, StrideT> View() noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, SizeT, StrideT> View() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, SizeT, StrideT> View() const noexcept;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, SizeT, StrideT> ConstView() const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, SizeT, StrideT> View() const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, SizeT, StrideT> ConstView() const noexcept;
 
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, Dynamic, StrideT> SubVector(const std::size_t offset, const std::size_t count) noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, Dynamic, StrideT> SubVector(const std::size_t offset, const std::size_t count) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, Dynamic, StrideT> SubVector(const std::size_t offset, const std::size_t count) const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, Dynamic, StrideT> SubVector(const std::size_t offset, const std::size_t count) const noexcept;
 
 		template<std::size_t SubSizeT>
-		[[nodiscard]] constexpr VectorView<ValueType, ProviderT, SubSizeT, StrideT> SubVector(const std::size_t offset) noexcept
+		[[nodiscard]] constexpr VectorView<ValueType, DomainT, SubSizeT, StrideT> SubVector(const std::size_t offset) noexcept
 			requires IsMutable;
 		template<std::size_t SubSizeT>
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT, SubSizeT, StrideT> SubVector(const std::size_t offset) const noexcept;
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT, SubSizeT, StrideT> SubVector(const std::size_t offset) const noexcept;
 
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsMatrix() noexcept
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsMatrix() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsMatrix() const noexcept;
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsColumnMatrix() noexcept
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsMatrix() const noexcept;
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsColumnMatrix() noexcept
 			requires IsMutable
 		{
 			return AsMatrix();
 		}
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsColumnMatrix() const noexcept { return AsMatrix(); }
-		[[nodiscard]] constexpr DenseMatrixView<ValueType, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> AsRowMatrix() noexcept
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> AsColumnMatrix() const noexcept { return AsMatrix(); }
+		[[nodiscard]] constexpr DenseMatrixView<ValueType, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> AsRowMatrix() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> AsRowMatrix() const noexcept;
+		[[nodiscard]] constexpr DenseMatrixView<const ScalarType, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> AsRowMatrix() const noexcept;
 
 		// host download & compile-time gated host element access (disallowed on device buffers)
 		[[nodiscard]] std::vector<ScalarType> Get() const noexcept;
 
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i) const noexcept
-			requires (OnHost<ProviderT>())
+			requires (OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
 		}
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i) noexcept
-			requires (IsMutable && OnHost<ProviderT>())
+			requires (IsMutable && OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
@@ -129,7 +129,7 @@ namespace la
 
 		// BLAS
 		template<VectorExpression OtherVecT>
-		[[nodiscard]] Vector<ScalarType, ProviderT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)> Add(const OtherVecT& rhs,
+		[[nodiscard]] Vector<ScalarType, DomainT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)> Add(const OtherVecT& rhs,
 																																		 const ScalarType alpha = ScalarType(1)) const noexcept;
 		template<VectorExpression OtherVecT>
 		Derived& AddEqual(const OtherVecT& rhs, const ScalarType alpha = ScalarType(1)) noexcept
@@ -172,7 +172,7 @@ namespace la
 		}
 
 		template<VectorExpression OtherVecT>
-		[[nodiscard]] Vector<ScalarType, ProviderT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)> operator%(const OtherVecT& rhs) const noexcept;
+		[[nodiscard]] Vector<ScalarType, DomainT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)> operator%(const OtherVecT& rhs) const noexcept;
 		template<VectorExpression OtherVecT>
 		Derived& operator%=(const OtherVecT& rhs) noexcept
 			requires IsMutable
@@ -180,7 +180,7 @@ namespace la
 			return ElementWiseProduct(rhs, ScalarType(1));
 		}
 
-		[[nodiscard]] Vector<ScalarType, ProviderT, SizeT> operator*(const ScalarType rhs) const noexcept;
+		[[nodiscard]] Vector<ScalarType, DomainT, SizeT> operator*(const ScalarType rhs) const noexcept;
 		Derived& operator*=(const ScalarType rhs) noexcept
 			requires IsMutable
 		{

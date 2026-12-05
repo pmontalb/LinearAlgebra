@@ -16,19 +16,19 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class SparseTensorView;
 
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class SparseTensor;
 
-	template<typename DerivedT, typename T, Provider ProviderT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
 	class SparseTensorBase: public detail::SparseTensorBaseTag
 	{
 	public:
 		using ValueType = T;
 		using ScalarType = std::remove_const_t<T>;
-		static constexpr Provider ProviderValue = ProviderT;
+		static constexpr MemoryDomain DomainValue = DomainT;
 		static constexpr MathDomain Domain = DomainTypeTraits<ScalarType>::Domain;
 		static constexpr bool IsMutable = !std::is_const_v<T>;
 
@@ -59,52 +59,52 @@ namespace la
 		[[nodiscard]] constexpr std::uintptr_t ThirdPartyHandle() const noexcept { return Self().ThirdPartyHandleImpl(); }
 
 		// Zero-copy views & slices
-		[[nodiscard]] constexpr SparseTensorView<T, ProviderT> View() noexcept
+		[[nodiscard]] constexpr SparseTensorView<T, DomainT> View() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr SparseTensorView<const ScalarType, ProviderT> View() const noexcept;
+		[[nodiscard]] constexpr SparseTensorView<const ScalarType, DomainT> View() const noexcept;
 
-		[[nodiscard]] constexpr SparseMatrixView<T, ProviderT, SparseFormat::CSR> Slice(const std::size_t slice) noexcept
+		[[nodiscard]] constexpr SparseMatrixView<T, DomainT, SparseFormat::CSR> Slice(const std::size_t slice) noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr SparseMatrixView<const ScalarType, ProviderT, SparseFormat::CSR> Slice(const std::size_t slice) const noexcept;
+		[[nodiscard]] constexpr SparseMatrixView<const ScalarType, DomainT, SparseFormat::CSR> Slice(const std::size_t slice) const noexcept;
 
-		[[nodiscard]] constexpr SparseMatrixView<T, ProviderT, SparseFormat::CSR> GetMatrix(const std::size_t matrix) noexcept
+		[[nodiscard]] constexpr SparseMatrixView<T, DomainT, SparseFormat::CSR> GetMatrix(const std::size_t matrix) noexcept
 			requires IsMutable
 		{
 			return Slice(matrix);
 		}
-		[[nodiscard]] constexpr SparseMatrixView<const ScalarType, ProviderT, SparseFormat::CSR> GetMatrix(const std::size_t matrix) const noexcept { return Slice(matrix); }
+		[[nodiscard]] constexpr SparseMatrixView<const ScalarType, DomainT, SparseFormat::CSR> GetMatrix(const std::size_t matrix) const noexcept { return Slice(matrix); }
 
 		// Batched BLAS
-		[[nodiscard]] Matrix<ScalarType, ProviderT> BatchedDot(const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept;
-		void BatchedDot(Matrix<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Matrix<ScalarType, DomainT> BatchedDot(const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;
+		void BatchedDot(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;
 
-		[[nodiscard]] Matrix<ScalarType, ProviderT> BatchedDot(const VectorView<const ScalarType, ProviderT>& rhs) const noexcept;
-		void BatchedDot(Matrix<ScalarType, ProviderT>& out, const VectorView<const ScalarType, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Matrix<ScalarType, DomainT> BatchedDot(const VectorView<const ScalarType, DomainT>& rhs) const noexcept;
+		void BatchedDot(Matrix<ScalarType, DomainT>& out, const VectorView<const ScalarType, DomainT>& rhs) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const CubeView<const ScalarType, ProviderT>& rhs) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const CubeView<const ScalarType, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const CubeView<const ScalarType, DomainT>& rhs) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const CubeView<const ScalarType, DomainT>& rhs) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const CubeView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const CubeView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const MatrixView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const CubeView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer,
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
 																  const bool preprocess) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const CubeView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer,
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
 							 const bool preprocess) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> BatchedMultiply(const MatrixView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer,
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
 																  const bool preprocess) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, ProviderT>& out, const MatrixView<const ScalarType, ProviderT>& rhs, Vector<ScalarType, ProviderT>& workBuffer,
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
 							 const bool preprocess) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, ProviderT> operator*(const CubeView<const ScalarType, ProviderT>& rhs) const noexcept;
-		[[nodiscard]] Matrix<ScalarType, ProviderT> operator*(const MatrixView<const ScalarType, ProviderT>& rhs) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> operator*(const CubeView<const ScalarType, DomainT>& rhs) const noexcept;
+		[[nodiscard]] Matrix<ScalarType, DomainT> operator*(const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;
 
 		// Serialization (.npz archive with "shape", "indptr", "indices", "data")
 		void ToBinaryFile(const std::filesystem::path& file) const noexcept;

@@ -10,14 +10,14 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class TridiagonalMatrix
 	{
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
 	public:
 		using ScalarType = std::remove_const_t<T>;
-		static constexpr Provider ProviderValue = ProviderT;
+		static constexpr MemoryDomain DomainValue = DomainT;
 
 		struct Row
 		{
@@ -50,11 +50,11 @@ namespace la
 		[[nodiscard]] constexpr auto Size() const noexcept { return Rows() * Cols(); }
 		[[nodiscard]] constexpr auto NonZeroes() const noexcept { return 3 * _diagonal.Size(); }
 
-		[[nodiscard]] Matrix<T, ProviderT> AsDense() const noexcept;
-		[[nodiscard]] SparseMatrix<T, ProviderT> AsSparse() const noexcept;
-		[[nodiscard]] const Vector<T, ProviderT>& GetLowerDiagonal() const noexcept;
-		[[nodiscard]] const Vector<T, ProviderT>& GetDiagonal() const noexcept;
-		[[nodiscard]] const Vector<T, ProviderT>& GetUpperDiagonal() const noexcept;
+		[[nodiscard]] Matrix<T, DomainT> AsDense() const noexcept;
+		[[nodiscard]] SparseMatrix<T, DomainT> AsSparse() const noexcept;
+		[[nodiscard]] const Vector<T, DomainT>& GetLowerDiagonal() const noexcept;
+		[[nodiscard]] const Vector<T, DomainT>& GetDiagonal() const noexcept;
+		[[nodiscard]] const Vector<T, DomainT>& GetUpperDiagonal() const noexcept;
 
 		template<typename OStream>
 		friend OStream& operator<<(OStream& os, const TridiagonalMatrix& m)
@@ -76,30 +76,30 @@ namespace la
 		void FromBinaryFile(const std::filesystem::path& file) noexcept;
 
 		// BLAS
-		[[nodiscard]] Vector<T, ProviderT> Dot(const VectorView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+		[[nodiscard]] Vector<T, DomainT> Dot(const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 											   const T beta = T(0)) const noexcept;
-		void Dot(Vector<T, ProviderT>& out, const VectorView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+		void Dot(Vector<T, DomainT>& out, const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 				 const T beta = T(0)) const noexcept;
 
-		[[nodiscard]] Matrix<T, ProviderT> Multiply(const MatrixView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+		[[nodiscard]] Matrix<T, DomainT> Multiply(const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 													const T beta = T(0)) const noexcept;
-		void Multiply(Matrix<T, ProviderT>& out, const MatrixView<const T, ProviderT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
+		void Multiply(Matrix<T, DomainT>& out, const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 					  const T beta = T(0)) const noexcept;
 
 		[[nodiscard]] TridiagonalMatrix Transpose() const noexcept;
 		void Transpose(TridiagonalMatrix& ret) const noexcept;
 
 	private:
-		Vector<T, ProviderT> _lowerDiagonal {};
-		Vector<T, ProviderT> _diagonal {};
-		Vector<T, ProviderT> _upperDiagonal {};
+		Vector<T, DomainT> _lowerDiagonal {};
+		Vector<T, DomainT> _diagonal {};
+		Vector<T, DomainT> _upperDiagonal {};
 	};
 
 	// static API
-	template<typename T, Provider ProviderT>
-	Vector<T, ProviderT> operator*(const TridiagonalMatrix<T, ProviderT>& lhs, const std::type_identity_t<VectorView<const T, ProviderT>>& rhs) noexcept;
-	template<typename T, Provider ProviderT>
-	Matrix<T, ProviderT> operator*(const TridiagonalMatrix<T, ProviderT>& lhs, const std::type_identity_t<MatrixView<const T, ProviderT>>& rhs) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	Vector<T, DomainT> operator*(const TridiagonalMatrix<T, DomainT>& lhs, const std::type_identity_t<VectorView<const T, DomainT>>& rhs) noexcept;
+	template<typename T, MemoryDomain DomainT>
+	Matrix<T, DomainT> operator*(const TridiagonalMatrix<T, DomainT>& lhs, const std::type_identity_t<MatrixView<const T, DomainT>>& rhs) noexcept;
 }	 // namespace la
 
 #include "TridiagonalMatrix.tpp"

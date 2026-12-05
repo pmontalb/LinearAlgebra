@@ -6,7 +6,7 @@
 #include "VectorTestTemplate.h"
 #include "IgnoreWarning.h"
 
-using CudaType = std::integral_constant<int, static_cast<int>(la::Provider::cuBlas)>;
+using CudaType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Device)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__

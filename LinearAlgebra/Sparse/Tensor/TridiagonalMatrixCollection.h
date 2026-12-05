@@ -11,14 +11,14 @@ namespace la
 {
 	namespace detail
 	{
-		template<typename T, Provider ProviderT>
+		template<typename T, MemoryDomain DomainT>
 		class TridiagonalMatrixCollection
 		{
 			static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
 		public:
 			using ScalarType = std::remove_const_t<T>;
-			static constexpr Provider ProviderValue = ProviderT;
+			static constexpr MemoryDomain DomainValue = DomainT;
 
 			// constructors
 			TridiagonalMatrixCollection() = default;
@@ -30,8 +30,8 @@ namespace la
 			TridiagonalMatrixCollection& operator=(const TridiagonalMatrixCollection& rhs) noexcept;
 			TridiagonalMatrixCollection& operator=(TridiagonalMatrixCollection&& rhs) noexcept;
 
-			const TridiagonalMatrix<T, ProviderT>& GetMatrix(const std::size_t k) const noexcept { return _matrices[k]; }
-			void SetMatrix(const TridiagonalMatrix<T, ProviderT>& m, const std::size_t k) noexcept;
+			const TridiagonalMatrix<T, DomainT>& GetMatrix(const std::size_t k) const noexcept { return _matrices[k]; }
+			void SetMatrix(const TridiagonalMatrix<T, DomainT>& m, const std::size_t k) noexcept;
 
 			// Utilities
 			[[nodiscard]] constexpr auto Rows() const noexcept { return _diagonals.Rows(); }
@@ -40,9 +40,9 @@ namespace la
 			[[nodiscard]] constexpr auto Size() const noexcept { return Rows() * Cols() * Matrices(); }
 			[[nodiscard]] constexpr auto NonZeroes() const noexcept { return 3 * _diagonals.Rows() * Matrices(); }
 
-			[[nodiscard]] const Matrix<T, ProviderT>& GetLowerDiagonals() const noexcept;
-			[[nodiscard]] const Matrix<T, ProviderT>& GetDiagonals() const noexcept;
-			[[nodiscard]] const Matrix<T, ProviderT>& GetUpperDiagonals() const noexcept;
+			[[nodiscard]] const Matrix<T, DomainT>& GetLowerDiagonals() const noexcept;
+			[[nodiscard]] const Matrix<T, DomainT>& GetDiagonals() const noexcept;
+			[[nodiscard]] const Matrix<T, DomainT>& GetUpperDiagonals() const noexcept;
 
 			// Serialization (.npz archive with "shape", "lower", "diagonal", "upper")
 			void ToBinaryFile(const std::filesystem::path& file) const noexcept;
@@ -60,20 +60,20 @@ namespace la
 			void SetUp(const std::size_t nMatrices) noexcept;
 
 		protected:
-			Matrix<T, ProviderT> _lowerDiagonals {};
-			Matrix<T, ProviderT> _diagonals {};
-			Matrix<T, ProviderT> _upperDiagonals {};
+			Matrix<T, DomainT> _lowerDiagonals {};
+			Matrix<T, DomainT> _diagonals {};
+			Matrix<T, DomainT> _upperDiagonals {};
 
 		private:
-			std::vector<TridiagonalMatrix<T, ProviderT>> _matrices {};
+			std::vector<TridiagonalMatrix<T, DomainT>> _matrices {};
 		};
 	}	 // namespace detail
 
-	template<typename T, Provider ProviderT>
-	using StridedTridiagonalMatrices = detail::TridiagonalMatrixCollection<T, ProviderT>;
+	template<typename T, MemoryDomain DomainT>
+	using StridedTridiagonalMatrices = detail::TridiagonalMatrixCollection<T, DomainT>;
 
-	template<typename T, Provider ProviderT>
-	class InterleavedTridiagonalMatrices: public detail::TridiagonalMatrixCollection<T, ProviderT>
+	template<typename T, MemoryDomain DomainT>
+	class InterleavedTridiagonalMatrices: public detail::TridiagonalMatrixCollection<T, DomainT>
 	{
 		static constexpr auto Domain = DomainTypeTraits<T>::Domain;
 
@@ -86,10 +86,10 @@ namespace la
 		InterleavedTridiagonalMatrices& operator=(const InterleavedTridiagonalMatrices& rhs) noexcept = default;
 		InterleavedTridiagonalMatrices& operator=(InterleavedTridiagonalMatrices&& rhs) noexcept = default;
 
-		InterleavedTridiagonalMatrices(const StridedTridiagonalMatrices<T, ProviderT>& rhs) noexcept;
-		InterleavedTridiagonalMatrices(StridedTridiagonalMatrices<T, ProviderT>&& rhs) noexcept;
-		InterleavedTridiagonalMatrices& operator=(const StridedTridiagonalMatrices<T, ProviderT>& rhs) noexcept;
-		InterleavedTridiagonalMatrices& operator=(StridedTridiagonalMatrices<T, ProviderT>&& rhs) noexcept;
+		InterleavedTridiagonalMatrices(const StridedTridiagonalMatrices<T, DomainT>& rhs) noexcept;
+		InterleavedTridiagonalMatrices(StridedTridiagonalMatrices<T, DomainT>&& rhs) noexcept;
+		InterleavedTridiagonalMatrices& operator=(const StridedTridiagonalMatrices<T, DomainT>& rhs) noexcept;
+		InterleavedTridiagonalMatrices& operator=(StridedTridiagonalMatrices<T, DomainT>&& rhs) noexcept;
 
 	private:
 		void Transpose() noexcept;

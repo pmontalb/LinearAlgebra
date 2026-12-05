@@ -12,11 +12,11 @@
 
 #include <filesystem>
 
-template<typename ProviderT>
+template<typename DomainT>
 class MatrixTests: public ::testing::Test
 {
 public:
-	template<typename T, la::Provider U>
+	template<typename T, la::MemoryDomain U>
 	static constexpr bool AreEqual(const la::Matrix<T, U>& lhs, const la::Matrix<T, U>& rhs, const T tolerance = Traits<T>::tolerance) noexcept
 	{
 		if (lhs.Size() != rhs.Size())
@@ -40,7 +40,7 @@ public:
 		return true;
 	}
 
-	template<typename T, la::Provider U>
+	template<typename T, la::MemoryDomain U>
 	static la::Matrix<T, U> GetInvertibleMatrix(const std::size_t nRows, const unsigned seed = 1234) noexcept
 	{
 		auto A = la::RandomUniform<T, U>(nRows, nRows, seed);
@@ -58,37 +58,37 @@ TYPED_TEST_SUITE_P(MatrixTests);
 
 TYPED_TEST_P(MatrixTests, Allocation)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 5, 1.2345f);
-	la::Matrix<double, Provider> m2(10, 5, 1.2345);
-	la::Matrix<int, Provider> m3(10, 5, 4);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 5, 1.2345f);
+	la::Matrix<double, MemoryDomain> m2(10, 5, 1.2345);
+	la::Matrix<int, MemoryDomain> m3(10, 5, 4);
 }
 
 TYPED_TEST_P(MatrixTests, Copy)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 5, 1.2345f);
-	la::Matrix<float, Provider> m2(m1);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 5, 1.2345f);
+	la::Matrix<float, MemoryDomain> m2(m1);
 
 	ASSERT_TRUE(this->AreEqual(m1, m2));
 
-	la::Matrix<double, Provider> m3(10, 5, 1.2345);
-	la::Matrix<double, Provider> m4(m3);
+	la::Matrix<double, MemoryDomain> m3(10, 5, 1.2345);
+	la::Matrix<double, MemoryDomain> m4(m3);
 
 	ASSERT_TRUE(this->AreEqual(m3, m4));
 
-	la::Matrix<int, Provider> m5(10, 5, 10);
-	la::Matrix<int, Provider> m6(m5);
+	la::Matrix<int, MemoryDomain> m5(10, 5, 10);
+	la::Matrix<int, MemoryDomain> m6(m5);
 
 	ASSERT_TRUE(this->AreEqual(m5, m6));
 }
 
 TYPED_TEST_P(MatrixTests, BracketOperator)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	if constexpr (la::OnHost<Provider>())
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	if constexpr (la::OnHost<MemoryDomain>())
 	{
-		la::Matrix<float, Provider> m1(10, 12, 1.2345f);
+		la::Matrix<float, MemoryDomain> m1(10, 12, 1.2345f);
 		m1[4] = 2.0;
 
 		const auto v2 = m1;
@@ -107,8 +107,8 @@ TYPED_TEST_P(MatrixTests, BracketOperator)
 
 TYPED_TEST_P(MatrixTests, Eye)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	const auto v = la::Eye<float, Provider>(128);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	const auto v = la::Eye<float, MemoryDomain>(128);
 
 	auto _v = v.Get();
 	for (std::size_t i = 0; i < v.Rows(); ++i)
@@ -117,8 +117,8 @@ TYPED_TEST_P(MatrixTests, Eye)
 
 TYPED_TEST_P(MatrixTests, Linspace)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> v = la::LinSpace<float, Provider>(0.0f, 1.0f, 10, 10);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> v = la::LinSpace<float, MemoryDomain>(0.0f, 1.0f, 10, 10);
 
 	auto _v = v.Get();
 	__START_IGNORING_WARNINGS__
@@ -130,8 +130,8 @@ TYPED_TEST_P(MatrixTests, Linspace)
 
 TYPED_TEST_P(MatrixTests, RandomUniform)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	const auto v = la::RandomUniform<float, Provider>(10, 10, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	const auto v = la::RandomUniform<float, MemoryDomain>(10, 10, 1234);
 
 	auto _v = v.Get();
 	for (const auto& iter : _v)
@@ -140,14 +140,14 @@ TYPED_TEST_P(MatrixTests, RandomUniform)
 
 TYPED_TEST_P(MatrixTests, RandomGaussian)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> v = la::RandomGaussian<float, Provider>(10, 10, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> v = la::RandomGaussian<float, MemoryDomain>(10, 10, 1234);
 }
 
 TYPED_TEST_P(MatrixTests, GetColumn)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 5, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 5, 1.2345f);
 
 	for (unsigned j = 0; j < m1.Cols(); ++j)
 	{
@@ -161,12 +161,12 @@ TYPED_TEST_P(MatrixTests, GetColumn)
 
 TYPED_TEST_P(MatrixTests, SetColumn)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 5, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 5, 1.2345f);
 
 	auto _m1 = m1.Get();
 
-	const la::Vector<float, Provider> v1(10, 2.3456f);
+	const la::Vector<float, MemoryDomain> v1(10, 2.3456f);
 
 	auto _v1 = v1.Get();
 	m1.SetColumn(v1, 3);
@@ -192,8 +192,8 @@ TYPED_TEST_P(MatrixTests, SetColumn)
 
 TYPED_TEST_P(MatrixTests, RandomShuffle)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m = la::RandomGaussian<float, Provider>(10, 20, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
 
 	auto _m1 = m.Get();
 
@@ -222,14 +222,14 @@ TYPED_TEST_P(MatrixTests, RandomShuffle)
 
 TYPED_TEST_P(MatrixTests, RandomShufflePair)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m = la::RandomGaussian<float, Provider>(10, 20, 1234);
-	la::Matrix<float, Provider> n = la::RandomGaussian<float, Provider>(15, 20, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
+	la::Matrix<float, MemoryDomain> n = la::RandomGaussian<float, MemoryDomain>(15, 20, 1234);
 
 	auto _m1 = m.Get();
 	auto _n1 = n.Get();
 
-	la::RandomShuffleColumnsPair<float, Provider>(m, n, 2345);
+	la::RandomShuffleColumnsPair<float, MemoryDomain>(m, n, 2345);
 	auto _m2 = m.Get();
 	auto _n2 = n.Get();
 
@@ -271,12 +271,12 @@ TYPED_TEST_P(MatrixTests, RandomShufflePair)
 
 TYPED_TEST_P(MatrixTests, SubMatrix)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m = la::RandomGaussian<float, Provider>(10, 20, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
 
 	const std::size_t nStart = 4;
 	const std::size_t nEnd = 17;
-	la::Matrix<float, Provider> n(m, nStart, nEnd);
+	la::Matrix<float, MemoryDomain> n(m, nStart, nEnd);
 
 	ASSERT_EQ(n.Rows(), m.Rows());
 	ASSERT_EQ(n.Cols(), nEnd - nStart);
@@ -295,8 +295,8 @@ TYPED_TEST_P(MatrixTests, SubMatrix)
 
 TYPED_TEST_P(MatrixTests, Scale)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m = la::RandomGaussian<float, Provider>(10, 20, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
 	const auto _m1 = m.Get();
 	m *= 2.0f;
 	const auto _m2 = m.Get();
@@ -306,9 +306,9 @@ TYPED_TEST_P(MatrixTests, Scale)
 
 TYPED_TEST_P(MatrixTests, ElementWiseProduct)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1 = la::RandomGaussian<float, Provider>(10, 20, 1234);
-	la::Matrix<float, Provider> m2 = la::RandomGaussian<float, Provider>(10, 20, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1 = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
+	la::Matrix<float, MemoryDomain> m2 = la::RandomGaussian<float, MemoryDomain>(10, 20, 1234);
 	const auto _m1 = m1.Get();
 	const auto _m2 = m2.Get();
 	m1.ElementWiseProduct(m2);
@@ -319,9 +319,9 @@ TYPED_TEST_P(MatrixTests, ElementWiseProduct)
 
 TYPED_TEST_P(MatrixTests, ScaleColumns)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m = la::RandomUniform<float, Provider>(10, 100, 1234);
-	la::Vector<float, Provider> v(m.Cols(), 2.0);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m = la::RandomUniform<float, MemoryDomain>(10, 100, 1234);
+	la::Vector<float, MemoryDomain> v(m.Cols(), 2.0);
 
 	auto _v = v.Get();
 	auto _m1 = m.Get();
@@ -339,12 +339,12 @@ TYPED_TEST_P(MatrixTests, ScaleColumns)
 // BLAS
 TYPED_TEST_P(MatrixTests, Add)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> v1 = la::LinSpace<float, Provider>(-1.0, 1.0, 100, 20);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> v1 = la::LinSpace<float, MemoryDomain>(-1.0, 1.0, 100, 20);
 
 	auto _v1 = v1.Get();
 
-	la::Matrix<float, Provider> v2 = la::RandomUniform<float, Provider>(v1.Rows(), v1.Cols(), 1234);
+	la::Matrix<float, MemoryDomain> v2 = la::RandomUniform<float, MemoryDomain>(v1.Rows(), v1.Cols(), 1234);
 
 	auto _v2 = v2.Get();
 
@@ -362,11 +362,11 @@ TYPED_TEST_P(MatrixTests, Add)
 	for (std::size_t i = 0; i < v1.Size(); ++i)
 		ASSERT_NEAR(_v4[i], _v1[i] + 2.0f * _v2[i], 1.2e-7f);
 
-	la::Vector<int, Provider> v5(32, 5);
+	la::Vector<int, MemoryDomain> v5(32, 5);
 
 	auto _v5 = v5.Get();
 
-	la::Vector<int, Provider> v6(32, 7);
+	la::Vector<int, MemoryDomain> v6(32, 7);
 
 	auto _v6 = v6.Get();
 
@@ -394,15 +394,15 @@ TYPED_TEST_P(MatrixTests, Add)
 
 TYPED_TEST_P(MatrixTests, AddMatrix)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	if constexpr (Provider != la::Provider::cuBlas)
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	if constexpr (MemoryDomain != la::MemoryDomain::Device)
 		return;
 
-	la::Matrix<float, Provider> m1 = la::LinSpace<float, Provider>(-1.0f, 1.0f, 100, 100);
+	la::Matrix<float, MemoryDomain> m1 = la::LinSpace<float, MemoryDomain>(-1.0f, 1.0f, 100, 100);
 
 	auto _m1 = m1.Get();
 
-	la::Matrix<float, Provider> m2 = la::RandomUniform<float, Provider>(m1.Rows(), m1.Cols(), 1234);
+	la::Matrix<float, MemoryDomain> m2 = la::RandomUniform<float, MemoryDomain>(m1.Rows(), m1.Cols(), 1234);
 
 	auto _m2 = m2.Get();
 
@@ -424,17 +424,17 @@ TYPED_TEST_P(MatrixTests, AddMatrix)
 
 TYPED_TEST_P(MatrixTests, BroadcastAdd)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1 = la::LinSpace<float, Provider>(-1.0f, 1.0f, 64, 128);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1 = la::LinSpace<float, MemoryDomain>(-1.0f, 1.0f, 64, 128);
 
 	auto _m1 = m1.Get();
 	auto m1Copy = m1;
 
-	la::Vector<float, Provider> v1 = la::RandomUniform<float, Provider>(m1.Rows());
+	la::Vector<float, MemoryDomain> v1 = la::RandomUniform<float, MemoryDomain>(m1.Rows());
 
 	auto _v1 = v1.Get();
 
-	la::Vector<float, Provider> v2 = la::RandomUniform<float, Provider>(m1.Cols());
+	la::Vector<float, MemoryDomain> v2 = la::RandomUniform<float, MemoryDomain>(m1.Cols());
 
 	auto _v2 = v2.Get();
 
@@ -458,8 +458,8 @@ TYPED_TEST_P(MatrixTests, BroadcastAdd)
 
 TYPED_TEST_P(MatrixTests, Reciprocal)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Vector<float, Provider> v1 = la::LinSpace<float, Provider>(1.0, 2.0, 100);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Vector<float, MemoryDomain> v1 = la::LinSpace<float, MemoryDomain>(1.0, 2.0, 100);
 
 	auto _v1 = v1.Get();
 
@@ -472,12 +472,12 @@ TYPED_TEST_P(MatrixTests, Reciprocal)
 
 TYPED_TEST_P(MatrixTests, Multiply)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 10, 1.2345f);
 
 	auto _m1 = m1.Get();
 
-	la::Matrix<float, Provider> m2(10, 10, 9.8765f);
+	la::Matrix<float, MemoryDomain> m2(10, 10, 9.8765f);
 
 	auto _m2 = m2.Get();
 
@@ -499,19 +499,19 @@ TYPED_TEST_P(MatrixTests, Multiply)
 
 TYPED_TEST_P(MatrixTests, SubMultiply)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 10, 1.2345f);
 
 	auto _m1 = m1.Get();
 
-	la::Matrix<float, Provider> m2(10, 10, 9.8765f);
+	la::Matrix<float, MemoryDomain> m2(10, 10, 9.8765f);
 
 	auto _m2 = m2.Get();
 
-	la::Matrix<float, Provider> m3(m1.Rows(), m2.Cols(), -123456789.0f);
+	la::Matrix<float, MemoryDomain> m3(m1.Rows(), m2.Cols(), -123456789.0f);
 	auto _initialM3 = m3.Get();
 
-	la::Matrix<float, Provider> m4 = m1 * m2;
+	la::Matrix<float, MemoryDomain> m4 = m1 * m2;
 	auto _m4 = m4.Get();
 
 	const std::size_t rowStartM1 = 2;
@@ -549,12 +549,12 @@ TYPED_TEST_P(MatrixTests, SubMultiply)
 
 TYPED_TEST_P(MatrixTests, Dot)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> m1(10, 10, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> m1(10, 10, 1.2345f);
 
 	auto _m1 = m1.Get();
 
-	la::Vector<float, Provider> v1(10, 9.8765f);
+	la::Vector<float, MemoryDomain> v1(10, 9.8765f);
 
 	auto _v1 = v1.Get();
 
@@ -573,16 +573,16 @@ TYPED_TEST_P(MatrixTests, Dot)
 
 TYPED_TEST_P(MatrixTests, KroneckerProduct)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Vector<float, Provider> u(64, 0.1f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Vector<float, MemoryDomain> u(64, 0.1f);
 
 	auto _u = u.Get();
 
-	la::Vector<float, Provider> v(128, 0.2f);
+	la::Vector<float, MemoryDomain> v(128, 0.2f);
 
 	auto _v = v.Get();
 
-	la::Matrix<float, Provider> A = la::KroneckerProduct<float, Provider>(u, v, 2.0);
+	la::Matrix<float, MemoryDomain> A = la::KroneckerProduct<float, MemoryDomain>(u, v, 2.0);
 
 	auto _A = A.Get();
 	ASSERT_EQ(A.Rows(), u.Size());
@@ -600,8 +600,8 @@ TYPED_TEST_P(MatrixTests, KroneckerProduct)
 
 TYPED_TEST_P(MatrixTests, RowWiseSum)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A(128, 64);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A(128, 64);
 	A.RandomGaussian(1234);
 
 	const auto rowSum = A.RowWiseSum();
@@ -620,8 +620,8 @@ TYPED_TEST_P(MatrixTests, RowWiseSum)
 
 TYPED_TEST_P(MatrixTests, ColumnWiseSum)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A(128, 64);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A(128, 64);
 	A.RandomGaussian(1234);
 
 	const auto columnSum = A.ColumnWiseSum();
@@ -640,8 +640,8 @@ TYPED_TEST_P(MatrixTests, ColumnWiseSum)
 
 TYPED_TEST_P(MatrixTests, ColumnWiseAbsoluteMinMax)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A = la::LinSpace<float, Provider>(-1.0f, 1.0f, 32, 128);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A = la::LinSpace<float, MemoryDomain>(-1.0f, 1.0f, 32, 128);
 	auto _A = A.Get();
 
 	auto AMin = A.ColumnWiseArgAbsMinimum();
@@ -673,17 +673,17 @@ TYPED_TEST_P(MatrixTests, ColumnWiseAbsoluteMinMax)
 
 TYPED_TEST_P(MatrixTests, TransposeMultiply)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A(64, 128);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A(64, 128);
 	A.RandomUniform();
 
-	la::Matrix<float, Provider> B(64, 32);	  // for A^T * B
+	la::Matrix<float, MemoryDomain> B(64, 32);	  // for A^T * B
 	B.RandomUniform();
 
-	la::Matrix<float, Provider> C(16, 128);	   // for A * C^T
+	la::Matrix<float, MemoryDomain> C(16, 128);	   // for A * C^T
 	C.RandomUniform();
 
-	la::Matrix<float, Provider> D(32, 64);	  // for A^T * D^T
+	la::Matrix<float, MemoryDomain> D(32, 64);	  // for A^T * D^T
 	D.RandomUniform();
 
 	auto ATB = A.Multiply(B, la::MatrixOperation::Transpose, la::MatrixOperation::None);
@@ -735,12 +735,12 @@ TYPED_TEST_P(MatrixTests, TransposeMultiply)
 
 TYPED_TEST_P(MatrixTests, Transpose)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A(3, 4);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A(3, 4);
 	A.LinSpace(0.f, 1.f);
 	const auto a = A.Get();
 
-	la::Matrix<float, Provider> AT = la::Transpose(A);
+	la::Matrix<float, MemoryDomain> AT = la::Transpose(A);
 	ASSERT_EQ(AT.Cols(), A.Rows());
 	ASSERT_EQ(AT.Rows(), A.Cols());
 	ASSERT_EQ(AT.LeadingDimension(), AT.PaddedRows());
@@ -750,7 +750,7 @@ TYPED_TEST_P(MatrixTests, Transpose)
 		for (std::size_t j = 0; j < A.Cols(); ++j)
 			ASSERT_FLOAT_EQ(a[i + j * A.Rows()], at[j + i * AT.Rows()]);
 
-	la::Matrix<float, Provider> A2 = la::ZerosLike(A);
+	la::Matrix<float, MemoryDomain> A2 = la::ZerosLike(A);
 	ASSERT_FLOAT_EQ(A2.AbsoluteMaximum(), 0.0);
 	la::Transpose(A2, AT);
 	ASSERT_EQ(A2.Cols(), A.Cols());
@@ -771,31 +771,31 @@ TYPED_TEST_P(MatrixTests, Transpose)
 
 TYPED_TEST_P(MatrixTests, Serialization)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
-	la::Matrix<float, Provider> v1 = la::RandomGaussian<float, Provider>(10ul, 21ul);
+	la::Matrix<float, MemoryDomain> v1 = la::RandomGaussian<float, MemoryDomain>(10ul, 21ul);
 	std::cout << v1 << std::endl;
 	v1.ToBinaryFile("m1.npy");
 
-	la::Matrix<float, Provider> v2(15, 4, 0.78f);
+	la::Matrix<float, MemoryDomain> v2(15, 4, 0.78f);
 	v2.FromBinaryFile("m1.npy");
 	std::cout << v2 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v1, v2));
 
-	la::Matrix<double, Provider> v3 = la::RandomGaussian<double, Provider>(10ul, 7ul);
+	la::Matrix<double, MemoryDomain> v3 = la::RandomGaussian<double, MemoryDomain>(10ul, 7ul);
 	std::cout << v3 << std::endl;
 	v3.ToBinaryFile("m3.npz", true);
 
-	la::Matrix<double, Provider> v4(15, 13, 0.78);
+	la::Matrix<double, MemoryDomain> v4(15, 13, 0.78);
 	v4.FromBinaryFile("m3.npz", true);
 	std::cout << v4 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v3, v4));
 
-	la::Matrix<int, Provider> v5 = la::LinSpace<int, Provider>(1, 100, 10ul, 13ul);
+	la::Matrix<int, MemoryDomain> v5 = la::LinSpace<int, MemoryDomain>(1, 100, 10ul, 13ul);
 	std::cout << v5 << std::endl;
 	v5.ToBinaryFile("m5.npy");
 
-	la::Matrix<int, Provider> v6(15, 42);
+	la::Matrix<int, MemoryDomain> v6(15, 42);
 	v6.FromBinaryFile("m5.npy");
 	std::cout << v6 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v5, v6));
@@ -804,27 +804,27 @@ TYPED_TEST_P(MatrixTests, Serialization)
 // solvers
 TYPED_TEST_P(MatrixTests, LuSolver)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	auto A = la::RandomGaussian<float, Provider>(10, 10, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	auto A = la::RandomGaussian<float, MemoryDomain>(10, 10, 1234);
 	auto _A = A.Get();
 	for (std::size_t i = 0; i < A.Rows(); ++i)
 		_A[i + i * A.Rows()] += 10.0f;
-	A = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	A = la::Matrix<float, MemoryDomain>(_A, A.Rows(), A.Cols());
 
-	la::PluSolver<la::Dynamic, float, Provider> solver(A);
+	la::PluSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Matrix<float, Provider> b(10, 3, 1.0);
+	la::Matrix<float, MemoryDomain> b(10, 3, 1.0);
 	const auto _b = b.Get();
 	ASSERT_TRUE(solver.Solve(b));
 
 	// verify the matrix hasn't changed
-	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	auto A2 = la::Matrix<float, MemoryDomain>(_A, A.Rows(), A.Cols());
 	ASSERT_TRUE(this->AreEqual(A, A2));
 
 	// verify A * x = b
 	auto bCheck = A * b;
-	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
+	auto b2 = la::Matrix<float, MemoryDomain>(_b, b.Rows(), b.Cols());
 	ASSERT_TRUE(this->AreEqual(bCheck, b2, 3.58e-7f));
 }
 
@@ -833,16 +833,16 @@ TYPED_TEST_P(MatrixTests, LuSolverTestCase)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloat.npy");
 
-	la::PluSolver<la::Dynamic, float, Provider> solver(A);
+	la::PluSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloat.npy");
-	la::Matrix<float, Provider> sol(b.Size(), 1);
+	la::Matrix<float, MemoryDomain> sol(b.Size(), 1);
 	ASSERT_TRUE(solver.Solve(sol, b.AsMatrix()));
 	const auto _sol = sol.Get();
 
@@ -855,16 +855,16 @@ TYPED_TEST_P(MatrixTests, LuSolverTestCaseBigger)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
 
-	la::PluSolver<la::Dynamic, float, Provider> solver(A);
+	la::PluSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
-	la::Matrix<float, Provider> sol(b.Size(), 1);
+	la::Matrix<float, MemoryDomain> sol(b.Size(), 1);
 	ASSERT_TRUE(solver.Solve(sol, b.AsMatrix()));
 	const auto _sol = sol.Get();
 
@@ -874,27 +874,27 @@ TYPED_TEST_P(MatrixTests, LuSolverTestCaseBigger)
 
 TYPED_TEST_P(MatrixTests, QrSolver)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	auto A = la::RandomGaussian<float, Provider>(10, 10, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	auto A = la::RandomGaussian<float, MemoryDomain>(10, 10, 1234);
 	auto _A = A.Get();
 	for (std::size_t i = 0; i < A.Rows(); ++i)
 		_A[i + i * A.Rows()] += 10.0f;
-	A = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	A = la::Matrix<float, MemoryDomain>(_A, A.Rows(), A.Cols());
 
-	la::QrSolver<la::Dynamic, float, Provider> solver(A);
+	la::QrSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Matrix<float, Provider> b(10, 3, 1.0);
+	la::Matrix<float, MemoryDomain> b(10, 3, 1.0);
 	const auto _b = b.Get();
 	ASSERT_TRUE(solver.Solve(b));
 
 	// verify the matrix hasn't changed
-	auto A2 = la::Matrix<float, Provider>(_A, A.Rows(), A.Cols());
+	auto A2 = la::Matrix<float, MemoryDomain>(_A, A.Rows(), A.Cols());
 	ASSERT_TRUE(this->AreEqual(A, A2));
 
 	// verify A * x = b
 	auto bCheck = A * b;
-	auto b2 = la::Matrix<float, Provider>(_b, b.Rows(), b.Cols());
+	auto b2 = la::Matrix<float, MemoryDomain>(_b, b.Rows(), b.Cols());
 	ASSERT_TRUE(this->AreEqual(bCheck, b2, 2e-6f));
 }
 
@@ -903,16 +903,16 @@ TYPED_TEST_P(MatrixTests, QrSolverTestCase)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloat.npy");
 
-	la::QrSolver<la::Dynamic, float, Provider> solver(A);
+	la::QrSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloat.npy");
-	la::Matrix<float, Provider> sol(b.Size(), 1);
+	la::Matrix<float, MemoryDomain> sol(b.Size(), 1);
 	ASSERT_TRUE(solver.Solve(sol, b.AsMatrix()));
 	const auto _sol = sol.Get();
 
@@ -925,16 +925,16 @@ TYPED_TEST_P(MatrixTests, QrSolverTestCaseBigger)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
 
-	la::QrSolver<la::Dynamic, float, Provider> solver(A);
+	la::QrSolver<la::Dynamic, float, MemoryDomain> solver(A);
 	ASSERT_TRUE(solver.IsValid());
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
-	la::Matrix<float, Provider> sol(b.Size(), 1);
+	la::Matrix<float, MemoryDomain> sol(b.Size(), 1);
 	ASSERT_TRUE(solver.Solve(sol, b.AsMatrix()));
 	const auto _sol = sol.Get();
 

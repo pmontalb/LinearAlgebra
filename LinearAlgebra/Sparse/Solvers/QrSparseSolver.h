@@ -7,21 +7,21 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT = MemoryDomain::Device>
 	class QrSparseSolver final
 	{
-		static_assert(ProviderT == la::Provider::cuBlas, "Only cuBlas QR sparse solver is supported at the moment");
+		static_assert(DomainT == MemoryDomain::Device, "QrSparseSolver requires MemoryDomain::Device");
 
 	public:
-		bool Precompute(const SparseMatrix<T, ProviderT>& A) noexcept
+		bool Precompute(const SparseMatrix<T, DomainT>& A) noexcept
 		{
 			_matrix = A.View();
 			return true;
 		}
 
-		[[nodiscard]] Matrix<T, ProviderT> Solve(const MatrixView<const T, ProviderT>& b) noexcept
+		[[nodiscard]] Matrix<T, DomainT> Solve(const MatrixView<const T, DomainT>& b) noexcept
 		{
-			Matrix<T, ProviderT> x(b.Rows(), b.Cols());
+			Matrix<T, DomainT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
@@ -32,13 +32,13 @@ namespace la
 			return x;
 		}
 
-		bool Solve(Matrix<T, ProviderT>& x, const MatrixView<const T, ProviderT>& b) noexcept
+		bool Solve(Matrix<T, DomainT>& x, const MatrixView<const T, DomainT>& b) noexcept
 		{
-			return la::routines::SparseQrSolve<ProviderT>(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), _matrix.NonZeroes(),
+			return la::routines::SparseQrSolve<DomainT>(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), _matrix.NonZeroes(),
 														  b.Data(), b.Cols(), b.LeadingDimension(), x.Data(), x.LeadingDimension());
 		}
 
 	private:
-		SparseMatrixView<const T, ProviderT, SparseFormat::CSR> _matrix {};
+		SparseMatrixView<const T, DomainT, SparseFormat::CSR> _matrix {};
 	};
 }	 // namespace la

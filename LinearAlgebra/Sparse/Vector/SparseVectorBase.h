@@ -12,20 +12,20 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class SparseVector;
 
-	template<typename T, Provider ProviderT>
+	template<typename T, MemoryDomain DomainT>
 	class SparseVectorView;
 
-	template<typename DerivedT, typename T, Provider ProviderT>
+	template<typename DerivedT, typename T, MemoryDomain DomainT>
 	class SparseVectorBase: public detail::SparseVectorBaseTag
 	{
 	public:
 		using ValueType = T;
 		using ScalarType = std::remove_const_t<T>;
 		static constexpr MathDomain Domain = DomainTypeTraits<ScalarType>::Domain;
-		static constexpr Provider ProviderValue = ProviderT;
+		static constexpr MemoryDomain DomainValue = DomainT;
 		static constexpr bool IsMutable = !std::is_const_v<T>;
 
 	protected:
@@ -49,37 +49,37 @@ namespace la
 		[[nodiscard]] constexpr const int* IndicesData() const noexcept { return Self().IndicesDataImpl(); }
 
 		// Dense views over the underlying non-zero values and indices
-		[[nodiscard]] constexpr VectorView<T, ProviderT> Values() noexcept
+		[[nodiscard]] constexpr VectorView<T, DomainT> Values() noexcept
 			requires IsMutable
 		{
-			return VectorView<T, ProviderT>(ValuesData(), NonZeroes(), 1);
+			return VectorView<T, DomainT>(ValuesData(), NonZeroes(), 1);
 		}
-		[[nodiscard]] constexpr VectorView<const ScalarType, ProviderT> Values() const noexcept
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT> Values() const noexcept
 		{
-			return VectorView<const ScalarType, ProviderT>(ValuesData(), NonZeroes(), 1);
+			return VectorView<const ScalarType, DomainT>(ValuesData(), NonZeroes(), 1);
 		}
-		[[nodiscard]] constexpr VectorView<const int, ProviderT> Indices() const noexcept
+		[[nodiscard]] constexpr VectorView<const int, DomainT> Indices() const noexcept
 		{
-			return VectorView<const int, ProviderT>(IndicesData(), NonZeroes(), 1);
+			return VectorView<const int, DomainT>(IndicesData(), NonZeroes(), 1);
 		}
 
-		[[nodiscard]] constexpr SparseVectorView<T, ProviderT> View() noexcept
+		[[nodiscard]] constexpr SparseVectorView<T, DomainT> View() noexcept
 			requires IsMutable;
-		[[nodiscard]] constexpr SparseVectorView<const ScalarType, ProviderT> View() const noexcept;
+		[[nodiscard]] constexpr SparseVectorView<const ScalarType, DomainT> View() const noexcept;
 
 		// Dense conversion
 		[[nodiscard]] std::vector<ScalarType> Get() const noexcept;
-		[[nodiscard]] Vector<ScalarType, ProviderT> AsDense() const noexcept;
+		[[nodiscard]] Vector<ScalarType, DomainT> AsDense() const noexcept;
 
 		// Serialization (.npz archive with "shape", "indices", "data")
 		void ToBinaryFile(const std::filesystem::path& file) const noexcept;
 
 		// BLAS
-		[[nodiscard]] Vector<ScalarType, ProviderT> Add(const VectorView<const ScalarType, ProviderT>& rhs, const ScalarType alpha = ScalarType(1)) const noexcept;
+		[[nodiscard]] Vector<ScalarType, DomainT> Add(const VectorView<const ScalarType, DomainT>& rhs, const ScalarType alpha = ScalarType(1)) const noexcept;
 
 		// WARNING: the functions below require the same sparsity pattern
 		template<SparseVectorExpression OtherVecT>
-		[[nodiscard]] SparseVector<ScalarType, ProviderT> Add(const OtherVecT& rhs, const ScalarType alpha = ScalarType(1)) const noexcept;
+		[[nodiscard]] SparseVector<ScalarType, DomainT> Add(const OtherVecT& rhs, const ScalarType alpha = ScalarType(1)) const noexcept;
 
 		template<SparseVectorExpression OtherVecT>
 		DerivedT& AddEqual(const OtherVecT& rhs, const ScalarType alpha = ScalarType(1)) noexcept

@@ -24,8 +24,8 @@ namespace la
 		using YType = std::remove_cvref_t<decltype(y)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using XType = std::remove_cvref_t<decltype(x)>;
-		static_assert(YType::ProviderValue == AType::ProviderValue);
-		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(YType::DomainValue == AType::DomainValue);
+		static_assert(YType::DomainValue == XType::DomainValue);
 
 		if constexpr (IsHostObject<YType>)
 		{
@@ -75,7 +75,7 @@ namespace la
 	{
 		using BType = std::remove_cvref_t<decltype(b)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
-		static_assert(BType::ProviderValue == AType::ProviderValue);
+		static_assert(BType::DomainValue == AType::DomainValue);
 
 		if constexpr (IsHostObject<BType>)
 			host::cblas::TriangularSolve<T, D, OpM>(b, A);
@@ -90,8 +90,8 @@ namespace la
 		using YType = std::remove_cvref_t<decltype(Y)>;
 		using AType = std::remove_cvref_t<decltype(A)>;
 		using XType = std::remove_cvref_t<decltype(X)>;
-		static_assert(YType::ProviderValue == AType::ProviderValue);
-		static_assert(YType::ProviderValue == XType::ProviderValue);
+		static_assert(YType::DomainValue == AType::DomainValue);
+		static_assert(YType::DomainValue == XType::DomainValue);
 
 		if constexpr (IsHostObject<YType>)
 		{

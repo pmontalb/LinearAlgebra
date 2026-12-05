@@ -21,7 +21,7 @@ namespace la
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 
 		if constexpr (IsHostObject<XType>)
 		{
@@ -170,7 +170,7 @@ namespace la
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 
 		const auto n = CommonSize(x, y);
 		LA_ASSUME(n > 0);
@@ -198,7 +198,7 @@ namespace la
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 
 		const auto n = CommonSize(x, y);
 		LA_ASSUME(n > 0);
@@ -226,7 +226,7 @@ namespace la
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 
 		if constexpr (IsHostObject<XType>)
 		{

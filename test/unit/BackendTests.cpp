@@ -14,16 +14,16 @@ __STOP_IGNORING_WARNINGS__
 
 namespace
 {
-	constexpr la::Provider HostProvider() noexcept
+	constexpr la::MemoryDomain HostDomain() noexcept
 	{
 #if defined(LA_USE_MKL)
-		return la::Provider::Mkl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_OPENBLAS)
-		return la::Provider::OpenBlas;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_AOCL)
-		return la::Provider::Aocl;
+		return la::MemoryDomain::Host;
 #else
-		return la::Provider::BlasLapack;
+		return la::MemoryDomain::Host;
 #endif
 	}
 
@@ -39,7 +39,7 @@ namespace
 	template<typename RealT>
 	void RunCblasLevel1()
 	{
-		constexpr auto P = HostProvider();
+		constexpr auto P = HostDomain();
 		namespace cblas = la::host::cblas;
 
 		la::Vector<RealT, P> x(5);
@@ -82,7 +82,7 @@ namespace
 	template<typename RealT, typename MatT>
 	void RunCblasLevel2()
 	{
-		constexpr auto P = HostProvider();
+		constexpr auto P = HostDomain();
 		namespace cblas = la::host::cblas;
 
 		MatT full(5, 6);
@@ -217,7 +217,7 @@ namespace
 	template<typename RealT, typename MatT>
 	void RunLapacke()
 	{
-		constexpr auto P = HostProvider();
+		constexpr auto P = HostDomain();
 		namespace lapacke = la::host::lapacke;
 
 		MatT Aorig(4, 4);
@@ -312,7 +312,7 @@ TEST(BackendTests, CblasLevel1)
 
 TEST(BackendTests, CblasLevel2)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	RunCblasLevel2<float, la::ColumnWiseMatrix<float, P>>();
 	RunCblasLevel2<float, la::RowWiseMatrix<float, P>>();
 	RunCblasLevel2<double, la::ColumnWiseMatrix<double, P>>();
@@ -321,7 +321,7 @@ TEST(BackendTests, CblasLevel2)
 
 TEST(BackendTests, CblasLevel3)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	RunCblasLevel3<float, la::ColumnWiseMatrix<float, P>, la::ColumnWiseMatrix<float, P>, la::ColumnWiseMatrix<float, P>>();
 	RunCblasLevel3<float, la::RowWiseMatrix<float, P>, la::RowWiseMatrix<float, P>, la::RowWiseMatrix<float, P>>();
 	RunCblasLevel3<float, la::ColumnWiseMatrix<float, P>, la::RowWiseMatrix<float, P>, la::ColumnWiseMatrix<float, P>>();
@@ -334,7 +334,7 @@ TEST(BackendTests, CblasLevel3)
 
 TEST(BackendTests, LapackePluAndCholesky)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	RunLapacke<float, la::ColumnWiseMatrix<float, P>>();
 	RunLapacke<float, la::RowWiseMatrix<float, P>>();
 	RunLapacke<double, la::ColumnWiseMatrix<double, P>>();
@@ -344,7 +344,7 @@ TEST(BackendTests, LapackePluAndCholesky)
 template<typename RealT, typename MatT>
 static void RunLapackeQr()
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	namespace lapacke = la::host::lapacke;
 
 	MatT Aorig(3, 3);
@@ -399,7 +399,7 @@ static void RunLapackeQr()
 template<typename RealT, typename MatT>
 static void RunLapackeSvd()
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	namespace lapacke = la::host::lapacke;
 
 	MatT Aorig(3, 3);
@@ -449,7 +449,7 @@ static void RunLapackeSvd()
 
 TEST(BackendTests, LapackeQr)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	RunLapackeQr<float, la::ColumnWiseMatrix<float, P>>();
 	RunLapackeQr<float, la::RowWiseMatrix<float, P>>();
 	RunLapackeQr<double, la::ColumnWiseMatrix<double, P>>();
@@ -458,7 +458,7 @@ TEST(BackendTests, LapackeQr)
 
 TEST(BackendTests, LapackeSvd)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	RunLapackeSvd<float, la::ColumnWiseMatrix<float, P>>();
 	RunLapackeSvd<float, la::RowWiseMatrix<float, P>>();
 	RunLapackeSvd<double, la::ColumnWiseMatrix<double, P>>();
@@ -467,7 +467,7 @@ TEST(BackendTests, LapackeSvd)
 
 TEST(BackendTests, TensorAllSixLayouts)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	CheckTensorLayout<la::ColumnRowDepthTensor<double, P>>();
 	CheckTensorLayout<la::ColumnDepthRowTensor<double, P>>();
 	CheckTensorLayout<la::RowColumnDepthTensor<double, P>>();
@@ -492,7 +492,7 @@ TEST(BackendTests, Sentinel)
 
 TEST(BackendTests, PortedSolversAndTridiagonalKernels)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	la::ColumnWiseMatrix<double, P> A(3, 3);
 	A(0, 0) = 4.0;
@@ -596,7 +596,7 @@ TEST(BackendTests, PortedSolversAndTridiagonalKernels)
 TEST(BackendTests, HostLevel1AndExtensionsStrided)
 {
 	using namespace la::host::kernel;
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 
 	la::Vector<double, P> src(1500), dst(1500, 0.0);
 	LinSpace(src.Data(), 1.0, 1500.0, 1500);
@@ -746,7 +746,7 @@ TEST(BackendTests, HostLevel1AndExtensionsStrided)
 TEST(BackendTests, HostLevel2GemvAxpyAndDot)
 {
 	using namespace la::host::kernel;
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 
 	// runLength = 61 = 32 + 16 + 8 + 4 + 1 hits Tile<8,1>, <4,2>, <2,4>, <1,8>, and MaskedRow<8>
 	constexpr std::size_t M = 61;
@@ -800,7 +800,7 @@ TEST(BackendTests, HostLevel2GemvAxpyAndDot)
 TEST(BackendTests, HostTridiagonalMultiRhsAndRowWise)
 {
 	using namespace la::host::kernel;
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 
 	// M = 22 exercises Forward/BackwardSubstitution remainder loops, unrolled MultiplyEqual, and ragged Transpose tail
 	constexpr std::size_t M = 22;
@@ -870,7 +870,7 @@ TEST(BackendTests, HostTridiagonalMultiRhsAndRowWise)
 TEST(BackendTests, HostLapackLqAndTriangularSolves)
 {
 	using namespace la::host::kernel;
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 
 	la::ColumnWiseMatrix<double, P> LqA(3, 5, 0.0);
 	for (std::size_t i = 0; i < 3; ++i)
@@ -899,7 +899,7 @@ TEST(BackendTests, HostLapackLqAndTriangularSolves)
 
 TEST(BackendTests, HostLapackInfinityNormSizes)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> infLarge(601, -2.5);
 	EXPECT_DOUBLE_EQ(la::host::kernel::InfinityNorm(infLarge.Data(), 3), 2.5);
 	EXPECT_DOUBLE_EQ(la::host::kernel::InfinityNorm(infLarge.Data(), 30), 2.5);
@@ -908,7 +908,7 @@ TEST(BackendTests, HostLapackInfinityNormSizes)
 
 TEST(BackendTests, HostLapackSingularKernelErrorPaths)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using namespace la::host::kernel;
 
 	la::ColumnWiseMatrix<double, P> singular(2, 2, 0.0);
@@ -930,7 +930,7 @@ TEST(BackendTests, HostLapackSingularKernelErrorPaths)
 
 TEST(BackendTests, HostLapackWideSingularQrErrorPath)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using namespace la::host::kernel;
 
 	la::ColumnWiseMatrix<double, P> wideSingular(2, 3, 0.0);
@@ -941,7 +941,7 @@ TEST(BackendTests, HostLapackWideSingularQrErrorPath)
 
 TEST(BackendTests, HostLapackSingularSolverErrorPaths)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	la::ColumnWiseMatrix<double, P> singular(2, 2, 0.0);
 	la::ColumnWiseMatrix<double, P> rhs(2, 1, 1.0);
@@ -960,7 +960,7 @@ TEST(BackendTests, HostLapackSingularSolverErrorPaths)
 
 TEST(BackendTests, HostLapackWideSvdAndDampedLeastSquares)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using namespace la::host::kernel;
 
 	// Wide matrix SVD hits isTransposed == true in SvdDriver
@@ -992,7 +992,7 @@ TEST(BackendTests, HostLapackWideSvdAndDampedLeastSquares)
 
 TEST(BackendTests, HostTridiagonalBlasLevel3MultiplyAndFma)
 {
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 	constexpr std::size_t M = 10;
 	constexpr std::size_t nCols = 5;
 

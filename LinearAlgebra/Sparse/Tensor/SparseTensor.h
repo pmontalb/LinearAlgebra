@@ -9,13 +9,13 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
-	class SparseTensor: public SparseTensorBase<SparseTensor<T, ProviderT>, T, ProviderT>
+	template<typename T, MemoryDomain DomainT>
+	class SparseTensor: public SparseTensorBase<SparseTensor<T, DomainT>, T, DomainT>
 	{
 		static_assert(!std::is_const_v<T>, "Owning la::SparseTensor<T, ...> must use a non-const T; use la::SparseTensorView<const T, ...> for read-only views");
 
 	public:
-		using SparseTensorBaseType = SparseTensorBase<SparseTensor<T, ProviderT>, T, ProviderT>;
+		using SparseTensorBaseType = SparseTensorBase<SparseTensor<T, DomainT>, T, DomainT>;
 		using ScalarType = typename SparseTensorBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseTensorBaseType::Domain;
 		static constexpr bool IsView = false;
@@ -25,7 +25,7 @@ namespace la
 		// constructors
 		constexpr SparseTensor() noexcept = default;
 		SparseTensor(const std::vector<std::vector<SparseKeyValueTriple>>& keyValueTriples, const std::size_t nRows, const std::size_t nCols) noexcept;
-		explicit SparseTensor(const SparseTensorView<const T, ProviderT>& rhs) noexcept;
+		explicit SparseTensor(const SparseTensorView<const T, DomainT>& rhs) noexcept;
 		SparseTensor(const SparseTensor& rhs) noexcept;
 		SparseTensor(SparseTensor&& rhs) noexcept;
 		SparseTensor& operator=(const SparseTensor& rhs) noexcept;
@@ -38,7 +38,7 @@ namespace la
 		friend SparseTensorBaseType;
 
 		void Release() noexcept;
-		void AllocateAndCopyFrom(const SparseTensorView<const T, ProviderT>& rhs) noexcept;
+		void AllocateAndCopyFrom(const SparseTensorView<const T, DomainT>& rhs) noexcept;
 		void AllocateHandleIfSupported() noexcept;
 		void FreeHandleIfAllocated() noexcept;
 
@@ -65,11 +65,11 @@ namespace la
 	template<typename OStream, SparseTensorExpression TensorT>
 	OStream& operator<<(OStream& os, const TensorT& c);
 
-	template<typename T, Provider ProviderT>
-	using SparseCube = SparseTensor<T, ProviderT>;
+	template<typename T, MemoryDomain DomainT>
+	using SparseCube = SparseTensor<T, DomainT>;
 
-	template<typename T, Provider ProviderT>
-	using SparseCubeView = SparseTensorView<T, ProviderT>;
+	template<typename T, MemoryDomain DomainT>
+	using SparseCubeView = SparseTensorView<T, DomainT>;
 }	 // namespace la
 
 #include "Sparse/Tensor/SparseTensorBase.tpp"

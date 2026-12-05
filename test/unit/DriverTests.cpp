@@ -13,23 +13,23 @@ __STOP_IGNORING_WARNINGS__
 
 namespace
 {
-	constexpr la::Provider HostProvider() noexcept
+	constexpr la::MemoryDomain HostDomain() noexcept
 	{
 #if defined(LA_USE_MKL)
-		return la::Provider::Mkl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_OPENBLAS)
-		return la::Provider::OpenBlas;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_AOCL)
-		return la::Provider::Aocl;
+		return la::MemoryDomain::Host;
 #else
-		return la::Provider::BlasLapack;
+		return la::MemoryDomain::Host;
 #endif
 	}
 
 	template<typename RealT>
-	la::Matrix<RealT, HostProvider()> MakeDiagonallyDominant(const std::size_t n)
+	la::Matrix<RealT, HostDomain()> MakeDiagonallyDominant(const std::size_t n)
 	{
-		la::Matrix<RealT, HostProvider()> A(n, n);
+		la::Matrix<RealT, HostDomain()> A(n, n);
 		for (std::size_t c = 0; c < n; ++c)
 		{
 			for (std::size_t r = 0; r < n; ++r)
@@ -39,9 +39,9 @@ namespace
 	}
 
 	template<typename RealT>
-	la::Matrix<RealT, HostProvider()> MakeSpd(const std::size_t n)
+	la::Matrix<RealT, HostDomain()> MakeSpd(const std::size_t n)
 	{
-		la::Matrix<RealT, HostProvider()> A(n, n);
+		la::Matrix<RealT, HostDomain()> A(n, n);
 		for (std::size_t c = 0; c < n; ++c)
 		{
 			for (std::size_t r = 0; r < n; ++r)
@@ -60,7 +60,7 @@ namespace
 
 TEST(DriverTests, LapackPluLargeDispatch)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	constexpr std::size_t n = 70;	 // > 64 triggers host::lapacke::plu::Factor
 	auto A = MakeDiagonallyDominant<double>(n);
 	const auto ACopy = A;
@@ -79,7 +79,7 @@ TEST(DriverTests, LapackPluLargeDispatch)
 
 TEST(DriverTests, LapackCholeskyLargeDispatch)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	constexpr std::size_t n = 132;	  // > 128 triggers host::lapacke::chol::Factor
 	auto A = MakeSpd<double>(n);
 	const auto ACopy = A;
@@ -97,7 +97,7 @@ TEST(DriverTests, LapackCholeskyLargeDispatch)
 
 TEST(DriverTests, LapackQrLargeDispatch)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	constexpr std::size_t n = 70;	 // > 64 triggers host::lapacke::qr::Factor
 	auto A = MakeDiagonallyDominant<double>(n);
 	const auto ACopy = A;
@@ -116,7 +116,7 @@ TEST(DriverTests, LapackQrLargeDispatch)
 
 TEST(DriverTests, LapackSvdLargeDispatch)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	constexpr std::size_t n = 260;	  // > 256 triggers host::lapacke::svd::Factor
 	auto A = MakeDiagonallyDominant<double>(n);
 	la::Vector<double, P> sigma(n);
@@ -132,7 +132,7 @@ TEST(DriverTests, LapackSvdLargeDispatch)
 
 TEST(DriverTests, PluSolver)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	auto A = MakeDiagonallyDominant<double>(4);
 	la::PluSolver<la::Dynamic, double, P> solver;
 	ASSERT_TRUE(solver.Factor(A));
@@ -149,7 +149,7 @@ TEST(DriverTests, PluSolver)
 
 TEST(DriverTests, QrSolver)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	auto A = MakeDiagonallyDominant<double>(4);
 	la::QrSolver<la::Dynamic, double, P> solver;
 	ASSERT_TRUE(solver.Factor(A));
@@ -166,7 +166,7 @@ TEST(DriverTests, QrSolver)
 
 TEST(DriverTests, TridiagonalSolver)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using tdm = la::TridiagonalMatrix<double, P>;
 	std::vector<typename tdm::Row> rows;
 	rows.emplace_back(0.0, 4.0, -1.0);
@@ -196,7 +196,7 @@ TEST(DriverTests, TridiagonalSolver)
 
 TEST(DriverTests, VectorMatrixTensorLifecycleCoverage)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	// Vector move ctor, self-copy, resize-copy, self-move
 	la::Vector<double, P> v1(3);
@@ -244,7 +244,7 @@ TEST(DriverTests, VectorMatrixTensorLifecycleCoverage)
 
 TEST(DriverTests, VectorBaseEmptyStridedAndPadded)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	// Strided VectorView (Stride > 1)
 	la::Matrix<double, P> mat(3, 4);
@@ -279,7 +279,7 @@ TEST(DriverTests, VectorBaseEmptyStridedAndPadded)
 
 TEST(DriverTests, MatrixBaseEmptyNonContiguousAndPadded)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	// Non-contiguous ColumnMajor and RowMajor MatrixViews
 	la::Matrix<double, P> cm(4, 4);
@@ -307,7 +307,7 @@ TEST(DriverTests, MatrixBaseEmptyNonContiguousAndPadded)
 
 TEST(DriverTests, TensorBaseEmptyNonContiguousAndPadded)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	// Non-contiguous TensorView
 	la::Tensor<double, P> t(4, 4, 4);
@@ -331,7 +331,7 @@ TEST(DriverTests, TensorBaseEmptyNonContiguousAndPadded)
 
 TEST(DriverTests, TridiagonalMatrixTranspose)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using tdm = la::TridiagonalMatrix<double, P>;
 
 	std::vector<typename tdm::Row> rows;
@@ -381,7 +381,7 @@ TEST(DriverTests, TridiagonalMatrixTranspose)
 
 TEST(DriverTests, VectorViewNonContiguousArithmeticAndReductions)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> m1(3, 4);
 	la::Matrix<double, P> m2(3, 4);
 	m1.Fill(2.0);
@@ -413,7 +413,7 @@ TEST(DriverTests, VectorViewNonContiguousArithmeticAndReductions)
 
 TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> m1(4, 4);
 	la::Matrix<double, P> m2(4, 4);
 	m1.Fill(2.0);
@@ -504,7 +504,7 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 
 TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Tensor<double, P> t1(4, 4, 4);
 	la::Tensor<double, P> t2(4, 4, 4);
 	t1.Fill(2.0);
@@ -604,7 +604,7 @@ TEST(DriverTests, TensorViewNonContiguousArithmeticAndReductions)
 
 TEST(DriverTests, BufferMoveAndEdgeCoverage)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 
 	// Empty default-constructed IsContiguous & PaddingSize & non-contiguous operator[]
 	la::Matrix<double, P> m0;
@@ -654,13 +654,13 @@ TEST(DriverTests, EnumStreamOperators)
 	oss << la::LinearSystemSolverType::Null << la::LinearSystemSolverType::Lu << la::LinearSystemSolverType::Qr << '\n';
 	oss << la::MathDomain::Null << la::MathDomain::Int << la::MathDomain::Float << la::MathDomain::Double << la::MathDomain::UnsignedChar << '\n';
 	oss << la::MatrixOperation::None << la::MatrixOperation::Transpose << '\n';
-	oss << la::Provider::Null << la::Provider::Mkl << la::Provider::OpenBlas << la::Provider::Aocl << la::Provider::BlasLapack << la::Provider::cuBlas << '\n';
+	oss << la::MemoryDomain::Host << la::MemoryDomain::Device << '\n';
 	EXPECT_FALSE(oss.str().empty());
 }
 
 TEST(DriverTests, MatrixAndTensorViewEdgeCases)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> m1(4, 4);
 	la::Matrix<double, P> m2(4, 4);
 	m1.Fill(2.0);
@@ -720,7 +720,7 @@ TEST(DriverTests, MatrixAndTensorViewEdgeCases)
 
 TEST(DriverTests, SparseVectorViews)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using Sv = la::SparseVector<double, P>;
 
 	static_assert(la::IsSparseVector<Sv>);
@@ -768,7 +768,7 @@ TEST(DriverTests, SparseVectorViews)
 
 TEST(DriverTests, SparseMatrixViews)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using SmCsr = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	using SmCsc = la::SparseMatrix<double, P, la::SparseFormat::CSC>;
 
@@ -858,7 +858,7 @@ TEST(DriverTests, SparseMatrixViews)
 
 TEST(DriverTests, SparseCgSolver)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using SmCsr = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	constexpr std::size_t n = 6;
 
@@ -947,7 +947,7 @@ TEST(DriverTests, SparseCgSolver)
 
 TEST(DriverTests, SparseBiCgStabSolver)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using SmCsr = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	constexpr std::size_t n = 6;
 
@@ -1026,7 +1026,7 @@ TEST(DriverTests, SparseBiCgStabSolver)
 
 TEST(DriverTests, HostKernelDenseLevel3Multiply)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::ColumnWiseMatrix<double, P> A(3, 3, 2.0);
 	la::ColumnWiseMatrix<double, P> B(3, 3, 3.0);
 	la::ColumnWiseMatrix<double, P> C(3, 3, 1.0);
@@ -1100,7 +1100,7 @@ TEST(DriverTests, HostKernelSparseCsrSpMm)
 
 TEST(DriverTests, RoutinesForwardersDenseLevel1)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	std::vector<double> z { 1.0, -5.0, 2.0, 0.5, -1.0, 4.0 };
 	const std::vector<double> x { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
 	la::routines::AddEqual<P>(z.data(), x.data(), 3, 2, 2, 2.0);
@@ -1116,7 +1116,7 @@ TEST(DriverTests, RoutinesForwardersDenseLevel1)
 
 TEST(DriverTests, RoutinesForwardersDenseLevel2)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
 	const std::vector<double> vec { 1.0, 2.0 };
 	std::vector<double> mvOut(2, 0.0);
@@ -1128,7 +1128,7 @@ TEST(DriverTests, RoutinesForwardersDenseLevel2)
 
 TEST(DriverTests, RoutinesForwardersDenseLevel3)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
 	std::vector<double> mmOut(4, 0.0);
 	la::routines::SubMultiply<P>(mmOut.data(), 2, mat.data(), 2, mat.data(), 2, 2, 2, 2, la::MatrixOperation::None, la::MatrixOperation::None, 1.0, 0.0);
@@ -1137,7 +1137,7 @@ TEST(DriverTests, RoutinesForwardersDenseLevel3)
 
 TEST(DriverTests, RoutinesForwardersDenseLapackLu)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	std::vector<double> luMat { 4.0, 1.0, 2.0, 3.0 };
 	std::vector<int> piv(2, 0);
 	ASSERT_TRUE(la::routines::LuFactorization<P>(luMat.data(), 2, 2, piv.data()));
@@ -1153,7 +1153,7 @@ TEST(DriverTests, RoutinesForwardersDenseLapackLu)
 
 TEST(DriverTests, RoutinesForwardersDenseLapackQr)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	std::vector<double> qrMat { 4.0, 1.0, 2.0, 3.0 };
 	std::vector<double> tau(2, 0.0);
 	std::uintptr_t workPtr = 0;
@@ -1171,7 +1171,7 @@ TEST(DriverTests, RoutinesForwardersDenseLapackQr)
 
 TEST(DriverTests, RoutinesForwardersSparseLapack)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	const std::vector<double> lower { 0.0, -1.0, -1.0 };
 	const std::vector<double> diag { 4.0, 4.0, 4.0 };
 	const std::vector<double> upper { -1.0, -1.0, 0.0 };
@@ -1191,7 +1191,7 @@ TEST(DriverTests, RoutinesForwardersSparseLapack)
 
 TEST(DriverTests, ContiguousTensorViewOperations)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using ViewD = la::TensorView<double, P, la::TensorLayout::RowColSlice>;
 
 	std::vector<double> bufA(2 * 3 * 2, 0.0);
@@ -1256,7 +1256,7 @@ TEST(DriverTests, ContiguousTensorViewOperations)
 
 TEST(DriverTests, ContiguousMatrixViewOperations)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using MatViewD = la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor>;
 
 	std::vector<double> bufA { -3.0, 1.0, 4.0, -2.0 };
@@ -1285,7 +1285,7 @@ TEST(DriverTests, ContiguousMatrixViewOperations)
 
 TEST(DriverTests, SparseTensorMoveAndEmptyCopy)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using St = la::SparseTensor<double, P>;
 
 	St emptySt;
@@ -1308,7 +1308,7 @@ TEST(DriverTests, SparseTensorMoveAndEmptyCopy)
 
 TEST(DriverTests, SparseVectorEmptyAndSelfAssign)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using Sv = la::SparseVector<double, P>;
 
 	Sv emptyFromPairs(std::vector<Sv::SparseKeyValuePair> {}, 5);
@@ -1325,7 +1325,7 @@ TEST(DriverTests, SparseVectorEmptyAndSelfAssign)
 
 TEST(DriverTests, SparseMatrixEmptyAndOverloads)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using Sm = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 
 	Sm zeroRows(std::vector<Sm::SparseKeyValueTriple> {}, 0, 3);
@@ -1347,7 +1347,7 @@ TEST(DriverTests, SparseMatrixEmptyAndOverloads)
 
 TEST(DriverTests, TridiagonalMoveAssignment)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using Tdm = la::TridiagonalMatrix<double, P>;
 
 	Tdm a({ { 0.0, 2.0, -1.0 }, { -1.0, 2.0, 0.0 } });
@@ -1363,7 +1363,7 @@ TEST(DriverTests, TridiagonalMoveAssignment)
 
 TEST(DriverTests, QrSolverSolveWhenInvalid)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::QrSolver<la::Dynamic, double, P> solver;
 	EXPECT_FALSE(solver.IsValid());
 	la::Matrix<double, P> x(2, 1, 1.0);
@@ -1372,7 +1372,7 @@ TEST(DriverTests, QrSolverSolveWhenInvalid)
 
 TEST(DriverTests, RoutinesHostBatchedDotTransposeAndUnitStrideArgAbs)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
 	const std::vector<double> x { 1.0, 1.0 };
 	std::vector<double> y(2, 0.0);
@@ -1387,7 +1387,7 @@ TEST(DriverTests, RoutinesHostBatchedDotTransposeAndUnitStrideArgAbs)
 
 TEST(DriverTests, StaticSizedVectorAndMatrixExtents)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P, 4> sv1(4, 1.0);
 	la::Vector<double, P, 4> sv2(4, 2.0);
 	EXPECT_EQ(la::CommonSize(sv1), 4u);
@@ -1405,7 +1405,7 @@ TEST(DriverTests, StaticSizedVectorAndMatrixExtents)
 
 TEST(DriverTests, ContiguousViewBracketOperators)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	std::vector<double> matBuf { 1.0, 2.0, 3.0, 4.0 };
 	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor> matView(matBuf.data(), 2, 2, 1, 2);
 	matView[2] = 9.0;
@@ -1421,7 +1421,7 @@ TEST(DriverTests, ContiguousViewBracketOperators)
 
 TEST(DriverTests, SparseMatrixZeroNonZeroesGet)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	using Sm = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	Sm emptyNnz(std::vector<Sm::SparseKeyValueTriple> {}, 3, 3);
 	const auto dense = emptyNnz.Get();
@@ -1431,7 +1431,7 @@ TEST(DriverTests, SparseMatrixZeroNonZeroesGet)
 
 TEST(DriverTests, QrSolveInvalidLdaReturnsFalse)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	std::vector<double> qrMat { 4.0, 1.0, 2.0, 3.0 };
 	std::vector<double> tau { 0.0, 0.0 };
 	std::vector<double> rhs { 1.0, 1.0 };

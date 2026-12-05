@@ -2,6 +2,6 @@
 
 int main(int argc, char** argv)
 {
-	Main<la::Provider::cuBlas>(argc, argv);
+	Main<la::MemoryDomain::Device>(argc, argv);
 	return 0;
 }

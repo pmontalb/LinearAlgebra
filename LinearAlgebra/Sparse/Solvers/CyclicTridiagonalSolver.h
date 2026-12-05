@@ -2,7 +2,7 @@
 
 #include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Device/Kernels/Sparse/Lapack/TridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/CyclicTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
@@ -19,29 +19,29 @@ namespace la
 	//   A = A_tilde + u * v^T,
 	// where A_tilde is tridiagonal, topRight = A(0, n - 1), and bottomLeft = A(n - 1, 0).
 	// Unified Host (SIMD) and Device (CUDA, zero D2H/H2D) implementation.
-	template<std::floating_point RealT = double, Provider ProviderT = defaultProvider>
+	template<std::floating_point RealT = double, MemoryDomain DomainT = defaultMemoryDomain>
 	class CyclicTridiagonalSolver final
 	{
 	public:
 		CyclicTridiagonalSolver() noexcept = default;
 
-		CyclicTridiagonalSolver(const TridiagonalMatrix<RealT, ProviderT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
+		CyclicTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
 		{
 			Factor(matrix, bottomLeft, topRight);
 		}
 
-		bool Factor(const TridiagonalMatrix<RealT, ProviderT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
+		bool Factor(const TridiagonalMatrix<RealT, DomainT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
 		{
 			const auto n = matrix.Rows();
 			LA_ASSUME(n >= 2);
 
 			_modified = matrix;
-			auto& diag = const_cast<Vector<RealT, ProviderT>&>(_modified.GetDiagonal());
-			_z = Vector<RealT, ProviderT>(n, RealT { 0 });
-			_scalars = Vector<RealT, ProviderT>(2, RealT { 0 });
+			auto& diag = const_cast<Vector<RealT, DomainT>&>(_modified.GetDiagonal());
+			_z = Vector<RealT, DomainT>(n, RealT { 0 });
+			_scalars = Vector<RealT, DomainT>(2, RealT { 0 });
 
 			bool setupOk = false;
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				setupOk = host::kernel::CyclicShermanMorrisonSetup(diag.Data(), _z.Data(), _scalars.Data(), n, bottomLeft, topRight);
 			else
 				setupOk = routines::cuda::CyclicShermanMorrisonSetup(diag.Data(), _z.Data(), _scalars.Data(), n, bottomLeft, topRight);
@@ -49,7 +49,7 @@ namespace la
 			if (!setupOk || !_tridiagSolver.Factor(_modified) || !_tridiagSolver.Solve(_z))
 				return false;
 
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				_isValid = host::kernel::CyclicShermanMorrisonFinalize(_scalars.Data(), _z.Data(), n);
 			else
 				_isValid = routines::cuda::CyclicShermanMorrisonFinalize(_scalars.Data(), _z.Data(), n);
@@ -101,16 +101,16 @@ namespace la
 	private:
 		[[nodiscard]] bool Update(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld) const noexcept
 		{
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 				return host::kernel::CyclicShermanMorrisonUpdate(data, _z.Data(), _scalars.Data(), nRows, nCols, ld);
 			else
 				return routines::cuda::CyclicShermanMorrisonUpdate(data, _z.Data(), _scalars.Data(), nRows, nCols, ld);
 		}
 
-		TridiagonalMatrix<RealT, ProviderT> _modified {};
-		TridiagonalSolver<RealT, ProviderT> _tridiagSolver {};
-		Vector<RealT, ProviderT> _z {};
-		Vector<RealT, ProviderT> _scalars {};
+		TridiagonalMatrix<RealT, DomainT> _modified {};
+		TridiagonalSolver<RealT, DomainT> _tridiagSolver {};
+		Vector<RealT, DomainT> _z {};
+		Vector<RealT, DomainT> _scalars {};
 		bool _isValid = false;
 	};
 }	 // namespace la

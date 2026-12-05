@@ -34,7 +34,7 @@ namespace la
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(MatT::ProviderValue == PivT::ProviderValue);
+			static_assert(MatT::DomainValue == PivT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 			{
@@ -69,8 +69,8 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using PivT = std::remove_cvref_t<decltype(P)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == PivT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == PivT::DomainValue);
 
 			if constexpr (IsHostObject<RhsT>)
 			{
@@ -135,7 +135,7 @@ namespace la
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
 
 			if constexpr (IsHostObject<RhsT>)
 			{
@@ -169,7 +169,7 @@ namespace la
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(MatT::ProviderValue == TauT::ProviderValue);
+			static_assert(MatT::DomainValue == TauT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 			{
@@ -202,7 +202,7 @@ namespace la
 		{
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(MatT::ProviderValue == TauT::ProviderValue);
+			static_assert(MatT::DomainValue == TauT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 				return Factor(A, tau);
@@ -216,8 +216,8 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == TauT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == TauT::DomainValue);
 
 			if constexpr (IsHostObject<RhsT>)
 			{
@@ -253,8 +253,8 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using TauT = std::remove_cvref_t<decltype(tau)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == TauT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == TauT::DomainValue);
 
 			if constexpr (IsHostObject<RhsT>)
 				return Solve<OpM>(B, A, tau);
@@ -267,7 +267,7 @@ namespace la
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 			{
@@ -301,9 +301,9 @@ namespace la
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
 			using UT = std::remove_cvref_t<decltype(U)>;
 			using VTT = std::remove_cvref_t<decltype(VT)>;
-			static_assert(MatT::ProviderValue == SigmaT::ProviderValue);
-			static_assert(MatT::ProviderValue == UT::ProviderValue);
-			static_assert(MatT::ProviderValue == VTT::ProviderValue);
+			static_assert(MatT::DomainValue == SigmaT::DomainValue);
+			static_assert(MatT::DomainValue == UT::DomainValue);
+			static_assert(MatT::DomainValue == VTT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 			{
@@ -352,9 +352,9 @@ namespace la
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
 			using UT = std::remove_cvref_t<decltype(U)>;
 			using VTT = std::remove_cvref_t<decltype(VT)>;
-			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
-			static_assert(RhsT::ProviderValue == UT::ProviderValue);
-			static_assert(RhsT::ProviderValue == VTT::ProviderValue);
+			static_assert(RhsT::DomainValue == SigmaT::DomainValue);
+			static_assert(RhsT::DomainValue == UT::DomainValue);
+			static_assert(RhsT::DomainValue == VTT::DomainValue);
 
 			if constexpr (IsHostObject<RhsT>)
 			{
@@ -389,8 +389,8 @@ namespace la
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
 			using SigmaT = std::remove_cvref_t<decltype(sigma)>;
-			static_assert(RhsT::ProviderValue == MatT::ProviderValue);
-			static_assert(RhsT::ProviderValue == SigmaT::ProviderValue);
+			static_assert(RhsT::DomainValue == MatT::DomainValue);
+			static_assert(RhsT::DomainValue == SigmaT::DomainValue);
 
 			if constexpr (IsHostObject<MatT>)
 				return host::lapacke::svd::Solve(B, A, sigma, singularValueTolerance);

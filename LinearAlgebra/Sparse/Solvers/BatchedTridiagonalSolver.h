@@ -2,7 +2,7 @@
 
 #include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/BatchedTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
@@ -17,12 +17,12 @@
 
 namespace la
 {
-	template<std::floating_point T, Provider ProviderT = defaultProvider>
+	template<std::floating_point T, MemoryDomain DomainT = defaultMemoryDomain>
 	class BatchedTridiagonalSolver final
 	{
 	public:
 		BatchedTridiagonalSolver() noexcept = default;
-		explicit BatchedTridiagonalSolver(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept { Precompute(A); }
+		explicit BatchedTridiagonalSolver(const StridedTridiagonalMatrices<T, DomainT>& A) noexcept { Precompute(A); }
 
 		BatchedTridiagonalSolver(const BatchedTridiagonalSolver&) = delete;
 		BatchedTridiagonalSolver& operator=(const BatchedTridiagonalSolver&) = delete;
@@ -31,7 +31,7 @@ namespace la
 
 		~BatchedTridiagonalSolver() noexcept { ReleaseWorkBuffer(); }
 
-		bool Precompute(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept
+		bool Precompute(const StridedTridiagonalMatrices<T, DomainT>& A) noexcept
 		{
 			ReleaseWorkBuffer();
 			_nRows = A.Rows();
@@ -39,7 +39,7 @@ namespace la
 			LA_ASSUME(_nRows >= 1);
 			LA_ASSUME(_nBatches >= 1);
 
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 			{
 				const auto& lowerMat = A.GetLowerDiagonals();
 				const auto& diagMat = A.GetDiagonals();
@@ -63,14 +63,14 @@ namespace la
 			return true;
 		}
 
-		bool Factor(const StridedTridiagonalMatrices<T, ProviderT>& A) noexcept { return Precompute(A); }
+		bool Factor(const StridedTridiagonalMatrices<T, DomainT>& A) noexcept { return Precompute(A); }
 
 		template<IsColumnWiseMatrix MatT>
 		bool SolveInPlace(MatT&& x) const noexcept
 		{
 			LA_ASSUME(x.Rows() == _nRows);
 			LA_ASSUME(x.Cols() == _nBatches);
-			if constexpr (OnHost<ProviderT>())
+			if constexpr (OnHost<DomainT>())
 			{
 				host::kernel::SolveBatchedColumnWise(x.Data(), _lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), _tileScratch.data(), _nRows, _nBatches,
 													 x.LeadingDimension());
@@ -79,7 +79,7 @@ namespace la
 			else
 			{
 #ifdef LA_USE_CUDA
-				la::routines::BatchedTridiagonalSolver<ProviderT>(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
+				la::routines::BatchedTridiagonalSolver<DomainT>(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
 																  MatrixOperation::None);
 				return true;
 #else
@@ -96,9 +96,9 @@ namespace la
 			return SolveInPlace(x);
 		}
 
-		[[nodiscard]] Matrix<T, ProviderT> Solve(const Matrix<T, ProviderT>& b) const noexcept
+		[[nodiscard]] Matrix<T, DomainT> Solve(const Matrix<T, DomainT>& b) const noexcept
 		{
-			Matrix<T, ProviderT> x(b.Rows(), b.Cols());
+			Matrix<T, DomainT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
 			{
 				// LCOV_EXCL_START
@@ -112,14 +112,14 @@ namespace la
 	private:
 		void ReleaseWorkBuffer() noexcept
 		{
-			if constexpr (OnDevice<ProviderT>())
+			if constexpr (OnDevice<DomainT>())
 			{
 #ifdef LA_USE_CUDA
 				if (_workPtr != 0x0)
 				{
 					// NOLINTNEXTLINE
 					auto* ptr = reinterpret_cast<T*>(_workPtr);
-					la::routines::Free<ProviderT>(ptr);
+					la::routines::Free<DomainT>(ptr);
 					_workPtr = 0x0;
 					_workSize = 0;
 				}

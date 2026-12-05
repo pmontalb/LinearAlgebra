@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Routines/Device/Cuda/MemoryManager.h"
 #include "Utilities/Assert.h"
 
@@ -9,40 +9,40 @@
 
 namespace la::routines::device
 {
-	template<Provider ProviderT, typename T>
+	template<MemoryDomain DomainT, typename T>
 	LA_ALWAYS_INLINE void Alloc(T*& ptr, const std::size_t count) noexcept
 	{
-		static_assert(OnDevice<ProviderT>());
+		static_assert(OnDevice<DomainT>());
 		LA_ASSUME(ptr == nullptr);
 		LA_ASSUME(count > 0);
 
 		void* raw = nullptr;
-		if constexpr (ProviderT == Provider::cuBlas)
+		if constexpr (DomainT == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::Alloc(raw, count * sizeof(T)))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<DomainT>();
 
 		ptr = static_cast<T*>(raw);
 		LA_ASSUME(ptr != nullptr);
 	}
 
-	template<Provider ProviderT, typename T>
+	template<MemoryDomain DomainT, typename T>
 	LA_ALWAYS_INLINE void Free(T*& ptr) noexcept
 	{
-		static_assert(OnDevice<ProviderT>());
+		static_assert(OnDevice<DomainT>());
 		LA_ASSUME(ptr != nullptr);
 
 		void* raw = ptr;
-		if constexpr (ProviderT == Provider::cuBlas)
+		if constexpr (DomainT == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::Free(raw))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<ProviderT>();
+			StaticAssertFail<DomainT>();
 
 		ptr = nullptr;
 	}

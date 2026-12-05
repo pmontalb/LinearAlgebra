@@ -29,13 +29,13 @@ namespace la
 		}
 	};
 
-	template<typename T, Provider ProviderT, SparseFormat FormatT>
-	class SparseMatrix: public SparseMatrixBase<SparseMatrix<T, ProviderT, FormatT>, T, ProviderT, FormatT>
+	template<typename T, MemoryDomain DomainT, SparseFormat FormatT>
+	class SparseMatrix: public SparseMatrixBase<SparseMatrix<T, DomainT, FormatT>, T, DomainT, FormatT>
 	{
 		static_assert(!std::is_const_v<T>, "Owning la::SparseMatrix<T, ...> must use a non-const T; use la::SparseMatrixView<const T, ...> for read-only views");
 
 	public:
-		using SparseMatrixBaseType = SparseMatrixBase<SparseMatrix<T, ProviderT, FormatT>, T, ProviderT, FormatT>;
+		using SparseMatrixBaseType = SparseMatrixBase<SparseMatrix<T, DomainT, FormatT>, T, DomainT, FormatT>;
 		using ScalarType = typename SparseMatrixBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseMatrixBaseType::Domain;
 		static constexpr SparseFormat Format = FormatT;
@@ -50,7 +50,7 @@ namespace la
 		explicit SparseMatrix(const std::vector<SparseKeyValueTriple>& keyValueTriples, const std::size_t nRows, const std::size_t nCols) noexcept;
 		explicit SparseMatrix(const std::vector<T>& values, const std::vector<int>& innerIndices, const std::vector<int>& outerPointers, const std::size_t nRows,
 							  const std::size_t nCols) noexcept;
-		explicit SparseMatrix(const SparseMatrixView<const T, ProviderT, FormatT>& rhs) noexcept;
+		explicit SparseMatrix(const SparseMatrixView<const T, DomainT, FormatT>& rhs) noexcept;
 		SparseMatrix(const SparseMatrix& rhs) noexcept;
 		SparseMatrix(SparseMatrix&& rhs) noexcept;
 		SparseMatrix& operator=(const SparseMatrix& rhs) noexcept;
@@ -66,7 +66,7 @@ namespace la
 		friend SparseMatrixBaseType;
 
 		void Release() noexcept;
-		void AllocateAndCopyFrom(const SparseMatrixView<const T, ProviderT, FormatT>& rhs) noexcept;
+		void AllocateAndCopyFrom(const SparseMatrixView<const T, DomainT, FormatT>& rhs) noexcept;
 		void AllocateHandleIfSupported() noexcept;
 		void FreeHandleIfAllocated() noexcept;
 
@@ -92,27 +92,27 @@ namespace la
 	template<typename OStream, SparseMatrixExpression MatT>
 	OStream& operator<<(OStream& os, const MatT& m);
 
-	template<typename T, Provider ProviderT, SparseFormat FormatT = SparseFormat::CSR>
-	[[nodiscard]] SparseMatrix<T, ProviderT, FormatT> SparseEye(const std::size_t nRows) noexcept;
+	template<typename T, MemoryDomain DomainT, SparseFormat FormatT = SparseFormat::CSR>
+	[[nodiscard]] SparseMatrix<T, DomainT, FormatT> SparseEye(const std::size_t nRows) noexcept;
 
 	template<SparseMatrixExpression MatT>
-	[[nodiscard]] Vector<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::ProviderValue> operator*(
+	[[nodiscard]] Vector<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue> operator*(
 		const MatT& lhs,
-		const std::type_identity_t<VectorView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::ProviderValue>>& rhs) noexcept;
+		const std::type_identity_t<VectorView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept;
 
 	template<SparseMatrixExpression MatT>
-	[[nodiscard]] Matrix<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::ProviderValue> operator*(
+	[[nodiscard]] Matrix<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue> operator*(
 		const MatT& lhs,
-		const std::type_identity_t<MatrixView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::ProviderValue>>& rhs) noexcept;
+		const std::type_identity_t<MatrixView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept;
 
 	template<SparseMatrixExpression LhsMatT, SparseMatrixExpression RhsMatT>
 		requires (std::same_as<typename std::remove_cvref_t<LhsMatT>::ScalarType, typename std::remove_cvref_t<RhsMatT>::ScalarType> &&
-				  std::remove_cvref_t<LhsMatT>::ProviderValue == std::remove_cvref_t<RhsMatT>::ProviderValue && OnHost<std::remove_cvref_t<LhsMatT>::ProviderValue>())
-	[[nodiscard]] SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::ProviderValue, SparseFormat::CSR> operator*(const LhsMatT& lhs,
+				  std::remove_cvref_t<LhsMatT>::DomainValue == std::remove_cvref_t<RhsMatT>::DomainValue && OnHost<std::remove_cvref_t<LhsMatT>::DomainValue>())
+	[[nodiscard]] SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, SparseFormat::CSR> operator*(const LhsMatT& lhs,
 																																							 const RhsMatT& rhs) noexcept;
 
 	template<SparseMatrixExpression LhsMatT, SparseMatrixExpression RhsMatT>
-	[[nodiscard]] SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::ProviderValue, std::remove_cvref_t<LhsMatT>::Format> operator+(
+	[[nodiscard]] SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, std::remove_cvref_t<LhsMatT>::Format> operator+(
 		const LhsMatT& lhs, const RhsMatT& rhs) noexcept;
 }	 // namespace la
 

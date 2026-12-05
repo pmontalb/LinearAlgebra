@@ -8,7 +8,7 @@
 
 #include "IgnoreWarning.h"
 
-template<typename ProviderT>
+template<typename DomainT>
 class CubeTests: public ::testing::Test
 {
 public:
@@ -41,37 +41,37 @@ TYPED_TEST_SUITE_P(CubeTests);
 
 TYPED_TEST_P(CubeTests, Allocation)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> c1(10, 5, 4, 1.2345f);
-	la::Cube<double, Provider> c2(10, 5, 4, 1.2345);
-	la::Cube<int, Provider> c3(10, 5, 4, 10);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> c1(10, 5, 4, 1.2345f);
+	la::Cube<double, MemoryDomain> c2(10, 5, 4, 1.2345);
+	la::Cube<int, MemoryDomain> c3(10, 5, 4, 10);
 }
 
 TYPED_TEST_P(CubeTests, Copy)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> m1(10, 5, 2, 1.2345f);
-	la::Cube<float, Provider> m2(m1);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> m1(10, 5, 2, 1.2345f);
+	la::Cube<float, MemoryDomain> m2(m1);
 
 	ASSERT_TRUE(this->AreEqual(m1, m2, 1e-7f));
 
-	la::Cube<double, Provider> m3(10, 5, 3, 1.2345);
-	la::Cube<double, Provider> m4(m3);
+	la::Cube<double, MemoryDomain> m3(10, 5, 3, 1.2345);
+	la::Cube<double, MemoryDomain> m4(m3);
 
 	ASSERT_TRUE(this->AreEqual(m3, m4, 1e-7));
 
-	la::Cube<int, Provider> m5(10, 5, 7, 10);
-	la::Cube<int, Provider> m6(m5);
+	la::Cube<int, MemoryDomain> m5(10, 5, 7, 10);
+	la::Cube<int, MemoryDomain> m6(m5);
 
 	ASSERT_TRUE(this->AreEqual(m5, m6, 0));
 }
 
 TYPED_TEST_P(CubeTests, BracketOperator)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	if constexpr (la::OnHost<Provider>())
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	if constexpr (la::OnHost<MemoryDomain>())
 	{
-		la::Cube<float, Provider> m1(10, 12, 6, 1.2345f);
+		la::Cube<float, MemoryDomain> m1(10, 12, 6, 1.2345f);
 		m1[4] = 2.0;
 
 		const auto v2 = m1;
@@ -90,8 +90,8 @@ TYPED_TEST_P(CubeTests, BracketOperator)
 
 TYPED_TEST_P(CubeTests, Linspace)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> v = la::LinSpace<float, Provider>(0.0f, 1.0f, 10, 10, 2);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> v = la::LinSpace<float, MemoryDomain>(0.0f, 1.0f, 10, 10, 2);
 
 	auto _v = v.Get();
 	__START_IGNORING_WARNINGS__
@@ -103,8 +103,8 @@ TYPED_TEST_P(CubeTests, Linspace)
 
 TYPED_TEST_P(CubeTests, RandomUniform)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	const auto v = la::RandomUniform<float, Provider>(10, 10, 2, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	const auto v = la::RandomUniform<float, MemoryDomain>(10, 10, 2, 1234);
 
 	auto _v = v.Get();
 	for (const auto& iter : _v)
@@ -113,14 +113,14 @@ TYPED_TEST_P(CubeTests, RandomUniform)
 
 TYPED_TEST_P(CubeTests, RandomGaussian)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> v = la::RandomGaussian<float, Provider>(10, 10, 2, 1234);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> v = la::RandomGaussian<float, MemoryDomain>(10, 10, 2, 1234);
 }
 
 TYPED_TEST_P(CubeTests, GetMatrix)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> m1(10, 5, 2, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> m1(10, 5, 2, 1.2345f);
 
 	for (std::size_t k = 0; k < m1.Matrices(); ++k)
 	{
@@ -134,12 +134,12 @@ TYPED_TEST_P(CubeTests, GetMatrix)
 
 TYPED_TEST_P(CubeTests, SetMatrix)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<float, Provider> m1(10, 5, 4, 1.2345f);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<float, MemoryDomain> m1(10, 5, 4, 1.2345f);
 
 	auto _m1 = m1.Get();
 
-	const la::Matrix<float, Provider> v1(10, 5, 2.3456f);
+	const la::Matrix<float, MemoryDomain> v1(10, 5, 2.3456f);
 
 	auto _v1 = v1.Get();
 	m1.GetMatrix(3) = v1;
@@ -166,18 +166,18 @@ TYPED_TEST_P(CubeTests, SetMatrix)
 
 TYPED_TEST_P(CubeTests, KroneckerProduct)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 	static constexpr auto nCubes = 64;
 
-	la::Matrix<float, Provider> u(128, nCubes, 1.0);
+	la::Matrix<float, MemoryDomain> u(128, nCubes, 1.0);
 	u.RandomUniform();
 	auto _u = u.Get();
 
-	la::Matrix<float, Provider> v(32, nCubes, 2.0);
+	la::Matrix<float, MemoryDomain> v(32, nCubes, 2.0);
 	v.RandomGaussian();
 	auto _v = v.Get();
 
-	la::Cube<float, Provider> A = la::KroneckerProduct(u, v, 1.0f);
+	la::Cube<float, MemoryDomain> A = la::KroneckerProduct(u, v, 1.0f);
 	auto _A = A.Get();
 	ASSERT_EQ(A.Rows(), u.Rows());
 	ASSERT_EQ(A.Cols(), v.Rows());
@@ -198,8 +198,8 @@ TYPED_TEST_P(CubeTests, KroneckerProduct)
 
 TYPED_TEST_P(CubeTests, CubeWiseSum)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
-	la::Cube<double, Provider> T(17, 7, 21);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
+	la::Cube<double, MemoryDomain> T(17, 7, 21);
 	T.RandomGaussian();
 
 	const auto _T = T.Get();
@@ -223,14 +223,14 @@ TYPED_TEST_P(CubeTests, CubeWiseSum)
 
 TYPED_TEST_P(CubeTests, BatchedMultiply)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	// single batch
 	{
-		la::Cube<float, Provider> T1(4, 3, 1);
+		la::Cube<float, MemoryDomain> T1(4, 3, 1);
 		T1.RandomGaussian();
 
-		la::Cube<float, Provider> T2(3, 5, 1);
+		la::Cube<float, MemoryDomain> T2(3, 5, 1);
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedMultiply(T2);
@@ -254,10 +254,10 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 		ASSERT_TRUE(this->AreEqual(A, A4, 1e-8f));
 	}
 	{
-		la::Cube<double, Provider> T1(4, 3, 1);
+		la::Cube<double, MemoryDomain> T1(4, 3, 1);
 		T1.RandomGaussian();
 
-		la::Cube<double, Provider> T2(3, 5, 1);
+		la::Cube<double, MemoryDomain> T2(3, 5, 1);
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedMultiply(T2);
@@ -283,10 +283,10 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 
 	// multiple batches (has to be the same # of matrices as lhs)
 	{
-		la::Cube<float, Provider> T1(4, 3, 5);
+		la::Cube<float, MemoryDomain> T1(4, 3, 5);
 		T1.RandomGaussian();
 
-		la::Cube<float, Provider> T2(3, 5, T1.Matrices());
+		la::Cube<float, MemoryDomain> T2(3, 5, T1.Matrices());
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedMultiply(T2);
@@ -298,10 +298,10 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 		}
 	}
 	{
-		la::Cube<double, Provider> T1(4, 3, 5);
+		la::Cube<double, MemoryDomain> T1(4, 3, 5);
 		T1.RandomGaussian();
 
-		la::Cube<double, Provider> T2(3, 5, T1.Matrices());
+		la::Cube<double, MemoryDomain> T2(3, 5, T1.Matrices());
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedMultiply(T2);
@@ -316,14 +316,14 @@ TYPED_TEST_P(CubeTests, BatchedMultiply)
 
 TYPED_TEST_P(CubeTests, BatchedDot)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
 	// single batch
 	{
-		la::Cube<float, Provider> T1(4, 3, 1);
+		la::Cube<float, MemoryDomain> T1(4, 3, 1);
 		T1.RandomGaussian();
 
-		la::Matrix<float, Provider> T2(3, 1);
+		la::Matrix<float, MemoryDomain> T2(3, 1);
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedDot(T2);
@@ -341,10 +341,10 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 		// no case of a single matrix dot multiple vectors, as that's just gemm
 	}
 	{
-		la::Cube<double, Provider> T1(4, 3, 1);
+		la::Cube<double, MemoryDomain> T1(4, 3, 1);
 		T1.RandomGaussian();
 
-		la::Matrix<double, Provider> T2(3, 1);
+		la::Matrix<double, MemoryDomain> T2(3, 1);
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedDot(T2);
@@ -364,10 +364,10 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 
 	// multiple batches (has to be the same # of columns as lhs)
 	{
-		la::Cube<float, Provider> T1(4, 3, 5);
+		la::Cube<float, MemoryDomain> T1(4, 3, 5);
 		T1.RandomGaussian();
 
-		la::Matrix<float, Provider> T2(3, T1.Matrices());
+		la::Matrix<float, MemoryDomain> T2(3, T1.Matrices());
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedDot(T2);
@@ -379,10 +379,10 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 		}
 	}
 	{
-		la::Cube<double, Provider> T1(4, 3, 5);
+		la::Cube<double, MemoryDomain> T1(4, 3, 5);
 		T1.RandomGaussian();
 
-		la::Matrix<double, Provider> T2(3, T1.Matrices());
+		la::Matrix<double, MemoryDomain> T2(3, T1.Matrices());
 		T2.RandomGaussian();
 
 		auto A = T1.BatchedDot(T2);
@@ -397,31 +397,31 @@ TYPED_TEST_P(CubeTests, BatchedDot)
 
 TYPED_TEST_P(CubeTests, Serialization)
 {
-	static constexpr auto Provider = static_cast<la::Provider>(TypeParam::value);
+	static constexpr auto MemoryDomain = static_cast<la::MemoryDomain>(TypeParam::value);
 
-	la::Cube<float, Provider> v1 = la::RandomGaussian<float, Provider>(10ul, 21ul, 3ul);
+	la::Cube<float, MemoryDomain> v1 = la::RandomGaussian<float, MemoryDomain>(10ul, 21ul, 3ul);
 	std::cout << v1 << std::endl;
 	v1.ToBinaryFile("c1.npy");
 
-	la::Cube<float, Provider> v2(15, 4, 3, 0.78f);
+	la::Cube<float, MemoryDomain> v2(15, 4, 3, 0.78f);
 	v2.FromBinaryFile("c1.npy");
 	std::cout << v2 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v1, v2, Traits<float>::tolerance));
 
-	la::Cube<double, Provider> v3 = la::RandomGaussian<double, Provider>(10ul, 7ul, 2ul);
+	la::Cube<double, MemoryDomain> v3 = la::RandomGaussian<double, MemoryDomain>(10ul, 7ul, 2ul);
 	std::cout << v3 << std::endl;
 	v3.ToBinaryFile("c3.npz", true);
 
-	la::Cube<double, Provider> v4(15, 13, 7, 0.78);
+	la::Cube<double, MemoryDomain> v4(15, 13, 7, 0.78);
 	v4.FromBinaryFile("c3.npz", true);
 	std::cout << v4 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v3, v4, Traits<double>::tolerance));
 
-	la::Cube<int, Provider> v5 = la::LinSpace<int, Provider>(1, 100, 10ul, 13ul, 10ul);
+	la::Cube<int, MemoryDomain> v5 = la::LinSpace<int, MemoryDomain>(1, 100, 10ul, 13ul, 10ul);
 	std::cout << v5 << std::endl;
 	v5.ToBinaryFile("c5.npy");
 
-	la::Cube<int, Provider> v6(15, 42, 23);
+	la::Cube<int, MemoryDomain> v6(15, 42, 23);
 	v6.FromBinaryFile("c5.npy");
 	std::cout << v6 << std::endl;
 	ASSERT_TRUE(this->AreEqual(v5, v6, 0));

@@ -8,7 +8,7 @@
 
 #include "Sparse/Solvers/PardisoLuSparseSolver.h"
 
-using MklType = std::integral_constant<int, static_cast<int>(la::Provider::Mkl)>;
+using MklType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__
@@ -27,11 +27,11 @@ class PardisoSolverTests: public SparseMatrixTests<MklType>
 
 TEST_F(PardisoSolverTests, SparseLuSolver)
 {
-	static constexpr auto Provider = la::Provider::Mkl;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Host;
 	static constexpr auto N = 10;
 
 	{
-		using sm = la::SparseMatrix<float, Provider>;
+		using sm = la::SparseMatrix<float, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0f);
 		triples.emplace_back(0, 1, -2.0f);
@@ -44,9 +44,9 @@ TEST_F(PardisoSolverTests, SparseLuSolver)
 		triples.emplace_back(N - 1, N - 2, -3.0f);
 		triples.emplace_back(N - 1, N - 1, -4.0f);
 		auto m1 = sm(triples, N, N);
-		const auto m2 = la::LinSpace<float, Provider>(1.0f, 2.0f, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<float, MemoryDomain>(1.0f, 2.0f, m1.Rows(), m1.Cols());
 
-		la::PardisoLuSparseSolver<float, Provider> solver;
+		la::PardisoLuSparseSolver<float, MemoryDomain> solver;
 		solver.Precompute(m1);
 		const auto x = solver.Solve(m2);
 		const auto m2Golden = m1 * x;
@@ -54,7 +54,7 @@ TEST_F(PardisoSolverTests, SparseLuSolver)
 	}
 
 	{
-		using sm = la::SparseMatrix<double, Provider>;
+		using sm = la::SparseMatrix<double, MemoryDomain>;
 		std::vector<typename sm::SparseKeyValueTriple> triples;
 		triples.emplace_back(0, 0, -1.0);
 		triples.emplace_back(0, 1, -2.0);
@@ -67,9 +67,9 @@ TEST_F(PardisoSolverTests, SparseLuSolver)
 		triples.emplace_back(N - 1, N - 2, -3.0);
 		triples.emplace_back(N - 1, N - 1, -4.0);
 		auto m1 = sm(triples, N, N);
-		const auto m2 = la::LinSpace<double, Provider>(1.0, 2.0, m1.Rows(), m1.Cols());
+		const auto m2 = la::LinSpace<double, MemoryDomain>(1.0, 2.0, m1.Rows(), m1.Cols());
 
-		la::PardisoLuSparseSolver<double, Provider> solver;
+		la::PardisoLuSparseSolver<double, MemoryDomain> solver;
 		solver.Precompute(m1);
 		const auto x = solver.Solve(m2);
 		const auto m2Golden = m1 * x;
@@ -82,12 +82,12 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCase)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = la::Provider::Mkl;
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Host;
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloat.npy");
 
 	const auto _A = A.Get();
-	std::vector<typename la::SparseMatrix<float, Provider>::SparseKeyValueTriple> triples;
+	std::vector<typename la::SparseMatrix<float, MemoryDomain>::SparseKeyValueTriple> triples;
 	for (std::size_t i = 0; i < A.Rows(); ++i)
 	{
 		for (std::size_t j = 0; j < A.Cols(); ++j)
@@ -97,13 +97,13 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCase)
 		}
 	}
 
-	la::SparseMatrix<float, Provider> spA(triples, A.Rows(), A.Cols());
+	la::SparseMatrix<float, MemoryDomain> spA(triples, A.Rows(), A.Cols());
 	ASSERT_FLOAT_EQ((spA.AsDense() - A).AbsoluteMaximum(), 0.0f);
 
-	la::PardisoLuSparseSolver<float, Provider> sparseSolver;
+	la::PardisoLuSparseSolver<float, MemoryDomain> sparseSolver;
 	ASSERT_TRUE(sparseSolver.Precompute(spA));
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloat.npy");
 
 	const auto sol = sparseSolver.Solve(b.AsMatrix());
@@ -117,12 +117,12 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCaseBigger)
 	std::filesystem::path path = testing::UnitTest::GetInstance()->current_test_info()->file();
 	const auto filePath = path.parent_path().string() + "/Data/";
 
-	static constexpr auto Provider = la::Provider::Mkl;
-	la::Matrix<float, Provider> A;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Host;
+	la::Matrix<float, MemoryDomain> A;
 	A.FromBinaryFile(filePath + "InvertibleMatrixFloatBigger.npy");
 
 	const auto _A = A.Get();
-	std::vector<typename la::SparseMatrix<float, Provider>::SparseKeyValueTriple> triples;
+	std::vector<typename la::SparseMatrix<float, MemoryDomain>::SparseKeyValueTriple> triples;
 	for (std::size_t i = 0; i < A.Rows(); ++i)
 	{
 		for (std::size_t j = 0; j < A.Cols(); ++j)
@@ -132,13 +132,13 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCaseBigger)
 		}
 	}
 
-	la::SparseMatrix<float, Provider> spA(triples, A.Rows(), A.Cols());
+	la::SparseMatrix<float, MemoryDomain> spA(triples, A.Rows(), A.Cols());
 	ASSERT_FLOAT_EQ((spA.AsDense() - A).AbsoluteMaximum(), 0.0f);
 
-	la::PardisoLuSparseSolver<float, Provider> sparseSolver;
+	la::PardisoLuSparseSolver<float, MemoryDomain> sparseSolver;
 	ASSERT_TRUE(sparseSolver.Precompute(spA));
 
-	la::Vector<float, Provider> b;
+	la::Vector<float, MemoryDomain> b;
 	b.FromBinaryFile(filePath + "OnesFloatBigger.npy");
 
 	const auto sol = sparseSolver.Solve(b.AsMatrix());
@@ -149,14 +149,14 @@ TEST_F(PardisoSolverTests, SparseLuSolverTestCaseBigger)
 
 TEST_F(PardisoSolverTests, PrecomputeTwiceRebuildsContext)
 {
-	static constexpr auto Provider = la::Provider::Mkl;
-	using Sm = la::SparseMatrix<double, Provider>;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Host;
+	using Sm = la::SparseMatrix<double, MemoryDomain>;
 	Sm m1({ { 0, 0, 4.0 }, { 0, 1, 1.0 }, { 1, 0, 1.0 }, { 1, 1, 3.0 } }, 2, 2);
-	la::Matrix<double, Provider> b(2, 1);
+	la::Matrix<double, MemoryDomain> b(2, 1);
 	b(0, 0) = 5.0;
 	b(1, 0) = 4.0;
 
-	la::PardisoLuSparseSolver<double, Provider> solver;
+	la::PardisoLuSparseSolver<double, MemoryDomain> solver;
 	ASSERT_TRUE(solver.Precompute(m1));
 	ASSERT_TRUE(solver.Precompute(m1));
 	const auto x = solver.Solve(b.View());
@@ -166,14 +166,14 @@ TEST_F(PardisoSolverTests, PrecomputeTwiceRebuildsContext)
 
 TEST_F(PardisoSolverTests, SolveOnMovedFromSolverReturnsFalse)
 {
-	static constexpr auto Provider = la::Provider::Mkl;
-	la::PardisoLuSparseSolver<double, Provider> solver1;
-	la::PardisoLuSparseSolver<double, Provider> solver2(std::move(solver1));
-	la::PardisoLuSparseSolver<double, Provider> solver3;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Host;
+	la::PardisoLuSparseSolver<double, MemoryDomain> solver1;
+	la::PardisoLuSparseSolver<double, MemoryDomain> solver2(std::move(solver1));
+	la::PardisoLuSparseSolver<double, MemoryDomain> solver3;
 	solver3 = std::move(solver2);
 
-	la::Matrix<double, Provider> b(2, 1, 1.0);
-	la::Matrix<double, Provider> x(2, 1, 0.0);
+	la::Matrix<double, MemoryDomain> b(2, 1, 1.0);
+	la::Matrix<double, MemoryDomain> x(2, 1, 0.0);
 	EXPECT_FALSE(solver1.Solve(x, b.View()));
 	EXPECT_FALSE(solver2.Solve(x, b.View()));
 }

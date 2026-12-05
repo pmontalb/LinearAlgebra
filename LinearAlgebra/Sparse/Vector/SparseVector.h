@@ -8,13 +8,13 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
-	class SparseVector: public SparseVectorBase<SparseVector<T, ProviderT>, T, ProviderT>
+	template<typename T, MemoryDomain DomainT>
+	class SparseVector: public SparseVectorBase<SparseVector<T, DomainT>, T, DomainT>
 	{
 		static_assert(!std::is_const_v<T>, "Owning la::SparseVector<T, ...> must use a non-const T; use la::SparseVectorView<const T, ...> for read-only views");
 
 	public:
-		using SparseVectorBaseType = SparseVectorBase<SparseVector<T, ProviderT>, T, ProviderT>;
+		using SparseVectorBaseType = SparseVectorBase<SparseVector<T, DomainT>, T, DomainT>;
 		using ScalarType = typename SparseVectorBaseType::ScalarType;
 		static constexpr MathDomain Domain = SparseVectorBaseType::Domain;
 		static constexpr bool IsView = false;
@@ -31,7 +31,7 @@ namespace la
 
 		// Sorts and merges duplicate indices automatically if needed
 		explicit SparseVector(const std::vector<SparseKeyValuePair>& keyValuePairs, const std::size_t denseSize) noexcept;
-		explicit SparseVector(const SparseVectorView<const T, ProviderT>& rhs) noexcept;
+		explicit SparseVector(const SparseVectorView<const T, DomainT>& rhs) noexcept;
 		SparseVector(const SparseVector& rhs) noexcept;
 		SparseVector(SparseVector&& rhs) noexcept;
 		SparseVector& operator=(const SparseVector& rhs) noexcept;
@@ -44,7 +44,7 @@ namespace la
 		friend SparseVectorBaseType;
 
 		void Release() noexcept;
-		void AllocateAndCopyFrom(const SparseVectorView<const T, ProviderT>& rhs) noexcept;
+		void AllocateAndCopyFrom(const SparseVectorView<const T, DomainT>& rhs) noexcept;
 
 		[[nodiscard]] constexpr std::size_t SizeImpl() const noexcept { return _denseSize; }
 		[[nodiscard]] constexpr std::size_t NonZeroesImpl() const noexcept { return _nnz; }
@@ -60,23 +60,23 @@ namespace la
 
 	// static API
 	template<SparseVectorExpression SparseVecT, VectorExpression DenseVecT>
-	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator+(
+	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator+(
 		const SparseVecT& lhs, const DenseVecT& rhs) noexcept;
 
 	template<VectorExpression DenseVecT, SparseVectorExpression SparseVecT>
-	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator+(
+	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator+(
 		const DenseVecT& lhs, const SparseVecT& rhs) noexcept;
 
 	template<SparseVectorExpression SparseVecT, VectorExpression DenseVecT>
-	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator-(
+	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator-(
 		const SparseVecT& lhs, const DenseVecT& rhs) noexcept;
 
 	template<VectorExpression DenseVecT, SparseVectorExpression SparseVecT>
-	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator-(
+	[[nodiscard]] Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator-(
 		const DenseVecT& lhs, const SparseVecT& rhs) noexcept;
 
 	template<SparseVectorExpression LhsVecT, SparseVectorExpression RhsVecT>
-	[[nodiscard]] SparseVector<typename std::remove_cvref_t<LhsVecT>::ScalarType, std::remove_cvref_t<LhsVecT>::ProviderValue> operator+(
+	[[nodiscard]] SparseVector<typename std::remove_cvref_t<LhsVecT>::ScalarType, std::remove_cvref_t<LhsVecT>::DomainValue> operator+(
 		const LhsVecT& lhs, const RhsVecT& rhs) noexcept;
 }	 // namespace la
 

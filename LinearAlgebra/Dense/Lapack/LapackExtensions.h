@@ -16,8 +16,8 @@ namespace la
 		using OutT = std::remove_cvref_t<OutVecT>;
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RhsT = std::remove_cvref_t<RhsVecT>;
-		static_assert(OutT::ProviderValue == MatT::ProviderValue);
-		static_assert(OutT::ProviderValue == RhsT::ProviderValue);
+		static_assert(OutT::DomainValue == MatT::DomainValue);
+		static_assert(OutT::DomainValue == RhsT::DomainValue);
 		LA_ASSUME(x.Size() == 1);
 		LA_ASSUME(b.Size() == 1);
 
@@ -32,8 +32,8 @@ namespace la
 		using OutT = std::remove_cvref_t<OutVecT>;
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RhsT = std::remove_cvref_t<RhsVecT>;
-		static_assert(OutT::ProviderValue == MatT::ProviderValue);
-		static_assert(OutT::ProviderValue == RhsT::ProviderValue);
+		static_assert(OutT::DomainValue == MatT::DomainValue);
+		static_assert(OutT::DomainValue == RhsT::DomainValue);
 		LA_ASSUME(x.Size() == 2);
 		LA_ASSUME(b.Size() == 2);
 
@@ -48,8 +48,8 @@ namespace la
 		using OutT = std::remove_cvref_t<OutVecT>;
 		using MatT = std::remove_cvref_t<MatrixT>;
 		using RhsT = std::remove_cvref_t<RhsVecT>;
-		static_assert(OutT::ProviderValue == MatT::ProviderValue);
-		static_assert(OutT::ProviderValue == RhsT::ProviderValue);
+		static_assert(OutT::DomainValue == MatT::DomainValue);
+		static_assert(OutT::DomainValue == RhsT::DomainValue);
 		LA_ASSUME(x.Size() == 3);
 		LA_ASSUME(b.Size() == 3);
 

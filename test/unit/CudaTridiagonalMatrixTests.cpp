@@ -9,7 +9,7 @@
 #include "Sparse/Solvers/BatchedTridiagonalSolver.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
 
-using CudaType = std::integral_constant<int, static_cast<int>(la::Provider::cuBlas)>;
+using CudaType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Device)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__
@@ -28,14 +28,14 @@ class TridiagonalSolverTests: public TridiagonalMatrixTests<CudaType>
 
 TEST_F(TridiagonalSolverTests, Strided)
 {
-	static constexpr auto Provider = la::Provider::cuBlas;
+	static constexpr auto MemoryDomain = la::MemoryDomain::Device;
 	static constexpr auto N = 10;
 	static constexpr std::size_t nSolves = 5;
 
 	{
 		using Real = float;
-		using TM = la::TridiagonalMatrix<Real, Provider>;
-		la::StridedTridiagonalMatrices<Real, Provider> matrices(N, nSolves);
+		using TM = la::TridiagonalMatrix<Real, MemoryDomain>;
+		la::StridedTridiagonalMatrices<Real, MemoryDomain> matrices(N, nSolves);
 		for (std::size_t n = 0; n < nSolves; ++n)
 		{
 			std::vector<typename TM::Row> rows;
@@ -46,19 +46,19 @@ TEST_F(TridiagonalSolverTests, Strided)
 			matrices.SetMatrix(TM(rows), n);
 		}
 
-		const auto m2 = la::LinSpace<Real, Provider>(1.0, 2.0, matrices.Rows(), matrices.Matrices());
+		const auto m2 = la::LinSpace<Real, MemoryDomain>(1.0, 2.0, matrices.Rows(), matrices.Matrices());
 
-		la::BatchedTridiagonalSolver<Real, Provider> solver;
+		la::BatchedTridiagonalSolver<Real, MemoryDomain> solver;
 		solver.Precompute(matrices);
 		auto x = solver.Solve(m2);
 		auto xGolden = la::ZerosLike(x);
 		for (std::size_t n = 0; n < matrices.Matrices(); ++n)
 		{
 			const auto matN = matrices.GetMatrix(n);
-			la::TridiagonalSolver<Real, Provider> solverGolden(matN);
+			la::TridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
 			solverGolden.Factor();
 
-			la::Matrix<Real, Provider> tmp(N, 1);
+			la::Matrix<Real, MemoryDomain> tmp(N, 1);
 			ASSERT_TRUE(solverGolden.Solve(tmp, m2.Column(n).AsMatrix()));
 			xGolden.Column(n) = tmp.Column(0);
 		}
@@ -69,8 +69,8 @@ TEST_F(TridiagonalSolverTests, Strided)
 
 	{
 		using Real = double;
-		using TM = la::TridiagonalMatrix<Real, Provider>;
-		la::StridedTridiagonalMatrices<Real, Provider> matrices(N, nSolves);
+		using TM = la::TridiagonalMatrix<Real, MemoryDomain>;
+		la::StridedTridiagonalMatrices<Real, MemoryDomain> matrices(N, nSolves);
 		for (std::size_t n = 0; n < nSolves; ++n)
 		{
 			std::vector<typename TM::Row> rows;
@@ -81,19 +81,19 @@ TEST_F(TridiagonalSolverTests, Strided)
 			matrices.SetMatrix(TM(rows), n);
 		}
 
-		const auto m2 = la::LinSpace<Real, Provider>(1.0, 2.0, matrices.Rows(), matrices.Matrices());
+		const auto m2 = la::LinSpace<Real, MemoryDomain>(1.0, 2.0, matrices.Rows(), matrices.Matrices());
 
-		la::BatchedTridiagonalSolver<Real, Provider> solver;
+		la::BatchedTridiagonalSolver<Real, MemoryDomain> solver;
 		solver.Precompute(matrices);
 		auto x = solver.Solve(m2);
 		auto xGolden = la::ZerosLike(x);
 		for (std::size_t n = 0; n < matrices.Matrices(); ++n)
 		{
 			const auto matN = matrices.GetMatrix(n);
-			la::TridiagonalSolver<Real, Provider> solverGolden(matN);
+			la::TridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
 			solverGolden.Factor();
 
-			la::Matrix<Real, Provider> tmp(N, 1);
+			la::Matrix<Real, MemoryDomain> tmp(N, 1);
 			ASSERT_TRUE(solverGolden.Solve(tmp, m2.Column(n).AsMatrix()));
 			xGolden.Column(n) = tmp.Column(0);
 		}

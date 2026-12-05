@@ -7,33 +7,33 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
-	void SparseVector<T, ProviderT>::Release() noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseVector<T, DomainT>::Release() noexcept
 	{
 		if (_values != nullptr)
-			la::routines::Free<ProviderT>(_values);
+			la::routines::Free<DomainT>(_values);
 		if (_indices != nullptr)
-			la::routines::Free<ProviderT>(_indices);
+			la::routines::Free<DomainT>(_indices);
 		_nnz = 0;
 		_denseSize = 0;
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseVector<T, ProviderT>::AllocateAndCopyFrom(const SparseVectorView<const T, ProviderT>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseVector<T, DomainT>::AllocateAndCopyFrom(const SparseVectorView<const T, DomainT>& rhs) noexcept
 	{
 		_denseSize = rhs.Size();
 		_nnz = rhs.NonZeroes();
 		if (_nnz == 0)
 			return;
 
-		la::routines::Alloc<ProviderT>(_indices, _nnz);
-		la::routines::Alloc<ProviderT>(_values, _nnz);
-		la::routines::Copy<ProviderT>(_values, rhs.ValuesData(), _nnz);
-		la::routines::Copy<ProviderT>(_indices, rhs.IndicesData(), _nnz);
+		la::routines::Alloc<DomainT>(_indices, _nnz);
+		la::routines::Alloc<DomainT>(_values, _nnz);
+		la::routines::Copy<DomainT>(_values, rhs.ValuesData(), _nnz);
+		la::routines::Copy<DomainT>(_indices, rhs.IndicesData(), _nnz);
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>::SparseVector(const std::vector<SparseKeyValuePair>& keyValuePairs, const std::size_t denseSize) noexcept : _denseSize(denseSize)
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>::SparseVector(const std::vector<SparseKeyValuePair>& keyValuePairs, const std::size_t denseSize) noexcept : _denseSize(denseSize)
 	{
 		if (keyValuePairs.empty())
 			return;
@@ -59,27 +59,27 @@ namespace la
 		}
 
 		_nnz = values.size();
-		la::routines::Alloc<ProviderT>(_indices, _nnz);
-		la::routines::Copy<ProviderT>(_indices, indices.data(), _nnz);
+		la::routines::Alloc<DomainT>(_indices, _nnz);
+		la::routines::Copy<DomainT>(_indices, indices.data(), _nnz);
 
-		la::routines::Alloc<ProviderT>(_values, _nnz);
-		la::routines::Copy<ProviderT>(_values, values.data(), _nnz);
+		la::routines::Alloc<DomainT>(_values, _nnz);
+		la::routines::Copy<DomainT>(_values, values.data(), _nnz);
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>::SparseVector(const SparseVectorView<const T, ProviderT>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>::SparseVector(const SparseVectorView<const T, DomainT>& rhs) noexcept
 	{
 		AllocateAndCopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>::SparseVector(const SparseVector& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>::SparseVector(const SparseVector& rhs) noexcept
 	{
 		AllocateAndCopyFrom(rhs.View());
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>::SparseVector(SparseVector&& rhs) noexcept : _denseSize(rhs._denseSize), _nnz(rhs._nnz), _values(rhs._values), _indices(rhs._indices)
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>::SparseVector(SparseVector&& rhs) noexcept : _denseSize(rhs._denseSize), _nnz(rhs._nnz), _values(rhs._values), _indices(rhs._indices)
 	{
 		rhs._denseSize = 0;
 		rhs._nnz = 0;
@@ -87,8 +87,8 @@ namespace la
 		rhs._indices = nullptr;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>& SparseVector<T, ProviderT>::operator=(const SparseVector& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>& SparseVector<T, DomainT>::operator=(const SparseVector& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -103,14 +103,14 @@ namespace la
 		_denseSize = rhs._denseSize;
 		if (_nnz > 0)
 		{
-			la::routines::Copy<ProviderT>(_values, rhs._values, _nnz);
-			la::routines::Copy<ProviderT>(_indices, rhs._indices, _nnz);
+			la::routines::Copy<DomainT>(_values, rhs._values, _nnz);
+			la::routines::Copy<DomainT>(_indices, rhs._indices, _nnz);
 		}
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>& SparseVector<T, ProviderT>::operator=(SparseVector&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>& SparseVector<T, DomainT>::operator=(SparseVector&& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -127,14 +127,14 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseVector<T, ProviderT>::~SparseVector() noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseVector<T, DomainT>::~SparseVector() noexcept
 	{
 		Release();
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseVector<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseVector<T, DomainT>::FromBinaryFile(const std::filesystem::path& file) noexcept
 	{
 		const auto shape = npypp::LoadCompressedFull<std::size_t>(file.string(), "shape").data;
 		LA_ASSUME(shape.size() == 1);
@@ -147,44 +147,44 @@ namespace la
 		for (std::size_t i = 0; i < values.size(); ++i)
 			pairs.emplace_back(static_cast<std::size_t>(indices[i]), values[i]);
 
-		*this = SparseVector<T, ProviderT>(pairs, shape[0]);
+		*this = SparseVector<T, DomainT>(pairs, shape[0]);
 	}
 
 	template<SparseVectorExpression SparseVecT, VectorExpression DenseVecT>
-	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator+(const SparseVecT& lhs, const DenseVecT& rhs) noexcept
+	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator+(const SparseVecT& lhs, const DenseVecT& rhs) noexcept
 	{
 		using ScalarType = typename std::remove_cvref_t<SparseVecT>::ScalarType;
 		return lhs.Add(rhs, ScalarType(1));
 	}
 
 	template<VectorExpression DenseVecT, SparseVectorExpression SparseVecT>
-	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator+(const DenseVecT& lhs, const SparseVecT& rhs) noexcept
+	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator+(const DenseVecT& lhs, const SparseVecT& rhs) noexcept
 	{
 		using ScalarType = typename std::remove_cvref_t<SparseVecT>::ScalarType;
 		return rhs.Add(lhs, ScalarType(1));
 	}
 
 	template<SparseVectorExpression SparseVecT, VectorExpression DenseVecT>
-	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator-(const SparseVecT& lhs, const DenseVecT& rhs) noexcept
+	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator-(const SparseVecT& lhs, const DenseVecT& rhs) noexcept
 	{
 		using ScalarType = typename std::remove_cvref_t<SparseVecT>::ScalarType;
-		using ProviderT = std::remove_cvref_t<SparseVecT>;
-		Vector<ScalarType, ProviderT::ProviderValue> ret(rhs);
+		using DomainT = std::remove_cvref_t<SparseVecT>;
+		Vector<ScalarType, DomainT::DomainValue> ret(rhs);
 		ret.Scale(ScalarType(-1));
 		if (lhs.NonZeroes() > 0)
-			la::routines::SparseAddEqual<ProviderT::ProviderValue>(ret.Data(), ret.Size(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1));
+			la::routines::SparseAddEqual<DomainT::DomainValue>(ret.Data(), ret.Size(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1));
 		return ret;
 	}
 
 	template<VectorExpression DenseVecT, SparseVectorExpression SparseVecT>
-	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::ProviderValue> operator-(const DenseVecT& lhs, const SparseVecT& rhs) noexcept
+	Vector<typename std::remove_cvref_t<SparseVecT>::ScalarType, std::remove_cvref_t<SparseVecT>::DomainValue> operator-(const DenseVecT& lhs, const SparseVecT& rhs) noexcept
 	{
 		using ScalarType = typename std::remove_cvref_t<SparseVecT>::ScalarType;
 		return rhs.Add(lhs, ScalarType(-1));
 	}
 
 	template<SparseVectorExpression LhsVecT, SparseVectorExpression RhsVecT>
-	SparseVector<typename std::remove_cvref_t<LhsVecT>::ScalarType, std::remove_cvref_t<LhsVecT>::ProviderValue> operator+(const LhsVecT& lhs, const RhsVecT& rhs) noexcept
+	SparseVector<typename std::remove_cvref_t<LhsVecT>::ScalarType, std::remove_cvref_t<LhsVecT>::DomainValue> operator+(const LhsVecT& lhs, const RhsVecT& rhs) noexcept
 	{
 		using ScalarType = typename std::remove_cvref_t<LhsVecT>::ScalarType;
 		return lhs.Add(rhs, ScalarType(1));

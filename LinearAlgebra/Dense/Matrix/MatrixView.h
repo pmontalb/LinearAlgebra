@@ -10,11 +10,11 @@
 namespace la
 {
 	// Non-owning view over contiguous or strided 2D matrix data. Use T = const U for read-only views.
-	template<typename T, Provider ProviderT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
-	class DenseMatrixView: public MatrixBase<DenseMatrixView<T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
+	template<typename T, MemoryDomain DomainT, MatrixLayout LayoutT, std::size_t RowsT, std::size_t ColsT, std::size_t RowStrideT, std::size_t ColStrideT>
+	class DenseMatrixView: public MatrixBase<DenseMatrixView<T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>
 	{
 	public:
-		using MatrixBaseType = MatrixBase<DenseMatrixView<T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>, T, ProviderT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>;
+		using MatrixBaseType = MatrixBase<DenseMatrixView<T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>, T, DomainT, LayoutT, RowsT, ColsT, RowStrideT, ColStrideT>;
 		using ScalarType = typename MatrixBaseType::ScalarType;
 		static constexpr MathDomain Domain = MatrixBaseType::Domain;
 		static constexpr MatrixLayout Layout = LayoutT;
@@ -45,14 +45,14 @@ namespace la
 
 		template<std::size_t OtherRowsT, std::size_t OtherColsT, std::size_t OtherPaddedRowsT, std::size_t OtherPaddedColsT>
 			requires (detail::AreStaticExtentsCompatible(RowsT, OtherRowsT) && detail::AreStaticExtentsCompatible(ColsT, OtherColsT))
-		constexpr DenseMatrixView(DenseMatrix<ScalarType, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherPaddedRowsT, OtherPaddedColsT>& mat) noexcept
+		constexpr DenseMatrixView(DenseMatrix<ScalarType, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherPaddedRowsT, OtherPaddedColsT>& mat) noexcept
 			: _nRows(mat.Rows()), _nCols(mat.Cols()), _rowStride(mat.RowStride()), _colStride(mat.ColStride()), _data(mat.Data())
 		{
 		}
 
 		template<std::size_t OtherRowsT, std::size_t OtherColsT, std::size_t OtherPaddedRowsT, std::size_t OtherPaddedColsT>
 			requires (!IsMutable && detail::AreStaticExtentsCompatible(RowsT, OtherRowsT) && detail::AreStaticExtentsCompatible(ColsT, OtherColsT))
-		constexpr DenseMatrixView(const DenseMatrix<ScalarType, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherPaddedRowsT, OtherPaddedColsT>& mat) noexcept
+		constexpr DenseMatrixView(const DenseMatrix<ScalarType, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherPaddedRowsT, OtherPaddedColsT>& mat) noexcept
 			: _nRows(mat.Rows()), _nCols(mat.Cols()), _rowStride(mat.RowStride()), _colStride(mat.ColStride()), _data(mat.Data())
 		{
 		}
@@ -61,7 +61,7 @@ namespace la
 			requires ((std::is_same_v<OtherT, T> || (!IsMutable && std::is_same_v<OtherT, ScalarType>)) && detail::AreStaticExtentsCompatible(RowsT, OtherRowsT)
 					  && detail::AreStaticExtentsCompatible(ColsT, OtherColsT) && detail::AreStaticExtentsCompatible(RowStrideT, OtherRowStrideT)
 					  && detail::AreStaticExtentsCompatible(ColStrideT, OtherColStrideT))
-		constexpr DenseMatrixView(const DenseMatrixView<OtherT, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherRowStrideT, OtherColStrideT>& other) noexcept
+		constexpr DenseMatrixView(const DenseMatrixView<OtherT, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherRowStrideT, OtherColStrideT>& other) noexcept
 			: _nRows(other.Rows()), _nCols(other.Cols()), _rowStride(other.RowStride()), _colStride(other.ColStride()), _data(other.Data())
 		{
 		}
@@ -93,7 +93,7 @@ namespace la
 			requires ((std::is_same_v<OtherT, T> || (!IsMutable && std::is_same_v<OtherT, ScalarType>)) && detail::AreStaticExtentsCompatible(RowsT, OtherRowsT)
 					  && detail::AreStaticExtentsCompatible(ColsT, OtherColsT) && detail::AreStaticExtentsCompatible(RowStrideT, OtherRowStrideT)
 					  && detail::AreStaticExtentsCompatible(ColStrideT, OtherColStrideT))
-		constexpr DenseMatrixView& Rebind(const DenseMatrixView<OtherT, ProviderT, LayoutT, OtherRowsT, OtherColsT, OtherRowStrideT, OtherColStrideT>& target) noexcept
+		constexpr DenseMatrixView& Rebind(const DenseMatrixView<OtherT, DomainT, LayoutT, OtherRowsT, OtherColsT, OtherRowStrideT, OtherColStrideT>& target) noexcept
 		{
 			_nRows.Set(target.Rows());
 			_nCols.Set(target.Cols());
@@ -138,40 +138,40 @@ namespace la
 		T* _data = nullptr;
 	};
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = 1, std::size_t ColStrideT = Dynamic>
-	using ColumnWiseMatrixView = DenseMatrixView<T, ProviderT, MatrixLayout::ColumnMajor, RowsT, ColsT, RowStrideT, ColStrideT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = 1, std::size_t ColStrideT = Dynamic>
+	using ColumnWiseMatrixView = DenseMatrixView<T, DomainT, MatrixLayout::ColumnMajor, RowsT, ColsT, RowStrideT, ColStrideT>;
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = Dynamic, std::size_t ColStrideT = 1>
-	using RowWiseMatrixView = DenseMatrixView<T, ProviderT, MatrixLayout::RowMajor, RowsT, ColsT, RowStrideT, ColStrideT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = Dynamic, std::size_t ColStrideT = 1>
+	using RowWiseMatrixView = DenseMatrixView<T, DomainT, MatrixLayout::RowMajor, RowsT, ColsT, RowStrideT, ColStrideT>;
 
-	template<typename T, Provider ProviderT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = 1, std::size_t ColStrideT = Dynamic>
-	using MatrixView = ColumnWiseMatrixView<T, ProviderT, RowsT, ColsT, RowStrideT, ColStrideT>;
+	template<typename T, MemoryDomain DomainT, std::size_t RowsT = Dynamic, std::size_t ColsT = Dynamic, std::size_t RowStrideT = 1, std::size_t ColStrideT = Dynamic>
+	using MatrixView = ColumnWiseMatrixView<T, DomainT, RowsT, ColsT, RowStrideT, ColStrideT>;
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DenseMatrixView<T, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AsMatrix() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DenseMatrixView<T, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AsMatrix() noexcept
 		requires IsMutable
 	{
-		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>(Data(), Size(), 1, Stride(), Size() * Stride());
+		return DenseMatrixView<ValueType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>(Data(), Size(), 1, Stride(), Size() * Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>
-	VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AsMatrix() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>
+	VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AsMatrix() const noexcept
 	{
-		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>(Data(), Size(), 1, Stride(), Size() * Stride());
+		return DenseMatrixView<const ScalarType, DomainT, MatrixLayout::ColumnMajor, SizeT, 1, StrideT, Dynamic>(Data(), Size(), 1, Stride(), Size() * Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DenseMatrixView<T, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AsRowMatrix() noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DenseMatrixView<T, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AsRowMatrix() noexcept
 		requires IsMutable
 	{
-		return DenseMatrixView<ValueType, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>(Data(), 1, Size(), Size() * Stride(), Stride());
+		return DenseMatrixView<ValueType, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>(Data(), 1, Size(), Size() * Stride(), Stride());
 	}
 
-	template<typename DerivedT, typename T, Provider ProviderT, std::size_t SizeT, std::size_t StrideT>
-	constexpr DenseMatrixView<const std::remove_const_t<T>, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>
-	VectorBase<DerivedT, T, ProviderT, SizeT, StrideT>::AsRowMatrix() const noexcept
+	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
+	constexpr DenseMatrixView<const std::remove_const_t<T>, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>
+	VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::AsRowMatrix() const noexcept
 	{
-		return DenseMatrixView<const ScalarType, ProviderT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>(Data(), 1, Size(), Size() * Stride(), Stride());
+		return DenseMatrixView<const ScalarType, DomainT, MatrixLayout::RowMajor, 1, SizeT, Dynamic, StrideT>(Data(), 1, Size(), Size() * Stride(), Stride());
 	}
 }	 // namespace la

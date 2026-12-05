@@ -35,7 +35,7 @@ namespace la
 
 	private:
 		MatrixT& _matrix;
-		Vector<RealT, MatrixT::ProviderValue> _scratch;
+		Vector<RealT, MatrixT::DomainValue> _scratch;
 		bool _hasRun = false;
 	};
 

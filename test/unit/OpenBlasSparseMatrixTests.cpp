@@ -18,7 +18,7 @@
 #include <cmath>
 #include <vector>
 
-using OpenBlasType = std::integral_constant<int, static_cast<int>(la::Provider::OpenBlas)>;
+using OpenBlasType = std::integral_constant<int, static_cast<int>(la::MemoryDomain::Host)>;
 
 #ifdef __clang__
 __START_IGNORING_WARNINGS__
@@ -33,7 +33,7 @@ __STOP_IGNORING_WARNINGS__
 
 TEST(HostSparseMatrixTests, RectangularDotAndMultiplyCsrAndCsc)
 {
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 	using CsrD = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	using CscD = la::SparseMatrix<double, P, la::SparseFormat::CSC>;
 	using CsrF = la::SparseMatrix<float, P, la::SparseFormat::CSR>;
@@ -155,7 +155,7 @@ TEST(HostSparseMatrixTests, RectangularDotAndMultiplyCsrAndCsc)
 
 TEST(HostSparseMatrixTests, SpGemmCsrAndCsc)
 {
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 	using CsrD = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 	using CscD = la::SparseMatrix<double, P, la::SparseFormat::CSC>;
 
@@ -285,7 +285,7 @@ TEST(HostSparseMatrixTests, SpGemmCsrAndCsc)
 
 TEST(HostSparseMatrixTests, IterativeSolverCg)
 {
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 	using CsrD = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 
 	// 1D Laplacian SPD tridiagonal matrix (N = 20): 4 on diag, -1 on off-diags
@@ -384,7 +384,7 @@ TEST(HostSparseMatrixTests, IterativeSolverCg)
 
 TEST(HostSparseMatrixTests, IterativeSolverBiCgStab)
 {
-	constexpr auto P = la::Provider::OpenBlas;
+	constexpr auto P = la::MemoryDomain::Host;
 	using CsrD = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
 
 	constexpr std::size_t n = 20;

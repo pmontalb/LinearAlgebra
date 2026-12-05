@@ -8,39 +8,39 @@
 
 namespace la
 {
-	template<typename T, Provider ProviderT>
-	void SparseTensor<T, ProviderT>::AllocateHandleIfSupported() noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseTensor<T, DomainT>::AllocateHandleIfSupported() noexcept
 	{
 		if (_nnz > 0 && _thirdPartyHandle == 0x0)
-			la::routines::AllocateCsrHandle<ProviderT>(_thirdPartyHandle, _values, _innerIndices, _outerPointers, _nRows, _nCols, _nnz / _nCubes);
+			la::routines::AllocateCsrHandle<DomainT>(_thirdPartyHandle, _values, _innerIndices, _outerPointers, _nRows, _nCols, _nnz / _nCubes);
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseTensor<T, ProviderT>::FreeHandleIfAllocated() noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseTensor<T, DomainT>::FreeHandleIfAllocated() noexcept
 	{
 		if (_thirdPartyHandle != 0x0)
-			la::routines::FreeCsrHandle<ProviderT, T>(_thirdPartyHandle);
+			la::routines::FreeCsrHandle<DomainT, T>(_thirdPartyHandle);
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseTensor<T, ProviderT>::Release() noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseTensor<T, DomainT>::Release() noexcept
 	{
 		FreeHandleIfAllocated();
 
 		if (_values != nullptr)
-			la::routines::Free<ProviderT>(_values);
+			la::routines::Free<DomainT>(_values);
 		if (_innerIndices != nullptr)
-			la::routines::Free<ProviderT>(_innerIndices);
+			la::routines::Free<DomainT>(_innerIndices);
 		if (_outerPointers != nullptr)
-			la::routines::Free<ProviderT>(_outerPointers);
+			la::routines::Free<DomainT>(_outerPointers);
 		_nnz = 0;
 		_nRows = 0;
 		_nCols = 0;
 		_nCubes = 0;
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseTensor<T, ProviderT>::AllocateAndCopyFrom(const SparseTensorView<const T, ProviderT>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseTensor<T, DomainT>::AllocateAndCopyFrom(const SparseTensorView<const T, DomainT>& rhs) noexcept
 	{
 		_nRows = rhs.Rows();
 		_nCols = rhs.Cols();
@@ -50,23 +50,23 @@ namespace la
 		if (_nCubes == 0 || _nRows == 0)
 			return;
 
-		la::routines::Alloc<ProviderT>(_outerPointers, (_nRows + 1) * _nCubes);
-		la::routines::Copy<ProviderT>(_outerPointers, rhs.OuterPointersData(), (_nRows + 1) * _nCubes);
+		la::routines::Alloc<DomainT>(_outerPointers, (_nRows + 1) * _nCubes);
+		la::routines::Copy<DomainT>(_outerPointers, rhs.OuterPointersData(), (_nRows + 1) * _nCubes);
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<ProviderT>(_innerIndices, _nnz);
-			la::routines::Copy<ProviderT>(_innerIndices, rhs.InnerIndicesData(), _nnz);
+			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
+			la::routines::Copy<DomainT>(_innerIndices, rhs.InnerIndicesData(), _nnz);
 
-			la::routines::Alloc<ProviderT>(_values, _nnz);
-			la::routines::Copy<ProviderT>(_values, rhs.ValuesData(), _nnz);
+			la::routines::Alloc<DomainT>(_values, _nnz);
+			la::routines::Copy<DomainT>(_values, rhs.ValuesData(), _nnz);
 
 			AllocateHandleIfSupported();
 		}
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>::SparseTensor(const std::vector<std::vector<SparseKeyValueTriple>>& keyValueTriples, const std::size_t nRows, const std::size_t nCols) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>::SparseTensor(const std::vector<std::vector<SparseKeyValueTriple>>& keyValueTriples, const std::size_t nRows, const std::size_t nCols) noexcept
 	{
 		LA_ASSUME(nRows > 0);
 		LA_ASSUME(nCols > 0);
@@ -109,35 +109,35 @@ namespace la
 			LA_ASSUME(sorted.size() == keyValueTriples[0].size());
 		}
 
-		la::routines::Alloc<ProviderT>(_outerPointers, (nRows + 1) * _nCubes);
-		la::routines::Copy<ProviderT>(_outerPointers, nNonZeroRows.data(), (nRows + 1) * _nCubes);
+		la::routines::Alloc<DomainT>(_outerPointers, (nRows + 1) * _nCubes);
+		la::routines::Copy<DomainT>(_outerPointers, nNonZeroRows.data(), (nRows + 1) * _nCubes);
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<ProviderT>(_innerIndices, _nnz);
-			la::routines::Copy<ProviderT>(_innerIndices, nonZeroColumnIndices.data(), _nnz);
+			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
+			la::routines::Copy<DomainT>(_innerIndices, nonZeroColumnIndices.data(), _nnz);
 
-			la::routines::Alloc<ProviderT>(_values, _nnz);
-			la::routines::Copy<ProviderT>(_values, values.data(), _nnz);
+			la::routines::Alloc<DomainT>(_values, _nnz);
+			la::routines::Copy<DomainT>(_values, values.data(), _nnz);
 
 			AllocateHandleIfSupported();
 		}
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>::SparseTensor(const SparseTensorView<const T, ProviderT>& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>::SparseTensor(const SparseTensorView<const T, DomainT>& rhs) noexcept
 	{
 		AllocateAndCopyFrom(rhs);
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>::SparseTensor(const SparseTensor& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>::SparseTensor(const SparseTensor& rhs) noexcept
 	{
 		AllocateAndCopyFrom(rhs.View());
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>::SparseTensor(SparseTensor&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>::SparseTensor(SparseTensor&& rhs) noexcept
 		: _nRows(rhs._nRows),
 		  _nCols(rhs._nCols),
 		  _nCubes(rhs._nCubes),
@@ -157,8 +157,8 @@ namespace la
 		rhs._thirdPartyHandle = 0x0;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>& SparseTensor<T, ProviderT>::operator=(SparseTensor&& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>& SparseTensor<T, DomainT>::operator=(SparseTensor&& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -183,8 +183,8 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>& SparseTensor<T, ProviderT>::operator=(const SparseTensor& rhs) noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>& SparseTensor<T, DomainT>::operator=(const SparseTensor& rhs) noexcept
 	{
 		if (this == &rhs)
 			return *this;
@@ -194,14 +194,14 @@ namespace la
 		return *this;
 	}
 
-	template<typename T, Provider ProviderT>
-	SparseTensor<T, ProviderT>::~SparseTensor() noexcept
+	template<typename T, MemoryDomain DomainT>
+	SparseTensor<T, DomainT>::~SparseTensor() noexcept
 	{
 		Release();
 	}
 
-	template<typename T, Provider ProviderT>
-	void SparseTensor<T, ProviderT>::FromBinaryFile(const std::filesystem::path& file) noexcept
+	template<typename T, MemoryDomain DomainT>
+	void SparseTensor<T, DomainT>::FromBinaryFile(const std::filesystem::path& file) noexcept
 	{
 		const auto shape = npypp::LoadCompressedFull<std::size_t>(file.string(), "shape").data;
 		LA_ASSUME(shape.size() == 3);
@@ -220,16 +220,16 @@ namespace la
 			return;
 
 		LA_ASSUME(indptr.size() == (_nRows + 1) * _nCubes);
-		la::routines::Alloc<ProviderT>(_outerPointers, indptr.size());
-		la::routines::Copy<ProviderT>(_outerPointers, indptr.data(), indptr.size());
+		la::routines::Alloc<DomainT>(_outerPointers, indptr.size());
+		la::routines::Copy<DomainT>(_outerPointers, indptr.data(), indptr.size());
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<ProviderT>(_innerIndices, _nnz);
-			la::routines::Copy<ProviderT>(_innerIndices, indices.data(), _nnz);
+			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
+			la::routines::Copy<DomainT>(_innerIndices, indices.data(), _nnz);
 
-			la::routines::Alloc<ProviderT>(_values, _nnz);
-			la::routines::Copy<ProviderT>(_values, values.data(), _nnz);
+			la::routines::Alloc<DomainT>(_values, _nnz);
+			la::routines::Copy<DomainT>(_values, values.data(), _nnz);
 
 			AllocateHandleIfSupported();
 		}

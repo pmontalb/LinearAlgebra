@@ -15,7 +15,7 @@ namespace
 int main()
 {
 	// Dense Vector & BLAS Level 1
-	la::host::Vector<double> x = la::LinSpace<double, la::host::defaultHostProvider>(1.0, 4.0, 4);
+	la::host::Vector<double> x = la::LinSpace<double, la::host::defaultHostDomain>(1.0, 4.0, 4);
 	la::host::Vector<double> y(4, 2.0);
 	if (!Near(la::Dot(x, y), 20.0))
 		return 1;

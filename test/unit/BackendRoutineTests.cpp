@@ -11,16 +11,16 @@ __STOP_IGNORING_WARNINGS__
 
 namespace
 {
-	constexpr la::Provider HostProvider() noexcept
+	constexpr la::MemoryDomain HostDomain() noexcept
 	{
 #if defined(LA_USE_MKL)
-		return la::Provider::Mkl;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_OPENBLAS)
-		return la::Provider::OpenBlas;
+		return la::MemoryDomain::Host;
 #elif defined(LA_USE_AOCL)
-		return la::Provider::Aocl;
+		return la::MemoryDomain::Host;
 #else
-		return la::Provider::BlasLapack;
+		return la::MemoryDomain::Host;
 #endif
 	}
 
@@ -33,7 +33,7 @@ namespace
 
 TEST(BackendRoutineTests, CblasDot)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> x(4);
 	la::Vector<double, P> y(4);
 	for (std::size_t i = 0; i < 4; ++i)
@@ -46,7 +46,7 @@ TEST(BackendRoutineTests, CblasDot)
 
 TEST(BackendRoutineTests, CblasEuclideanNorm)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> x(2);
 	x[0] = 3.0;
 	x[1] = 4.0;
@@ -55,7 +55,7 @@ TEST(BackendRoutineTests, CblasEuclideanNorm)
 
 TEST(BackendRoutineTests, CblasAbsoluteSum)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> x(3);
 	x[0] = -1.0;
 	x[1] = 2.5;
@@ -65,7 +65,7 @@ TEST(BackendRoutineTests, CblasAbsoluteSum)
 
 TEST(BackendRoutineTests, CblasScaledMultiplyAddEqual)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> x(3);
 	la::Vector<double, P> y(3);
 	x.Fill(1.0);
@@ -77,7 +77,7 @@ TEST(BackendRoutineTests, CblasScaledMultiplyAddEqual)
 
 TEST(BackendRoutineTests, CblasScale)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Vector<double, P> x(3);
 	x[0] = 1.0;
 	x[1] = 2.0;
@@ -93,7 +93,7 @@ TEST(BackendRoutineTests, CblasScale)
 
 TEST(BackendRoutineTests, CblasGemvNoOpAndTranspose)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(2, 3);
 	A(0, 0) = 1.0; A(0, 1) = 2.0; A(0, 2) = 3.0;
 	A(1, 0) = 4.0; A(1, 1) = 5.0; A(1, 2) = 6.0;
@@ -117,7 +117,7 @@ TEST(BackendRoutineTests, CblasGemvNoOpAndTranspose)
 
 TEST(BackendRoutineTests, CblasGemvNonInnerContiguous)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> base(4, 2);
 	base.Fill(0.0);
 	base(0, 0) = 1.0; base(0, 1) = 2.0;
@@ -143,7 +143,7 @@ TEST(BackendRoutineTests, CblasGemvNonInnerContiguous)
 
 TEST(BackendRoutineTests, CblasMultiplyAndEmpty)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(2, 3);
 	la::Matrix<double, P> B(3, 2);
 	la::Matrix<double, P> C(2, 2);
@@ -160,7 +160,7 @@ TEST(BackendRoutineTests, CblasMultiplyAndEmpty)
 
 TEST(BackendRoutineTests, RoutinesSubMultiply)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
 	la::Matrix<double, P> B(3, 3);
 	la::Matrix<double, P> C(3, 3);
@@ -205,7 +205,7 @@ TEST(BackendRoutineTests, RoutinesSubMultiply)
 
 TEST(BackendRoutineTests, LapackePluFactorAndSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
 	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
 	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
@@ -227,7 +227,7 @@ TEST(BackendRoutineTests, LapackePluFactorAndSolve)
 
 TEST(BackendRoutineTests, LapackeCholeskyFactorAndSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
 	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
 	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
@@ -247,7 +247,7 @@ TEST(BackendRoutineTests, LapackeCholeskyFactorAndSolve)
 
 TEST(BackendRoutineTests, LapackeQrFactorAndSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
 	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
 	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
@@ -268,7 +268,7 @@ TEST(BackendRoutineTests, LapackeQrFactorAndSolve)
 
 TEST(BackendRoutineTests, LapackeSvdFactorAndSolve)
 {
-	constexpr auto P = HostProvider();
+	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
 	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
 	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;

@@ -136,7 +136,7 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Concepts.h"
 
 #include <cstdlib>
@@ -150,18 +150,18 @@ namespace la::device::cblas
 		using YType = std::remove_cvref_t<decltype(y)>;
 		using RealT = typename XType::ScalarType;
 		static_assert(!IsHostObject<XType> && !IsHostObject<YType>);
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 		LA_ASSUME(x.Size() == y.Size());
 		if (x.Empty())
 			return RealT { 0 };
 		RealT result {};
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::Dot(result, x.Data(), y.Data(), x.Size(), x.Stride(), y.Stride()))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 		return result;
 	}
 
@@ -173,13 +173,13 @@ namespace la::device::cblas
 		if (x.Empty())
 			return RealT { 0 };
 		RealT norm {};
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::EuclideanNorm(norm, x.Data(), x.Size(), x.Stride()))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 		return norm;
 	}
 
@@ -191,13 +191,13 @@ namespace la::device::cblas
 		if (x.Empty())
 			return RealT { 0 };
 		RealT result {};
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::AbsoluteSum(result, x.Data(), x.Size(), x.Stride()))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 		return result;
 	}
 
@@ -205,18 +205,18 @@ namespace la::device::cblas
 	{
 		using XType = std::remove_cvref_t<decltype(x)>;
 		using YType = std::remove_cvref_t<decltype(y)>;
-		static_assert(XType::ProviderValue == YType::ProviderValue);
+		static_assert(XType::DomainValue == YType::DomainValue);
 		static_assert(!IsHostObject<XType> && !IsHostObject<YType>);
 		LA_ASSUME(x.Size() == y.Size());
 		if (x.Empty())
 			return;
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::AddEqual(x.Data(), y.Data(), x.Size(), x.Stride(), y.Stride(), alpha))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 	}
 
 	LA_ALWAYS_INLINE void Scale(IsVector auto&& x, const typename std::remove_cvref_t<decltype(x)>::ScalarType alpha) noexcept
@@ -225,13 +225,13 @@ namespace la::device::cblas
 		static_assert(!IsHostObject<XType>);
 		if (x.Empty())
 			return;
-		if constexpr (XType::ProviderValue == Provider::cuBlas)
+		if constexpr (XType::DomainValue == MemoryDomain::Device)
 		{
 			if (!la::routines::cuda::Scale(x.Data(), x.Size(), x.Stride(), alpha))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else
-			StaticAssertFail<XType::ProviderValue>();
+			StaticAssertFail<XType::DomainValue>();
 	}
 }	 // namespace la::device::cblas
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Dense/Enums/MatrixOperation.h"
-#include "Enums/Provider.h"
+#include "Enums/MemoryDomain.h"
 #include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/Config.h"
@@ -18,10 +18,10 @@
 
 namespace la::routines::host
 {
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE bool LuFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, int* const __restrict pivot) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(pivot != nullptr);
 		LA_ASSUME(nRows > 0);
@@ -77,11 +77,11 @@ namespace la::routines::host
 		return true;
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE bool LuSolve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
 												const std::size_t nColsRhs, const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(luFactorization != nullptr);
 		LA_ASSUME(rhs != nullptr);
 		LA_ASSUME(pivot != nullptr);
@@ -166,10 +166,10 @@ namespace la::routines::host
 		return true;
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE bool QrFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(tau != nullptr);
 		LA_ASSUME(nRows > 0);
@@ -223,11 +223,11 @@ namespace la::routines::host
 		return true;
 	}
 
-	template<Provider ProviderT, typename RealT>
+	template<MemoryDomain DomainT, typename RealT>
 	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
 												const std::size_t nColsRhs, const std::size_t ldRhs, const RealT* const __restrict tau, const MatrixOperation opA) noexcept
 	{
-		static_assert(OnHost<ProviderT>());
+		static_assert(OnHost<DomainT>());
 		LA_ASSUME(qrFactorization != nullptr);
 		LA_ASSUME(rhs != nullptr);
 		LA_ASSUME(tau != nullptr);
