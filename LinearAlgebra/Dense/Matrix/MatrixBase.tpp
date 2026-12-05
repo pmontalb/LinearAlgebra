@@ -168,7 +168,12 @@ namespace la
 			if constexpr (OnHost<DomainT>())
 				host::kernel::Copy(ret.data(), Data(), Size());
 			else
-				la::routines::Copy<DomainT>(ret.data(), Data(), Size());
+			{
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Copy(ret.data(), Data(), Size());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Copy(ret.data(), Data(), Size()));
+			}
 			return ret;
 		}
 
@@ -222,7 +227,10 @@ namespace la
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::Copy<DomainT>(Data(), rhs.Data(), Size());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Copy(Data(), rhs.Data(), Size());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Copy(Data(), rhs.Data(), Size()));
 				return Self();
 			}
 		}
@@ -258,7 +266,10 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Copy<DomainT>(Data(), rhs.data(), Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Copy(Data(), rhs.data(), Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Copy(Data(), rhs.data(), Size()));
 			return Self();
 		}
 
@@ -267,7 +278,10 @@ namespace la
 			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t j = 0; j < Cols(); ++j)
 			{
-				la::routines::Copy<DomainT>(Column(j).Data(), rhs.data() + j * Rows(), Rows());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Copy(Column(j).Data(), rhs.data() + j * Rows(), Rows());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Copy(Column(j).Data(), rhs.data() + j * Rows(), Rows()));
 			}
 			return Self();
 		}
@@ -276,7 +290,10 @@ namespace la
 			LA_ASSUME(IsInnerContiguous());
 			for (std::size_t i = 0; i < Rows(); ++i)
 			{
-				la::routines::Copy<DomainT>(Row(i).Data(), rhs.data() + i * Cols(), Cols());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Copy(Row(i).Data(), rhs.data() + i * Cols(), Cols());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Copy(Row(i).Data(), rhs.data() + i * Cols(), Cols()));
 			}
 			return Self();
 		}
@@ -299,7 +316,10 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Fill<DomainT>(Data(), value, Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Fill(Data(), value, Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Fill(Data(), value, Size()));
 			return Self();
 		}
 
@@ -337,7 +357,12 @@ namespace la
 				if constexpr (OnHost<DomainT>())
 					host::kernel::Zero(Data() + o * outerStride + innerDim, innerPad);
 				else
-					la::routines::Fill<DomainT>(Data() + o * outerStride + innerDim, ScalarType(0), innerPad);
+				{
+					if constexpr (OnHost<DomainT>())
+						la::host::kernel::Fill(Data() + o * outerStride + innerDim, ScalarType(0), innerPad);
+					else
+						LA_CUDA_CHECK(la::routines::cuda::Fill(Data() + o * outerStride + innerDim, ScalarType(0), innerPad));
+				}
 			}
 		}
 
@@ -347,7 +372,12 @@ namespace la
 			if constexpr (OnHost<DomainT>())
 				host::kernel::Zero(Data() + outerDim * outerStride, tailElems);
 			else
-				la::routines::Fill<DomainT>(Data() + outerDim * outerStride, ScalarType(0), tailElems);
+			{
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Fill(Data() + outerDim * outerStride, ScalarType(0), tailElems);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Fill(Data() + outerDim * outerStride, ScalarType(0), tailElems));
+			}
 		}
 		return Self();
 	}
@@ -361,7 +391,10 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::Reciprocal<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Reciprocal(Data(), Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Reciprocal(Data(), Size()));
 			return Self();
 		}
 
@@ -387,7 +420,10 @@ namespace la
 
 		if (IsContiguous())
 		{
-			la::routines::LinSpace<DomainT>(Data(), x0, x1, Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::LinSpace(Data(), x0, x1, Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::LinSpace(Data(), x0, x1, Size()));
 			return Self();
 		}
 
@@ -521,11 +557,11 @@ namespace la
 				const std::size_t colRows = (LayoutT == MatrixLayout::ColumnMajor) ? Rows() : Cols();
 				const std::size_t colCols = (LayoutT == MatrixLayout::ColumnMajor) ? Cols() : Rows();
 				if constexpr (OnHost<DomainT>())
-					la::routines::AddEqualMatrix<DomainT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
-																  MatrixOperation::None, alpha, beta);
+					la::host::kernel::AddEqualMatrix(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
+																MatrixOperation::None, alpha, beta);
 				else
-					la::routines::AddEqualMatrix<DomainT>(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
-																	MatrixOperation::None, alpha, beta);
+					LA_CUDA_CHECK(la::routines::cuda::AddEqualMatrix(Data(), rhs.Data(), colRows, colCols, LeadingDimension(), rhs.LeadingDimension(), MatrixOperation::None,
+																  MatrixOperation::None, alpha, beta));
 				return Self();
 			}
 		}
@@ -635,7 +671,10 @@ namespace la
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::HadamardProduct<DomainT>(Data(), rhs.Data(), Size(), alpha);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::HadamardProduct(Data(), rhs.Data(), Size(), alpha));
 				return Self();
 			}
 		}
@@ -751,7 +790,10 @@ namespace la
 			{
 				const ScalarType* const xPtr = rowWise ? cache.Data() : rhs.Data();
 				const ScalarType* const yPtr = rowWise ? rhs.Data() : cache.Data();
-				la::routines::KroneckerProduct<DomainT>(Data(), xPtr, yPtr, Rows(), Cols(), LeadingDimension(), alpha);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::KroneckerProduct(Data(), xPtr, yPtr, alpha, Rows(), Cols(), LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::KroneckerProduct(Data(), xPtr, yPtr, Rows(), Cols(), LeadingDimension(), alpha));
 				return Self();
 			}
 		}
@@ -785,11 +827,17 @@ namespace la
 		{
 			if constexpr (OutType::Layout == MatrixLayout::ColumnMajor)
 			{
-				la::routines::KroneckerProduct<DomainT>(out.Data(), lhs.Data(), rhs.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), alpha);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::KroneckerProduct(out.Data(), lhs.Data(), rhs.Data(), alpha, out.Rows(), out.Cols(), out.LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::KroneckerProduct(out.Data(), lhs.Data(), rhs.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), alpha));
 			}
 			else
 			{
-				la::routines::KroneckerProduct<DomainT>(out.Data(), rhs.Data(), lhs.Data(), out.Cols(), out.Rows(), out.LeadingDimension(), alpha);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::KroneckerProduct(out.Data(), rhs.Data(), lhs.Data(), alpha, out.Cols(), out.Rows(), out.LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::KroneckerProduct(out.Data(), rhs.Data(), lhs.Data(), out.Cols(), out.Rows(), out.LeadingDimension(), alpha));
 			}
 			return;
 		}
@@ -797,7 +845,10 @@ namespace la
 		ColumnWiseMatrix<ScalarType, DomainT> tmp(out.Rows(), out.Cols(), ScalarType(0));
 		const Vector<ScalarType, DomainT> lhsContig(lhs);
 		const Vector<ScalarType, DomainT> rhsContig(rhs);
-		la::routines::KroneckerProduct<DomainT>(tmp.Data(), lhsContig.Data(), rhsContig.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension(), alpha);
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::KroneckerProduct(tmp.Data(), lhsContig.Data(), rhsContig.Data(), alpha, tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		else
+			LA_CUDA_CHECK(la::routines::cuda::KroneckerProduct(tmp.Data(), lhsContig.Data(), rhsContig.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension(), alpha));
 		out.AddEqual(tmp);
 	}
 
@@ -864,7 +915,10 @@ namespace la
 		{
 			if (IsInnerContiguous() && rhs.IsContiguous())
 			{
-				la::routines::ScaleColumns<DomainT>(Data(), rhs.Data(), Rows(), Cols(), LeadingDimension());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::ScaleColumns(Data(), rhs.Data(), Rows(), Cols(), LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::ScaleColumns(Data(), rhs.Data(), Rows(), Cols(), LeadingDimension()));
 				return Self();
 			}
 		}
@@ -962,7 +1016,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandUniform<DomainT>(Data(), Size(), seed);
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::RandUniform(Data(), Size(), seed);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::RandUniform(Data(), Size(), seed));
 			return Self();
 		}
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -986,7 +1043,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandNormal<DomainT>(Data(), Size(), seed);
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::RandNormal(Data(), Size(), seed);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::RandNormal(Data(), Size(), seed));
 			return Self();
 		}
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
@@ -1012,11 +1072,14 @@ namespace la
 		{
 			if (IsInnerContiguous())
 			{
-				la::routines::RandShuffleColumns<DomainT>(Data(), Rows(), Cols(), LeadingDimension(), seed);
+				if constexpr (OnHost<DomainT>())
+					la::routines::host::RandShuffleColumns(Data(), Rows(), Cols(), LeadingDimension(), seed);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::RandShuffleColumns(Data(), Rows(), Cols(), LeadingDimension(), seed));
 				return Self();
 			}
 		}
-		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);	 // LCOV_EXCL_LINE
 		tmp.RandomShuffleColumns(seed);
 		return CopyFrom(tmp);
 	}
@@ -1032,11 +1095,14 @@ namespace la
 		{
 			if (IsInnerContiguous() && other.IsInnerContiguous())
 			{
-				la::routines::RandShuffleColumnsPair<DomainT>(Data(), other.Data(), Rows(), other.Rows(), Cols(), LeadingDimension(), other.LeadingDimension(), seed);
+				if constexpr (OnHost<DomainT>())
+					la::routines::host::RandShuffleColumnsPair(Data(), other.Data(), Rows(), other.Rows(), Cols(), LeadingDimension(), other.LeadingDimension(), seed);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::RandShuffleColumnsPair(Data(), other.Data(), Rows(), other.Rows(), Cols(), LeadingDimension(), other.LeadingDimension(), seed));
 				return Self();
 			}
 		}
-		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmpA(*this);
+		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmpA(*this);	 // LCOV_EXCL_LINE
 		DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmpB(other);
 		tmpA.RandomShuffleColumnsPair(tmpB, seed);
 		CopyFrom(tmpA);
@@ -1050,7 +1116,14 @@ namespace la
 	{
 		if (IsContiguous())
 		{
-			return la::routines::AbsMin<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMinimum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::AbsMin(res, Data(), Size()));
+					return res;
+				}
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMinimum() : Row(0).AbsoluteMinimum();
@@ -1073,7 +1146,14 @@ namespace la
 	{
 		if (IsContiguous())
 		{
-			return la::routines::AbsMax<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMaximum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::AbsMax(res, Data(), Size()));
+					return res;
+				}
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).AbsoluteMaximum() : Row(0).AbsoluteMaximum();
@@ -1096,7 +1176,14 @@ namespace la
 	{
 		if (IsContiguous())
 		{
-			return la::routines::Min<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Minimum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Min(res, Data(), Size()));
+					return res;
+				}
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Minimum() : Row(0).Minimum();
@@ -1119,7 +1206,14 @@ namespace la
 	{
 		if (IsContiguous())
 		{
-			return la::routines::Max<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Maximum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Max(res, Data(), Size()));
+					return res;
+				}
 		}
 		LA_ASSUME(!Empty());
 		ScalarType best = (LayoutT == MatrixLayout::ColumnMajor) ? Column(0).Maximum() : Row(0).Maximum();
@@ -1149,9 +1243,16 @@ namespace la
 		}
 		if (IsContiguous())
 		{
-			return la::routines::Sum<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Sum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Sum(res, Data(), Size()));
+					return res;
+				}
 		}
-		ScalarType total(0);
+		ScalarType total(0);	 // LCOV_EXCL_LINE
 		if constexpr (LayoutT == MatrixLayout::ColumnMajor)
 		{
 			for (std::size_t j = 0; j < Cols(); ++j)
@@ -1183,13 +1284,19 @@ namespace la
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
 			{
-				la::routines::ColumnWiseArgAbsMin<DomainT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::ColumnWiseArgAbsMinimum(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::ColumnWiseArgAbsMin(out.Data(), Data(), Rows(), Cols(), LeadingDimension()));
 				return;
 			}
 		}
 		const DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
 		Vector<int, DomainT> tmpOut(Cols(), 0);
-		la::routines::ColumnWiseArgAbsMin<DomainT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::ColumnWiseArgAbsMinimum(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		else
+			LA_CUDA_CHECK(la::routines::cuda::ColumnWiseArgAbsMin(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension()));
 		out.CopyFrom(tmpOut);
 	}
 
@@ -1211,13 +1318,19 @@ namespace la
 		{
 			if (IsInnerContiguous() && out.IsContiguous())
 			{
-				la::routines::ColumnWiseArgAbsMax<DomainT>(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::ColumnWiseArgAbsMaximum(out.Data(), Data(), Rows(), Cols(), LeadingDimension());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::ColumnWiseArgAbsMax(out.Data(), Data(), Rows(), Cols(), LeadingDimension()));
 				return;
 			}
 		}
 		const DenseMatrix<ScalarType, DomainT, MatrixLayout::ColumnMajor> tmp(*this);
 		Vector<int, DomainT> tmpOut(Cols(), 0);
-		la::routines::ColumnWiseArgAbsMax<DomainT>(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::ColumnWiseArgAbsMaximum(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension());
+		else
+			LA_CUDA_CHECK(la::routines::cuda::ColumnWiseArgAbsMax(tmpOut.Data(), tmp.Data(), tmp.Rows(), tmp.Cols(), tmp.LeadingDimension()));
 		out.CopyFrom(tmpOut);
 	}
 

@@ -391,7 +391,10 @@ namespace la::host::kernel
 			{
 				if (la::IsEqual(beta, RealT { 1 }))
 				{
+					IGNORE_WARNING_PUSH()
+					IGNORE_WARNING("-Wstrict-overflow")
 					simd::Axpy(x, y, alpha, count);
+					IGNORE_WARNING_POP()
 					return;
 				}
 					constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -550,21 +553,21 @@ namespace la::host::kernel
 #else
 				const auto pAlpha = simd::Pack<RealT>::Broadcast(alpha);
 #endif
-				simd::ForEachUnrolled<RealT>(
-					count,
-					[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(x + i));
-						simd::StoreUnaligned(x + i + lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + lanes));
-						simd::StoreUnaligned(x + i + 2 * lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + 2 * lanes));
-						simd::StoreUnaligned(x + i + 3 * lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + 3 * lanes));
-					},
-					[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(x + i)); },
-					[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						for (std::size_t j = 0; j < rem; ++j)
-							x[start + j] *= alpha;
-					});
+				constexpr std::size_t step = 4 * lanes;
+				const std::size_t vecEnd = count & ~(step - 1);
+				std::size_t i = 0;
+				for (; i < vecEnd; i += step)
+				{
+					simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(x + i));
+					simd::StoreUnaligned(x + i + lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + lanes));
+					simd::StoreUnaligned(x + i + 2 * lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + 2 * lanes));
+					simd::StoreUnaligned(x + i + 3 * lanes, pAlpha * simd::LoadUnaligned<RealT>(x + i + 3 * lanes));
+				}
+
+				for (; i + lanes <= count; i += lanes)
+					simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(x + i));
+				for (; i < count; ++i)
+					x[i] *= alpha;
 				return;
 			}
 		}

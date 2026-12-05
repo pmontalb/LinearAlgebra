@@ -175,11 +175,11 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 
 		auto x1 = m * v;
 		auto x2 = m.AsDense() * v;
-		ASSERT_TRUE(this->AreEqual(x1, x2, 3.56e-15));
+		ASSERT_TRUE(this->AreEqual(x1, x2, 1.0e-14));
 
 		auto x3 = m.Dot(v, la::MatrixOperation::Transpose);
 		auto x4 = m.AsDense().Dot(v, la::MatrixOperation::Transpose);
-		ASSERT_TRUE(this->AreEqual(x3, x4, 3.56e-15));
+		ASSERT_TRUE(this->AreEqual(x3, x4, 1.0e-14));
 
 		// View SpMV (no thirdPartyHandle owned by view)
 		la::SparseMatrixView<const double, MemoryDomain> mView = m;

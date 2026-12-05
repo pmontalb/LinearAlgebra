@@ -398,4 +398,28 @@ namespace la::host::kernel
 			}
 		}
 	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void BatchedDot(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict B, const std::size_t ldB, const std::size_t strideB,
+									 const RealT* const __restrict C, const std::size_t strideC, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nCubes,
+									 const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+	{
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(B != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nCubes > 0);
+
+		for (std::size_t k = 0; k < nCubes; ++k)
+		{
+			RealT* const __restrict yPtr = A + k * ldA;
+			const RealT* const __restrict bPtr = B + k * strideB;
+			const RealT* const __restrict xPtr = C + k * strideC;
+			if (opB == MatrixOperation::None)
+				detail::GemvAxpy(yPtr, 1, bPtr, xPtr, 1, alpha, beta, nRowsB, nColsB, ldB);
+			else
+				detail::GemvDot(yPtr, 1, bPtr, xPtr, 1, alpha, beta, nColsB, nRowsB, ldB);
+		}
+	}
 }	 // namespace la::host::kernel

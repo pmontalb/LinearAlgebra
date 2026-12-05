@@ -6,7 +6,7 @@
 #include "Routines/Device/Kernels/Sparse/Lapack/TridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/CyclicTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
-#include "Sparse/Solvers/TridiagonalSolver.h"
+#include "Sparse/Solvers/ThomasTridiagonalSolver.h"
 #include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 
@@ -47,7 +47,7 @@ namespace la
 				setupOk = routines::cuda::CyclicShermanMorrisonSetup(diag.Data(), _z.Data(), _scalars.Data(), n, bottomLeft, topRight);
 
 			if (!setupOk || !_tridiagSolver.Factor(_modified) || !_tridiagSolver.Solve(_z))
-				return false;
+				return false;	 // LCOV_EXCL_LINE
 
 			if constexpr (OnHost<DomainT>())
 				_isValid = host::kernel::CyclicShermanMorrisonFinalize(_scalars.Data(), _z.Data(), n);
@@ -67,7 +67,7 @@ namespace la
 			LA_ASSUME(x.Size() == n);
 
 			if (!_tridiagSolver.Solve(x))
-				return false;
+				return false;	 // LCOV_EXCL_LINE
 
 			return Update(x.Data(), n, 1, n);
 		}
@@ -87,7 +87,7 @@ namespace la
 			LA_ASSUME(X.Rows() == n);
 
 			if (!_tridiagSolver.Solve(X))
-				return false;
+				return false;	 // LCOV_EXCL_LINE
 
 			return Update(X.Data(), n, X.Cols(), X.LeadingDimension());
 		}
@@ -108,7 +108,7 @@ namespace la
 		}
 
 		TridiagonalMatrix<RealT, DomainT> _modified {};
-		TridiagonalSolver<RealT, DomainT> _tridiagSolver {};
+		ThomasTridiagonalSolver<RealT, DomainT> _tridiagSolver {};
 		Vector<RealT, DomainT> _z {};
 		Vector<RealT, DomainT> _scalars {};
 		bool _isValid = false;

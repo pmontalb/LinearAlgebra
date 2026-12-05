@@ -2,6 +2,8 @@
 
 #include "Dense/Vector/Vector.h"
 #include "Npy++.h"
+#include "Routines/Device/Backend/Sparse/Blas/Level1.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Level1.h"
 #include "Utilities/Concepts.h"
 
 #include <cassert>

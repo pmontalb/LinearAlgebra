@@ -55,7 +55,7 @@ TEST_F(TridiagonalSolverTests, Strided)
 		for (std::size_t n = 0; n < matrices.Matrices(); ++n)
 		{
 			const auto matN = matrices.GetMatrix(n);
-			la::TridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
+			la::ThomasTridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
 			solverGolden.Factor();
 
 			la::Matrix<Real, MemoryDomain> tmp(N, 1);
@@ -90,7 +90,7 @@ TEST_F(TridiagonalSolverTests, Strided)
 		for (std::size_t n = 0; n < matrices.Matrices(); ++n)
 		{
 			const auto matN = matrices.GetMatrix(n);
-			la::TridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
+			la::ThomasTridiagonalSolver<Real, MemoryDomain> solverGolden(matN);
 			solverGolden.Factor();
 
 			la::Matrix<Real, MemoryDomain> tmp(N, 1);

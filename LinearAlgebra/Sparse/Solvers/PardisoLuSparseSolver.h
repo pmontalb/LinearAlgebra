@@ -44,12 +44,12 @@ namespace la
 		{
 			Matrix<T, DomainT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
+			// LCOV_EXCL_START
 			{
-				// LCOV_EXCL_START
 				LA_FAIL();
 				x = {};
-				// LCOV_EXCL_STOP
 			}
+			// LCOV_EXCL_STOP
 			return x;
 		}
 

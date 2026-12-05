@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Transpose.h"
 #include <Simd.h>
 #include "Utilities/Assert.h"
@@ -164,8 +165,80 @@ namespace la::host::kernel
 			}
 
 			std::size_t ip1 = nrX - 1;
-			for (; ip1 > nBackwardUnrolls - 1; ip1 -= nBackwardUnrolls)
-				la::For<nBackwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { backwardSubstitution(ip1 - 1 - static_cast<std::size_t>(idx)); });
+			if constexpr (nTiles <= 2)
+			{
+				for (; ip1 >= 4; ip1 -= 4)
+				{
+					const auto i0 = ip1 - 1;
+					const auto i1 = ip1 - 2;
+					const auto i2 = ip1 - 3;
+					const auto i3 = ip1 - 4;
+					const RealT u0s = upperOverDiag[i0];
+					const RealT u1s = upperOverDiag[i1];
+					const RealT u2s = upperOverDiag[i2];
+					const RealT u3s = upperOverDiag[i3];
+					const RealT u01s = u1s * u0s;
+					const RealT u23s = u3s * u2s;
+					const RealT u02s = u2s * u01s;
+					const RealT u03s = u23s * u01s;
+
+					const auto D0 = simd::Pack<RealT>::Broadcast(invDiag[i0]);
+					const auto D1 = simd::Pack<RealT>::Broadcast(invDiag[i1]);
+					const auto D2 = simd::Pack<RealT>::Broadcast(invDiag[i2]);
+					const auto D3 = simd::Pack<RealT>::Broadcast(invDiag[i3]);
+					const auto U0 = simd::Pack<RealT>::Broadcast(u0s);
+					const auto U1 = simd::Pack<RealT>::Broadcast(u1s);
+					const auto U2 = simd::Pack<RealT>::Broadcast(u2s);
+					const auto U3 = simd::Pack<RealT>::Broadcast(u3s);
+					const auto U01 = simd::Pack<RealT>::Broadcast(u01s);
+					const auto U23 = simd::Pack<RealT>::Broadcast(u23s);
+					const auto U02 = simd::Pack<RealT>::Broadcast(u02s);
+					const auto U03 = simd::Pack<RealT>::Broadcast(u03s);
+
+					la::For<nTiles>(
+						[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+						{
+							const auto d0 = simd::LoadUnaligned<RealT>(row(t, i0)) * D0;
+							const auto d1 = simd::LoadUnaligned<RealT>(row(t, i1)) * D1;
+							const auto d2 = simd::LoadUnaligned<RealT>(row(t, i2)) * D2;
+							const auto d3 = simd::LoadUnaligned<RealT>(row(t, i3)) * D3;
+							const auto c01 = simd::Fnma(d0, U1, d1);
+							const auto c23 = simd::Fnma(d2, U3, d3);
+							const auto c02 = simd::Fnma(c01, U2, d2);
+							const auto c03 = simd::Fma(c01, U23, c23);
+
+							const auto x0 = simd::Fnma(Xi[t], U0, d0);
+							const auto x1 = simd::Fma(Xi[t], U01, c01);
+							const auto x2 = simd::Fnma(Xi[t], U02, c02);
+							Xi[t] = simd::Fma(Xi[t], U03, c03);
+							simd::StoreUnaligned(row(t, i0), x0);
+							simd::StoreUnaligned(row(t, i1), x1);
+							simd::StoreUnaligned(row(t, i2), x2);
+							simd::StoreUnaligned(row(t, i3), Xi[t]);
+						});
+				}
+			}
+			for (; ip1 >= 2; ip1 -= 2)
+			{
+				const auto i0 = ip1 - 1;
+				const auto i1 = ip1 - 2;
+				const auto D0 = simd::Pack<RealT>::Broadcast(invDiag[i0]);
+				const auto D1 = simd::Pack<RealT>::Broadcast(invDiag[i1]);
+				const auto U0 = simd::Pack<RealT>::Broadcast(upperOverDiag[i0]);
+				const auto U1 = simd::Pack<RealT>::Broadcast(upperOverDiag[i1]);
+				const auto U2 = simd::Pack<RealT>::Broadcast(upperOverDiag[i1] * upperOverDiag[i0]);
+				la::For<nTiles>(
+					[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						const auto d0 = simd::LoadUnaligned<RealT>(row(t, i0)) * D0;
+						const auto d1 = simd::LoadUnaligned<RealT>(row(t, i1)) * D1;
+						const auto rhs2 = simd::Fnma(d0, U1, d1);
+						const auto x0 = simd::Fnma(Xi[t], U0, d0);
+						Xi[t] = simd::Fma(Xi[t], U2, rhs2);
+						simd::StoreUnaligned(row(t, i0), x0);
+						simd::StoreUnaligned(row(t, i1), Xi[t]);
+					});
+			}
 			for (; ip1 > 0; --ip1)
 				backwardSubstitution(ip1 - 1);
 		}
@@ -193,8 +266,68 @@ namespace la::host::kernel
 
 				la::For<nTiles>([&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE { Xi[t] = simd::LoadUnaligned<RealT>(row(t, 0)); });
 				std::size_t i = 1;
-				for (; i + nForwardUnrolls <= nrX; i += nForwardUnrolls)
-					la::For<nForwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
+				if constexpr (nTiles <= 2)
+				{
+					for (; i + 3 < nrX; i += 4)
+					{
+						const RealT l0s = lower[i];
+						const RealT l1s = lower[i + 1];
+						const RealT l2s = lower[i + 2];
+						const RealT l3s = lower[i + 3];
+						const RealT l01s = l1s * l0s;
+						const RealT l23s = l3s * l2s;
+						const RealT l02s = l2s * l01s;
+						const RealT l03s = l23s * l01s;
+
+						const auto L0 = simd::Pack<RealT>::Broadcast(l0s);
+						const auto L1 = simd::Pack<RealT>::Broadcast(l1s);
+						const auto L2 = simd::Pack<RealT>::Broadcast(l2s);
+						const auto L3 = simd::Pack<RealT>::Broadcast(l3s);
+						const auto L01 = simd::Pack<RealT>::Broadcast(l01s);
+						const auto L23 = simd::Pack<RealT>::Broadcast(l23s);
+						const auto L02 = simd::Pack<RealT>::Broadcast(l02s);
+						const auto L03 = simd::Pack<RealT>::Broadcast(l03s);
+
+						la::For<nTiles>(
+							[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+							{
+								const auto b0 = simd::LoadUnaligned<RealT>(row(t, i));
+								const auto b1 = simd::LoadUnaligned<RealT>(row(t, i + 1));
+								const auto b2 = simd::LoadUnaligned<RealT>(row(t, i + 2));
+								const auto b3 = simd::LoadUnaligned<RealT>(row(t, i + 3));
+								const auto c01 = simd::Fnma(b0, L1, b1);
+								const auto c23 = simd::Fnma(b2, L3, b3);
+								const auto c02 = simd::Fnma(c01, L2, b2);
+								const auto c03 = simd::Fma(c01, L23, c23);
+
+								const auto x0 = simd::Fnma(Xi[t], L0, b0);
+								const auto x1 = simd::Fma(Xi[t], L01, c01);
+								const auto x2 = simd::Fnma(Xi[t], L02, c02);
+								Xi[t] = simd::Fma(Xi[t], L03, c03);
+								simd::StoreUnaligned(row(t, i), x0);
+								simd::StoreUnaligned(row(t, i + 1), x1);
+								simd::StoreUnaligned(row(t, i + 2), x2);
+								simd::StoreUnaligned(row(t, i + 3), Xi[t]);
+							});
+					}
+				}
+				for (; i + 1 < nrX; i += 2)
+				{
+					const auto L0 = simd::Pack<RealT>::Broadcast(lower[i]);
+					const auto L1 = simd::Pack<RealT>::Broadcast(lower[i + 1]);
+					const auto L2 = simd::Pack<RealT>::Broadcast(lower[i + 1] * lower[i]);
+					la::For<nTiles>(
+						[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+						{
+							const auto b0 = simd::LoadUnaligned<RealT>(row(t, i));
+							const auto b1 = simd::LoadUnaligned<RealT>(row(t, i + 1));
+							const auto rhs2 = simd::Fnma(b0, L1, b1);
+							const auto x0 = simd::Fnma(Xi[t], L0, b0);
+							Xi[t] = simd::Fma(Xi[t], L2, rhs2);
+							simd::StoreUnaligned(row(t, i), x0);
+							simd::StoreUnaligned(row(t, i + 1), Xi[t]);
+						});
+				}
 
 				for (; i < nrX; ++i)
 					forwardSubstitution(i);
@@ -233,8 +366,68 @@ namespace la::host::kernel
 						simd::StoreUnaligned(rowX(t, 0), Xi[t]);
 					});
 				std::size_t i = 1;
-				for (; i + nForwardUnrolls <= nrX; i += nForwardUnrolls)
-					la::For<nForwardUnrolls>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { forwardSubstitution(i + static_cast<std::size_t>(idx)); });
+				if constexpr (nTiles <= 2)
+				{
+					for (; i + 3 < nrX; i += 4)
+					{
+						const RealT l0s = lower[i];
+						const RealT l1s = lower[i + 1];
+						const RealT l2s = lower[i + 2];
+						const RealT l3s = lower[i + 3];
+						const RealT l01s = l1s * l0s;
+						const RealT l23s = l3s * l2s;
+						const RealT l02s = l2s * l01s;
+						const RealT l03s = l23s * l01s;
+
+						const auto L0 = simd::Pack<RealT>::Broadcast(l0s);
+						const auto L1 = simd::Pack<RealT>::Broadcast(l1s);
+						const auto L2 = simd::Pack<RealT>::Broadcast(l2s);
+						const auto L3 = simd::Pack<RealT>::Broadcast(l3s);
+						const auto L01 = simd::Pack<RealT>::Broadcast(l01s);
+						const auto L23 = simd::Pack<RealT>::Broadcast(l23s);
+						const auto L02 = simd::Pack<RealT>::Broadcast(l02s);
+						const auto L03 = simd::Pack<RealT>::Broadcast(l03s);
+
+						la::For<nTiles>(
+							[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+							{
+								const auto b0 = simd::LoadUnaligned<RealT>(rowB(t, i));
+								const auto b1 = simd::LoadUnaligned<RealT>(rowB(t, i + 1));
+								const auto b2 = simd::LoadUnaligned<RealT>(rowB(t, i + 2));
+								const auto b3 = simd::LoadUnaligned<RealT>(rowB(t, i + 3));
+								const auto c01 = simd::Fnma(b0, L1, b1);
+								const auto c23 = simd::Fnma(b2, L3, b3);
+								const auto c02 = simd::Fnma(c01, L2, b2);
+								const auto c03 = simd::Fma(c01, L23, c23);
+
+								const auto x0 = simd::Fnma(Xi[t], L0, b0);
+								const auto x1 = simd::Fma(Xi[t], L01, c01);
+								const auto x2 = simd::Fnma(Xi[t], L02, c02);
+								Xi[t] = simd::Fma(Xi[t], L03, c03);
+								simd::StoreUnaligned(rowX(t, i), x0);
+								simd::StoreUnaligned(rowX(t, i + 1), x1);
+								simd::StoreUnaligned(rowX(t, i + 2), x2);
+								simd::StoreUnaligned(rowX(t, i + 3), Xi[t]);
+							});
+					}
+				}
+				for (; i + 1 < nrX; i += 2)
+				{
+					const auto L0 = simd::Pack<RealT>::Broadcast(lower[i]);
+					const auto L1 = simd::Pack<RealT>::Broadcast(lower[i + 1]);
+					const auto L2 = simd::Pack<RealT>::Broadcast(lower[i + 1] * lower[i]);
+					la::For<nTiles>(
+						[&](const auto t) LA_NOEXCEPT_ALWAYS_INLINE
+						{
+							const auto b0 = simd::LoadUnaligned<RealT>(rowB(t, i));
+							const auto b1 = simd::LoadUnaligned<RealT>(rowB(t, i + 1));
+							const auto rhs2 = simd::Fnma(b0, L1, b1);
+							const auto x0 = simd::Fnma(Xi[t], L0, b0);
+							Xi[t] = simd::Fma(Xi[t], L2, rhs2);
+							simd::StoreUnaligned(rowX(t, i), x0);
+							simd::StoreUnaligned(rowX(t, i + 1), Xi[t]);
+						});
+				}
 
 				for (; i < nrX; ++i)
 					forwardSubstitution(i);
@@ -466,5 +659,46 @@ namespace la::host::kernel
 
 		for (; j < ncX; ++j) [[unlikely]]
 			FusedMultiplySolveScalar(X + j, B + j, aLower, aDiag, aUpper, lower, invDiag, upperOverDiag, nrX, ldX, ldB);
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void ThomasAlgorithm(RealT* const __restrict out, const std::size_t ldOut, const RealT* const __restrict lower, const RealT* const __restrict diag,
+										  const RealT* const __restrict upper, const RealT* const __restrict rhs, const std::size_t ldRhs, RealT* const __restrict workBuffer,
+										  const std::size_t nRows, const std::size_t nCols, const MatrixOperation opB) noexcept
+	{
+		LA_ASSUME(out != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(rhs != nullptr);
+		LA_ASSUME(workBuffer != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
+
+		const RealT* const __restrict lowerDiag = (opB == MatrixOperation::None) ? lower : (upper - 1);
+		const RealT* const __restrict upperDiag = (opB == MatrixOperation::None) ? upper : (lower + 1);
+
+		const RealT diagInverse = RealT { 1 } / diag[0];
+		workBuffer[0] = upperDiag[0] * diagInverse;
+		for (std::size_t i = 1; i < nRows; ++i)
+		{
+			const RealT m = RealT { 1 } / (diag[i] - lowerDiag[i] * workBuffer[i - 1]);
+			workBuffer[i] = upperDiag[i] * m;
+		}
+
+		for (std::size_t j = 0; j < nCols; ++j)
+		{
+			out[0 + j * ldOut] = rhs[0 + j * ldRhs] * diagInverse;
+			for (std::size_t i = 1; i < nRows; ++i)
+			{
+				const RealT m = RealT { 1 } / (diag[i] - lowerDiag[i] * workBuffer[i - 1]);
+				out[i + j * ldOut] = (rhs[i + j * ldRhs] - lowerDiag[i] * out[(i - 1) + j * ldOut]) * m;
+			}
+			for (std::size_t iIter = nRows - 1; iIter != 0; --iIter)
+			{
+				const std::size_t i = iIter - 1;
+				out[i + j * ldOut] -= workBuffer[i] * out[iIter + j * ldOut];
+			}
+		}
 	}
 }	 // namespace la::host::kernel

@@ -253,4 +253,30 @@ namespace la::host::kernel
 
 		return out;
 	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void BatchedCsrSpMm(RealT* const __restrict A, const std::size_t ldA, const std::size_t strideA, const RealT* const __restrict values,
+										 const int* const __restrict colIndices, const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB,
+										 const std::size_t nCubes, const RealT* const __restrict C, const std::size_t ldC, const std::size_t strideC,
+										 const std::size_t nColsC, const std::size_t strideRows, const std::size_t strideValues, const MatrixOperation opB,
+										 const RealT alpha, const RealT beta) noexcept
+	{
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRowsB > 0);
+		LA_ASSUME(nColsB > 0);
+		LA_ASSUME(nColsC > 0);
+		LA_ASSUME(nCubes > 0);
+
+		for (std::size_t k = 0; k < nCubes; ++k)
+		{
+			const std::size_t valOff = (strideValues > 0) ? k * strideValues : 0;
+			const std::size_t rowOff = (strideValues > 0) ? k * strideRows : 0;
+			const std::size_t cOff = (strideC > 0) ? k * strideC : 0;
+			CsrSpMm(A + k * strideA, ldA, values + valOff, colIndices + valOff, rowPtr + rowOff, nRowsB, nColsB, C + cOff, ldC, nColsC, opB, alpha, beta);
+		}
+	}
 }	 // namespace la::host::kernel

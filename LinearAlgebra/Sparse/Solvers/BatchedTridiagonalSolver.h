@@ -3,6 +3,7 @@
 #include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
 #include "Enums/MemoryDomain.h"
+#include "Routines/Device/Backend/Sparse/Lapack/TridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/BatchedTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
@@ -45,7 +46,7 @@ namespace la
 				const auto& diagMat = A.GetDiagonals();
 				const auto& upperMat = A.GetUpperDiagonals();
 
-				const std::size_t total = _nRows * _nBatches;
+				const auto total = _nRows * _nBatches;
 				_lowerFactored.resize(total);
 				_invDiagFactored.resize(total);
 				_upperOverDiagFactored.resize(total);
@@ -79,8 +80,8 @@ namespace la
 			else
 			{
 #ifdef LA_USE_CUDA
-				la::routines::BatchedTridiagonalSolver<DomainT>(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
-																  MatrixOperation::None);
+				LA_CUDA_CHECK(la::routines::cuda::BatchedTridiagonalSolver(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
+																		  MatrixOperation::None));
 				return true;
 #else
 				LA_FAIL();
@@ -100,12 +101,12 @@ namespace la
 		{
 			Matrix<T, DomainT> x(b.Rows(), b.Cols());
 			if (!Solve(x, b))
+			// LCOV_EXCL_START
 			{
-				// LCOV_EXCL_START
 				LA_FAIL();
 				x = {};
-				// LCOV_EXCL_STOP
 			}
+			// LCOV_EXCL_STOP
 			return x;
 		}
 
@@ -119,7 +120,7 @@ namespace la
 				{
 					// NOLINTNEXTLINE
 					auto* ptr = reinterpret_cast<T*>(_workPtr);
-					la::routines::Free<DomainT>(ptr);
+					la::routines::cuda::Free(ptr);
 					_workPtr = 0x0;
 					_workSize = 0;
 				}

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cassert>
+#include <cstdlib>
 #include <type_traits>
 
 #ifndef LA_ASSUME
@@ -31,7 +32,16 @@
 #endif
 
 #ifndef LA_FAIL
-	#define LA_FAIL() assert(false)
+	#define LA_FAIL() assert(false)	 // LCOV_EXCL_LINE
+#endif
+
+#ifndef LA_CUDA_CHECK
+	#define LA_CUDA_CHECK(expr) \
+		do \
+		{ \
+			if (!(expr)) [[unlikely]] \
+				std::abort();	 /* LCOV_EXCL_LINE */ \
+		} while (false)
 #endif
 
 #ifndef LA_ALWAYS_INLINE

@@ -3,7 +3,7 @@
 #endif
 
 #include "../../LinearAlgebra/LinearAlgebra.h"
-#include "Routines/Device/DeviceManager.h"
+#include "Routines/Device/Cuda/DeviceManager.cuh"
 
 #include "IgnoreWarning.h"
 __START_IGNORING_WARNINGS__
@@ -350,8 +350,8 @@ TEST(CudaBackendTests, Level1DispatchContiguousAndStrided)
 		EXPECT_NEAR(z.Get()[0], 3.0, 1e-10);
 
 		// Explicit device::kernel and device::cblas dispatch
-		la::device::kernel::ScaledMultiplyAddEqual(z, x, 1.0);
-		la::device::kernel::Scale(z, 2.0);
+		la::device::kernel::ScaledMultiplyAddEqual(z.Data(), x.Data(), 1.0, z.Size());
+		la::device::kernel::Scale(z.Data(), 2.0, z.Size());
 		la::device::cblas::ScaledMultiplyAddEqual(z, x, -2.0);
 		la::device::cblas::Scale(z, 0.5);
 		EXPECT_NEAR(z.Get()[0], 3.0, 1e-10);
@@ -371,8 +371,8 @@ TEST(CudaBackendTests, Level1DispatchContiguousAndStrided)
 		EXPECT_NEAR(la::EuclideanNorm(r0), std::sqrt(30.0f), 1e-4f);
 		EXPECT_NEAR(la::EuclideanNormSquared(r0), 30.0f, 1e-4f);
 
-		la::device::kernel::ScaledMultiplyAddEqual(r0, r1, 2.0f);
-		la::device::kernel::Scale(r0, 0.5f);
+		la::device::kernel::ScaledMultiplyAddEqual(r0.Data(), r1.Data(), 2.0f, r0.Size(), r0.Stride(), r1.Stride());
+		la::device::kernel::Scale(r0.Data(), 0.5f, r0.Size(), r0.Stride());
 		la::device::cblas::ScaledMultiplyAddEqual(r0, r1, -1.0f);
 		la::device::cblas::Scale(r0, 2.0f);
 		const auto hR0 = r0.Get();
@@ -385,9 +385,8 @@ TEST(CudaBackendTests, Level1DispatchContiguousAndStrided)
 
 TEST(CudaBackendTests, DeviceManagerSynchronizeAndCheckErrors)
 {
-	constexpr auto D = la::MemoryDomain::Device;
-	EXPECT_TRUE(la::device::Synchronize<D>());
-	EXPECT_TRUE(la::device::CheckForErrors<D>());
+	EXPECT_TRUE(la::device::cuda::Synchronize());
+	EXPECT_TRUE(la::device::cuda::CheckForErrors());
 }
 
 TEST(CudaBackendTests, ContiguousTensorViewBatchedMultiply)
@@ -419,9 +418,6 @@ TEST(CudaBackendTests, DeviceBlasLevel1EmptyVectorsAndZeroMatrix)
 	EXPECT_DOUBLE_EQ(la::device::cblas::AbsoluteSum(emptyA), 0.0);
 	la::device::cblas::ScaledMultiplyAddEqual(emptyA, emptyB, 2.0);
 	la::device::cblas::Scale(emptyA, 2.0);
-	la::device::kernel::ScaledMultiplyAddEqual(emptyA, emptyB, 2.0);
-	la::device::kernel::Scale(emptyA, 2.0);
-	la::device::kernel::ScaledMultiplyAdd(emptyA, emptyB, 2.0, 1.0);
 	la::ScaledMultiplyAddEqual(emptyA, emptyB, 2.0);
 	la::Scale(emptyA, 2.0);
 
@@ -480,4 +476,69 @@ TEST(CudaBackendTests, DeviceBlasLevel2And3EmptyMatrices)
 	la::device::cblas::Dot(emptyY, emptyA, emptyX);
 	la::device::cblas::Multiply(emptyC, emptyA, emptyB);
 	EXPECT_TRUE(emptyC.Empty());
+}
+
+TEST(CudaBackendTests, StridedZeroBetaAndLapackWrappers)
+{
+	constexpr auto D = la::MemoryDomain::Device;
+	la::Matrix<double, D> matX(2, 3, 1.0);
+	la::Matrix<double, D> matY(2, 3, 4.0);
+	la::device::kernel::ScaledMultiplyAdd(matX.Data(), matY.Data(), 2.0, 0.0, 3, 2, 2);
+	const auto hostX = matX.Get();
+	EXPECT_NEAR(hostX[0], 8.0, 1e-12);
+	EXPECT_NEAR(hostX[2], 8.0, 1e-12);
+
+	la::Matrix<double, D> A(2, 2, 0.0);
+	A.CopyFrom(std::vector<double> { 4.0, 1.0, 1.0, 3.0 });
+	la::Vector<int, D> piv(2, 0);
+	EXPECT_TRUE(la::routines::cuda::LuFactorization(A.Data(), 2, 2, piv.Data()));
+
+	la::Matrix<double, D> Q(2, 2, 0.0);
+	Q.CopyFrom(std::vector<double> { 1.0, 0.0, 0.0, 1.0 });
+	la::Vector<double, D> tau(2, 0.0);
+	std::uintptr_t workPtr = 0;
+	std::size_t workSize = 0;
+	EXPECT_TRUE(la::routines::cuda::QrFactorization(Q.Data(), 2, 2, tau.Data(), workPtr, workSize));
+	if (workPtr != 0)
+	{
+		auto* p = reinterpret_cast<double*>(workPtr);
+		la::routines::cuda::Free(p);
+	}
+
+	// Device Matrix & Tensor view coverage paths
+	la::Matrix<double, D> mContig(2, 2, 2.0);
+	auto mView = mContig.SubMatrix(0, 2, 0, 2);
+	mView.Fill(4.0);
+	mView.Reciprocal();
+	mView.ElementWiseProduct(mContig);
+
+	la::Matrix<double, D> mBig(4, 4, 2.0);
+	auto mSub = mBig.SubMatrix(0, 2, 0, 2);
+	la::Vector<double, D> vBig(4, 1.0);
+	la::VectorView<double, D, la::Dynamic, la::Dynamic> vSub(vBig.Data(), 2, 2);
+	EXPECT_EQ(vSub.Get().size(), 2u);
+	la::Vector<double, D> vBig2(4, 2.0);
+	la::VectorView<double, D, la::Dynamic, la::Dynamic> vSub2(vBig2.Data(), 2, 2);
+	vSub.CopyFrom(vSub2);
+	vSub.Fill(1.0);
+	vSub.RandomUniform(1);
+	vSub.RandomGaussian(1);
+	vSub.RandomShuffle(1);
+	vSub.RandomShufflePair(vSub2, 1);
+	la::Matrix<double, D>::KroneckerProduct(mSub, vSub, vSub);
+	EXPECT_EQ(mSub.ColumnWiseArgAbsMinimum().Size(), 2u);
+	EXPECT_EQ(mSub.ColumnWiseArgAbsMaximum().Size(), 2u);
+	auto mTransD = mBig.TransposeView();
+	EXPECT_EQ(mTransD.ColumnWiseArgAbsMinimum().Size(), 4u);
+	EXPECT_EQ(mTransD.ColumnWiseArgAbsMaximum().Size(), 4u);
+
+	la::Cube<double, D> tA(2, 2, 2, 1.0);
+	la::Cube<double, D> tB(2, 2, 2, 2.0);
+	auto tView = tA.SubTensor(0, 2, 0, 2, 0, 2);
+	tView.CopyFrom(tB.SubTensor(0, 2, 0, 2, 0, 2));
+	tView.CopyFrom(std::vector<double>(8, 2.0));
+	tView.Fill(2.0);
+	tView.Reciprocal();
+	tView.LinSpace(1.0, 8.0);
+	tView.RandomUniform(7);
 }

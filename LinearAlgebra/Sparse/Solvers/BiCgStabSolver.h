@@ -74,9 +74,7 @@ namespace la::sparse
 				auto xCol = X.Column(col);
 				const auto bCol = B.Column(col);
 				if (xCol.IsContiguous() && bCol.IsContiguous())
-				{
 					allConverged = bicgstab::Solve(xCol, _matrix, bCol, _invDiag, _maxIterations, _tolerance).converged && allConverged;
-				}
 				else
 				{
 					Vector<RealT, DomainT> xTmp(xCol);

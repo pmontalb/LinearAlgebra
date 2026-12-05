@@ -92,7 +92,7 @@ int main()
 	tRhs(0, 0) = 3.0;
 	tRhs(1, 0) = 2.0;
 	tRhs(2, 0) = 3.0;
-	la::TridiagonalSolver tSolver(tdm);
+	la::ThomasTridiagonalSolver tSolver(tdm);
 	tSolver.Factor();
 	if (!tSolver.Solve(tRhs) || !Near(tRhs(0, 0), 1.0) || !Near(tRhs(1, 0), 1.0) || !Near(tRhs(2, 0), 1.0))
 		return 11;

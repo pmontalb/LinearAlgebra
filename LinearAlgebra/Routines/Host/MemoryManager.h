@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Enums/MemoryDomain.h"
 #include "Backend/Sparse/MklCsrHandle.h"
 #include "Utilities/Assert.h"
 #include "Utilities/LeakChecker.h"
@@ -11,10 +10,9 @@
 
 namespace la::routines::host
 {
-	template<MemoryDomain DomainT, typename T>
+	template<typename T>
 	LA_ALWAYS_INLINE void Alloc(T*& ptr, const std::size_t count) noexcept
 	{
-		static_assert(OnHost<DomainT>());
 		LA_ASSUME(ptr == nullptr);
 		LA_ASSUME(count > 0);
 
@@ -38,10 +36,9 @@ namespace la::routines::host
 		LA_ASSUME(ptr != nullptr);
 	}
 
-	template<MemoryDomain DomainT, typename T>
+	template<typename T>
 	LA_ALWAYS_INLINE void Free(T*& ptr) noexcept
 	{
-		static_assert(OnHost<DomainT>());
 		LA_ASSUME(ptr != nullptr);
 
 #ifdef CHECK_LEAKS

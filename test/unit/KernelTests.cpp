@@ -5,7 +5,7 @@
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 #include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
-#include "Routines/Host/Kernels/Sparse/Lapack/TridiagonalSolver.h"
+#include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
 #include "Routines/Host/Kernels/Transpose.h"
 
 #include "IgnoreWarning.h"
@@ -797,4 +797,137 @@ TEST(KernelTests, BiCgStabZeroRhoBreakdown)
 	std::array<double, 3> x { 0.0, 0.0, 0.0 };
 	const auto res = la::host::kernel::BiCgStab(x.data(), vals.data(), cols.data(), rows.data(), 3, b.data(), invDiag.data(), 10, 1e-12);
 	EXPECT_FALSE(res.converged);
+}
+
+TEST(KernelTests, HostKernelBlasExtensionsAndSparseSimdCoverage)
+{
+	// Reciprocal with float lanes remainder (count = 18 -> 2x8 + 2)
+	for (const std::size_t recCount : { std::size_t { 18 }, std::size_t { 42 } })
+	{
+		std::vector<float> rec(recCount, 2.0f);
+		la::host::kernel::Reciprocal(rec.data(), rec.size());
+		for (const float v : rec)
+			EXPECT_NEAR(v, 0.5f, 1e-6f);
+	}
+
+	// Strided LinSpace with float 4*lanes + lanes + tail (count = 43, incX = 2)
+	std::vector<float> ls(86, 0.0f);
+	la::host::kernel::LinSpace(ls.data(), 0.0f, 42.0f, 43, 2);
+	EXPECT_NEAR(ls[0], 0.0f, 1e-5f);
+	EXPECT_NEAR(ls[84], 42.0f, 1e-4f);
+
+	// ScaledMultiplyAdd with beta == 1.0
+	std::vector<double> axpyX { 1.0, 2.0, 3.0, 4.0 };
+	const std::vector<double> axpyY { 2.0, 3.0, 4.0, 5.0 };
+	la::host::kernel::ScaledMultiplyAdd(axpyX.data(), axpyY.data(), 2.0, 1.0, axpyX.size());
+	EXPECT_NEAR(axpyX[0], 5.0, 1e-12);
+
+	// Empty Dot
+	double d1 = 0.0;
+	double d2 = 0.0;
+	double d3 = 0.0;
+	la::host::kernel::Dot(&d1, &d2, &d3, 0, 4, 1, 0);
+
+	// Large-row CSR SpMV & SpMM (nnz in row 0 = 38 -> exercises 4*lanes, lanes, halfLanes in float)
+	constexpr std::size_t n = 40;
+	std::vector<float> values(38, 1.0f);
+	std::vector<int> colIdx(38);
+	for (int i = 0; i < 38; ++i)
+		colIdx[static_cast<std::size_t>(i)] = i;
+	std::vector<int> rowPtr(n + 1, 38);
+	rowPtr[0] = 0;
+	std::vector<float> vecX(n, 1.0f);
+	std::vector<float> vecY(n, 0.0f);
+	la::host::kernel::CsrSpMv(vecY.data(), values.data(), colIdx.data(), rowPtr.data(), n, n, vecX.data(), la::MatrixOperation::None, 1.0f, 0.0f);
+	EXPECT_NEAR(vecY[0], 38.0f, 1e-4f);
+
+	std::vector<float> matC(n * 4, 1.0f);
+	std::vector<float> matA(n * 4, 0.0f);
+	la::host::kernel::CsrSpMm(matA.data(), n, values.data(), colIdx.data(), rowPtr.data(), n, n, matC.data(), n, 4, la::MatrixOperation::None, 1.0f, 0.0f);
+	EXPECT_NEAR(matA[0], 38.0f, 1e-4f);
+
+	// Tridiagonal Dot with M = 69 (exercises 4*lanes, lanes, and scalar tail)
+	std::vector<float> triL(69, -1.0f);
+	std::vector<float> triD(69, 4.0f);
+	std::vector<float> triU(69, -1.0f);
+	std::vector<float> triX(69, 1.0f);
+	std::vector<float> triY(69, 0.0f);
+	la::host::kernel::Dot(triY.data(), triL.data(), triD.data(), triU.data(), triX.data(), 69);
+	EXPECT_NEAR(triY[0], 3.0f, 1e-5f);
+	EXPECT_NEAR(triY[1], 2.0f, 1e-5f);
+}
+
+TEST(KernelTests, HostKernelBurnAtBothEndsEdgeCases)
+{
+	// n = 1
+	{
+		const std::array<double, 1> l { 0.0 };
+		const std::array<double, 1> d { 2.0 };
+		const std::array<double, 1> u { 0.0 };
+		std::array<double, 1> mult {};
+		std::array<double, 1> invD {};
+		std::array<double, 1> back {};
+		double topMid = 0.0;
+		double botMid = 0.0;
+		la::host::kernel::FactorBurnAtBothEnds(mult.data(), invD.data(), back.data(), topMid, botMid, l.data(), d.data(), u.data(), 1);
+
+		const std::array<double, 1> b { 6.0 };
+		std::array<double, 1> x { 0.0 };
+		la::host::kernel::SolveBurnAtBothEnds(x.data(), b.data(), mult.data(), invD.data(), back.data(), topMid, botMid, 1);
+		EXPECT_NEAR(x[0], 3.0, 1e-12);
+
+		std::array<double, 1> xStrided { 0.0 };
+		la::host::kernel::SolveBurnAtBothEnds(xStrided.data(), b.data(), mult.data(), invD.data(), back.data(), topMid, botMid, 1, 2, 2);
+		EXPECT_NEAR(xStrided[0], 3.0, 1e-12);
+
+		std::array<double, 1> xInPlace { 6.0 };
+		la::host::kernel::SolveBurnAtBothEnds(xInPlace.data(), mult.data(), invD.data(), back.data(), topMid, botMid, 1);
+		EXPECT_NEAR(xInPlace[0], 3.0, 1e-12);
+	}
+
+	// Strided n = 6 (even) and n = 7 (odd) for SolveBurnAtBothEnds and FusedMultiplySolveBurnAtBothEnds
+	for (const std::size_t n : { std::size_t { 6 }, std::size_t { 7 } })
+	{
+		std::vector<double> l(n, -1.0);
+		std::vector<double> d(n, 4.0);
+		std::vector<double> u(n, -1.0);
+		l.at(0) = 0.0;
+		u.at(n - 1) = 0.0;
+
+		std::vector<double> mult(n, 0.0);
+		std::vector<double> invD(n, 0.0);
+		std::vector<double> back(n, 0.0);
+		double topMid = 0.0;
+		double botMid = 0.0;
+		la::host::kernel::FactorBurnAtBothEnds(mult.data(), invD.data(), back.data(), topMid, botMid, l.data(), d.data(), u.data(), n);
+
+		std::vector<double> b(n * 2, 0.0);
+		std::vector<double> x(n * 2, 0.0);
+		for (std::size_t i = 0; i < n; ++i)
+			b[i * 2] = 1.0;
+
+		la::host::kernel::SolveBurnAtBothEnds(x.data(), b.data(), mult.data(), invD.data(), back.data(), topMid, botMid, n, 2, 2);
+		la::host::kernel::SolveBurnAtBothEnds(x.data(), mult.data(), invD.data(), back.data(), topMid, botMid, n, 2);
+		la::host::kernel::FusedMultiplySolveBurnAtBothEnds(x.data(), b.data(), l.data(), d.data(), u.data(), mult.data(), invD.data(), back.data(), topMid, botMid, n, 2, 2);
+		EXPECT_NEAR(x[0], 1.0, 1e-12);
+	}
+
+	// Spike4 with n = 259 (rem = 3) and off-diagonal > diagonal to exercise 6x6 pivoting (piv != col)
+	{
+		constexpr std::size_t n = 259;
+		using Tdm = la::TridiagonalMatrix<double, la::MemoryDomain::Host>;
+		std::vector<typename Tdm::Row> rows;
+		rows.reserve(n);
+		rows.emplace_back(0.0, 1.0, 2.0);
+		for (std::size_t i = 1; i + 1 < n; ++i)
+			rows.emplace_back(2.0, 1.0, 2.0);
+		rows.emplace_back(2.0, 1.0, 0.0);
+		Tdm tri(rows);
+		la::BurnAtBothEndsTridiagonalSolver<double, la::MemoryDomain::Host> solver;
+		ASSERT_TRUE(solver.Factor(tri));
+		la::host::Vector<double> b(n, 1.0);
+		la::host::Vector<double> x(n, 0.0);
+		EXPECT_TRUE(solver.Solve(x, b));
+		EXPECT_NEAR(x[0] + 2.0 * x[1], 1.0, 1e-10);
+	}
 }

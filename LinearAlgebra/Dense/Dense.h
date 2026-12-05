@@ -9,7 +9,6 @@
 #include "Blas/Level1.h"
 #include "Blas/Level2.h"
 #include "Blas/Level3.h"
-#include "Blas/Tridiagonal/Level3.h"
 
 #include "Lapack/Lapack.h"
 #include "Lapack/LapackExtensions.h"

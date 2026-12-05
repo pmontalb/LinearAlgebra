@@ -56,7 +56,12 @@ namespace la
 		LA_ASSUME(rhs.Size() == Size());
 		Vector<ScalarType, DomainT> ret(rhs);
 		if (NonZeroes() > 0)
-			la::routines::SparseAddEqual<DomainT>(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::SparseAxpy(ret.Data(), ValuesData(), IndicesData(), NonZeroes(), alpha);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha));
+		}
 		return ret;
 	}
 

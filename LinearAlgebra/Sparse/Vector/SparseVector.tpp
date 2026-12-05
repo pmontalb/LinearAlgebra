@@ -11,9 +11,19 @@ namespace la
 	void SparseVector<T, DomainT>::Release() noexcept
 	{
 		if (_values != nullptr)
-			la::routines::Free<DomainT>(_values);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::Free(_values);
+			else
+				la::routines::cuda::Free(_values);
+		}
 		if (_indices != nullptr)
-			la::routines::Free<DomainT>(_indices);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::Free(_indices);
+			else
+				la::routines::cuda::Free(_indices);
+		}
 		_nnz = 0;
 		_denseSize = 0;
 	}
@@ -26,10 +36,20 @@ namespace la
 		if (_nnz == 0)
 			return;
 
-		la::routines::Alloc<DomainT>(_indices, _nnz);
-		la::routines::Alloc<DomainT>(_values, _nnz);
-		la::routines::Copy<DomainT>(_values, rhs.ValuesData(), _nnz);
-		la::routines::Copy<DomainT>(_indices, rhs.IndicesData(), _nnz);
+		if constexpr (OnHost<DomainT>())
+		{
+			la::routines::host::Alloc(_indices, _nnz);
+			la::routines::host::Alloc(_values, _nnz);
+			la::host::kernel::Copy(_values, rhs.ValuesData(), _nnz);
+			la::host::kernel::Copy(_indices, rhs.IndicesData(), _nnz);
+		}
+		else
+		{
+			la::routines::cuda::Alloc(_indices, _nnz);
+			la::routines::cuda::Alloc(_values, _nnz);
+			LA_CUDA_CHECK(la::routines::cuda::Copy(_values, rhs.ValuesData(), _nnz));
+			LA_CUDA_CHECK(la::routines::cuda::Copy(_indices, rhs.IndicesData(), _nnz));
+		}
 	}
 
 	template<typename T, MemoryDomain DomainT>
@@ -59,11 +79,20 @@ namespace la
 		}
 
 		_nnz = values.size();
-		la::routines::Alloc<DomainT>(_indices, _nnz);
-		la::routines::Copy<DomainT>(_indices, indices.data(), _nnz);
-
-		la::routines::Alloc<DomainT>(_values, _nnz);
-		la::routines::Copy<DomainT>(_values, values.data(), _nnz);
+		if constexpr (OnHost<DomainT>())
+		{
+			la::routines::host::Alloc(_indices, _nnz);
+			la::host::kernel::Copy(_indices, indices.data(), _nnz);
+			la::routines::host::Alloc(_values, _nnz);
+			la::host::kernel::Copy(_values, values.data(), _nnz);
+		}
+		else
+		{
+			la::routines::cuda::Alloc(_indices, _nnz);
+			LA_CUDA_CHECK(la::routines::cuda::Copy(_indices, indices.data(), _nnz));
+			la::routines::cuda::Alloc(_values, _nnz);
+			LA_CUDA_CHECK(la::routines::cuda::Copy(_values, values.data(), _nnz));
+		}
 	}
 
 	template<typename T, MemoryDomain DomainT>
@@ -103,8 +132,16 @@ namespace la
 		_denseSize = rhs._denseSize;
 		if (_nnz > 0)
 		{
-			la::routines::Copy<DomainT>(_values, rhs._values, _nnz);
-			la::routines::Copy<DomainT>(_indices, rhs._indices, _nnz);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::host::kernel::Copy(_values, rhs._values, _nnz);
+				la::host::kernel::Copy(_indices, rhs._indices, _nnz);
+			}
+			else
+			{
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_values, rhs._values, _nnz));
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_indices, rhs._indices, _nnz));
+			}
 		}
 		return *this;
 	}
@@ -172,7 +209,12 @@ namespace la
 		Vector<ScalarType, DomainT::DomainValue> ret(rhs);
 		ret.Scale(ScalarType(-1));
 		if (lhs.NonZeroes() > 0)
-			la::routines::SparseAddEqual<DomainT::DomainValue>(ret.Data(), ret.Size(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1));
+		{
+			if constexpr (OnHost<DomainT::DomainValue>())
+				la::host::kernel::SparseAxpy(ret.Data(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1));
+			else
+				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), ret.Size(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1)));
+		}
 		return ret;
 	}
 

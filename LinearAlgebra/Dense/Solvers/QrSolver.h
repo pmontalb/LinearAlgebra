@@ -29,7 +29,7 @@ namespace la
 				{
 					// NOLINTNEXTLINE
 					auto* ptr = reinterpret_cast<RealT*>(_workPtr);
-					la::routines::Free<DomainT>(ptr);
+					la::routines::cuda::Free(ptr);
 					_workPtr = 0x0;
 				}
 			}

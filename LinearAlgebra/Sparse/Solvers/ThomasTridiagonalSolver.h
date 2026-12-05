@@ -2,7 +2,8 @@
 
 #include "../../Utilities/Concepts.h"
 #include "Enums/MemoryDomain.h"
-#include "Routines/Host/Kernels/Sparse/Lapack/TridiagonalSolver.h"
+#include "Routines/Device/Kernels/Sparse/Lapack/TridiagonalSolver.h"
+#include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
 #include "Dense/Matrix/Matrix.h"
 #include <Simd.h>
 #include "Sparse/Matrix/TridiagonalMatrix.h"
@@ -19,17 +20,17 @@
 namespace la
 {
 	template<std::floating_point RealT = double, MemoryDomain DomainT = MemoryDomain::Host>
-	class TridiagonalSolver
+	class ThomasTridiagonalSolver
 	{
 	public:
-		TridiagonalSolver() noexcept = default;
-		explicit TridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept : _matrix(&matrix), _scratch(OnHost<DomainT>() ? matrix : TridiagonalMatrix<RealT, DomainT> {}) {}
+		ThomasTridiagonalSolver() noexcept = default;
+		explicit ThomasTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept : _matrix(&matrix), _scratch(OnHost<DomainT>() ? matrix : TridiagonalMatrix<RealT, DomainT> {}) {}
 
-		~TridiagonalSolver() = default;
-		TridiagonalSolver(const TridiagonalSolver&) = delete;
-		TridiagonalSolver(TridiagonalSolver&&) = default;
-		TridiagonalSolver& operator=(const TridiagonalSolver&) = delete;
-		TridiagonalSolver& operator=(TridiagonalSolver&&) = delete;
+		~ThomasTridiagonalSolver() = default;
+		ThomasTridiagonalSolver(const ThomasTridiagonalSolver&) = delete;
+		ThomasTridiagonalSolver(ThomasTridiagonalSolver&&) = default;
+		ThomasTridiagonalSolver& operator=(const ThomasTridiagonalSolver&) = delete;
+		ThomasTridiagonalSolver& operator=(ThomasTridiagonalSolver&&) = delete;
 
 		bool Factor(const TridiagonalMatrix<RealT, DomainT>& matrix) noexcept
 		{
@@ -129,15 +130,15 @@ namespace la
 				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
-					la::routines::ThomasAlgorithm<DomainT>(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
-															 _matrix->GetUpperDiagonal().Data(), B.Data(), B.Size(), _workBuffer.Data(), _matrix->Rows(), 1,
-															 MatrixOperation::None);
+					LA_CUDA_CHECK(la::routines::cuda::ThomasAlgorithm(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
+																	 _matrix->GetUpperDiagonal().Data(), B.Data(), B.Size(), _workBuffer.Data(), _matrix->Rows(), 1,
+																	 MatrixOperation::None));
 				}
 				else
 				{
-					la::routines::ThomasAlgorithm<DomainT>(X.Data(), X.LeadingDimension(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
-															 _matrix->GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), _workBuffer.Data(), X.Rows(), X.Cols(),
-															 MatrixOperation::None);
+					LA_CUDA_CHECK(la::routines::cuda::ThomasAlgorithm(X.Data(), X.LeadingDimension(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
+																	 _matrix->GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), _workBuffer.Data(), X.Rows(), X.Cols(),
+																	 MatrixOperation::None));
 				}
 				return true;
 			}
@@ -275,5 +276,5 @@ namespace la
 	};
 
 	template<std::floating_point RealT, MemoryDomain DomainT>
-	TridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>&) -> TridiagonalSolver<RealT, DomainT>;
+	ThomasTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>&) -> ThomasTridiagonalSolver<RealT, DomainT>;
 }	 // namespace la

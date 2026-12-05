@@ -185,7 +185,7 @@ TEST(DriverTests, TridiagonalSolver)
 		b(3, c) = 3.0;
 	}
 
-	la::TridiagonalSolver<double, P> solver;
+	la::ThomasTridiagonalSolver<double, P> solver;
 	ASSERT_TRUE(solver.Factor(T));
 	la::Matrix<double, P> xt(4, 4);
 	ASSERT_TRUE(solver.Solve(xt, b));
@@ -1098,95 +1098,20 @@ TEST(DriverTests, HostKernelSparseCsrSpMm)
 	EXPECT_NEAR(matOut[0], 13.0, 1e-12);
 }
 
-TEST(DriverTests, RoutinesForwardersDenseLevel1)
-{
-	constexpr auto P = HostDomain();
-	std::vector<double> z { 1.0, -5.0, 2.0, 0.5, -1.0, 4.0 };
-	const std::vector<double> x { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
-	la::routines::AddEqual<P>(z.data(), x.data(), 3, 2, 2, 2.0);
-	EXPECT_DOUBLE_EQ(z[0], 3.0);
-	la::routines::Scale<P>(z.data(), 3, 2, 0.5);
-	EXPECT_DOUBLE_EQ(z[0], 1.5);
-	EXPECT_EQ(la::routines::ArgAbsMin<P>(z.data(), 3, 2), 2);
-	EXPECT_EQ(la::routines::ArgAbsMax<P>(z.data(), 3, 2), 1);
-	EXPECT_NEAR(la::routines::Dot<P>(z.data(), x.data(), 3, 2, 2), 4.0, 1e-12);
-	EXPECT_NEAR(la::routines::AbsoluteSum<P>(z.data(), 3, 2), 4.0, 1e-12);
-	EXPECT_GT(la::routines::EuclideanNorm<P>(z.data(), 3, 2), 0.0);
-}
-
-TEST(DriverTests, RoutinesForwardersDenseLevel2)
-{
-	constexpr auto P = HostDomain();
-	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
-	const std::vector<double> vec { 1.0, 2.0 };
-	std::vector<double> mvOut(2, 0.0);
-	la::routines::Dot<P>(mvOut.data(), mat.data(), 2, 2, 2, vec.data(), la::MatrixOperation::None, 1.0, 0.0);
-	EXPECT_NEAR(mvOut[0], 7.0, 1e-12);
-	la::routines::Dot<P>(mvOut.data(), mat.data(), 2, 2, 2, vec.data(), la::MatrixOperation::Transpose, 1.0, 0.0);
-	EXPECT_NEAR(mvOut[0], 5.0, 1e-12);
-}
-
-TEST(DriverTests, RoutinesForwardersDenseLevel3)
-{
-	constexpr auto P = HostDomain();
-	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
-	std::vector<double> mmOut(4, 0.0);
-	la::routines::SubMultiply<P>(mmOut.data(), 2, mat.data(), 2, mat.data(), 2, 2, 2, 2, la::MatrixOperation::None, la::MatrixOperation::None, 1.0, 0.0);
-	EXPECT_NEAR(mmOut[0], 7.0, 1e-12);
-}
-
-TEST(DriverTests, RoutinesForwardersDenseLapackLu)
-{
-	constexpr auto P = HostDomain();
-	std::vector<double> luMat { 4.0, 1.0, 2.0, 3.0 };
-	std::vector<int> piv(2, 0);
-	ASSERT_TRUE(la::routines::LuFactorization<P>(luMat.data(), 2, 2, piv.data()));
-	std::vector<double> rhs { 6.0, 4.0 };
-	ASSERT_TRUE(la::routines::LuSolve<P>(luMat.data(), 2, 2, rhs.data(), 1, 2, piv.data(), la::MatrixOperation::None));
-	EXPECT_NEAR(rhs[0], 1.0, 1e-12);
-	EXPECT_NEAR(rhs[1], 1.0, 1e-12);
-	rhs = { 5.0, 5.0 };
-	ASSERT_TRUE(la::routines::LuSolve<P>(luMat.data(), 2, 2, rhs.data(), 1, 2, piv.data(), la::MatrixOperation::Transpose));
-	EXPECT_NEAR(rhs[0], 1.0, 1e-12);
-	EXPECT_NEAR(rhs[1], 1.0, 1e-12);
-}
-
-TEST(DriverTests, RoutinesForwardersDenseLapackQr)
-{
-	constexpr auto P = HostDomain();
-	std::vector<double> qrMat { 4.0, 1.0, 2.0, 3.0 };
-	std::vector<double> tau(2, 0.0);
-	std::uintptr_t workPtr = 0;
-	std::size_t workSize = 0;
-	ASSERT_TRUE(la::routines::QrFactorization<P>(qrMat.data(), 2, 2, tau.data(), workPtr, workSize));
-	std::vector<double> rhs { 6.0, 4.0 };
-	ASSERT_TRUE(la::routines::QrSolve<P>(qrMat.data(), 2, 2, rhs.data(), 1, 2, tau.data(), workPtr, workSize, la::MatrixOperation::None));
-	EXPECT_NEAR(rhs[0], 1.0, 1e-12);
-	EXPECT_NEAR(rhs[1], 1.0, 1e-12);
-	rhs = { 5.0, 5.0 };
-	ASSERT_TRUE(la::routines::QrSolve<P>(qrMat.data(), 2, 2, rhs.data(), 1, 2, tau.data(), workPtr, workSize, la::MatrixOperation::Transpose));
-	EXPECT_NEAR(rhs[0], 1.0, 1e-12);
-	EXPECT_NEAR(rhs[1], 1.0, 1e-12);
-}
-
 TEST(DriverTests, RoutinesForwardersSparseLapack)
 {
-	constexpr auto P = HostDomain();
 	const std::vector<double> lower { 0.0, -1.0, -1.0 };
 	const std::vector<double> diag { 4.0, 4.0, 4.0 };
 	const std::vector<double> upper { -1.0, -1.0, 0.0 };
 	std::vector<double> triRhs { 3.0, 2.0, 3.0 };
 	std::vector<double> triOut(3, 0.0);
 	std::vector<double> triWork(3, 0.0);
-	std::uintptr_t workPtr = 0;
-	std::size_t workSize = 0;
-	la::routines::ThomasAlgorithm<P>(triOut.data(), 3, lower.data(), diag.data(), upper.data(), triRhs.data(), 3, triWork.data(), 3, 1, la::MatrixOperation::None);
+	la::host::kernel::ThomasAlgorithm(triOut.data(), 3, lower.data(), diag.data(), upper.data(), triRhs.data(), 3, triWork.data(), 3, 1, la::MatrixOperation::None);
 	for (std::size_t i = 0; i < 3; ++i)
 		EXPECT_NEAR(triOut[i], 1.0, 1e-12);
-	la::routines::BatchedTridiagonalSolver<P>(triRhs.data(), 3, 1, 3, lower.data(), diag.data(), upper.data(), workPtr, workSize, la::MatrixOperation::None);
+	la::host::kernel::BatchedTridiagonalSolver(triRhs.data(), 3, 1, 3, lower.data(), diag.data(), upper.data(), la::MatrixOperation::None);
 	for (std::size_t i = 0; i < 3; ++i)
 		EXPECT_NEAR(triRhs[i], 1.0, 1e-12);
-	EXPECT_FALSE((la::routines::SparseQrSolve<P, double>(nullptr, nullptr, nullptr, 0, 0, nullptr, 0, 0, nullptr, 0)));
 }
 
 TEST(DriverTests, ContiguousTensorViewOperations)
@@ -1372,17 +1297,16 @@ TEST(DriverTests, QrSolverSolveWhenInvalid)
 
 TEST(DriverTests, RoutinesHostBatchedDotTransposeAndUnitStrideArgAbs)
 {
-	constexpr auto P = HostDomain();
 	const std::vector<double> mat { 1.0, 2.0, 3.0, 4.0 };
 	const std::vector<double> x { 1.0, 1.0 };
 	std::vector<double> y(2, 0.0);
-	la::routines::BatchedDot<P>(y.data(), 2, mat.data(), 2, 4, x.data(), 2, 2, 2, 1, la::MatrixOperation::Transpose, 1.0, 0.0);
+	la::host::kernel::BatchedDot(y.data(), 2, mat.data(), 2, 4, x.data(), 2, 2, 2, 1, la::MatrixOperation::Transpose, 1.0, 0.0);
 	EXPECT_NEAR(y[0], 3.0, 1e-12);
 	EXPECT_NEAR(y[1], 7.0, 1e-12);
 
 	const std::vector<double> v { -5.0, 0.5, 3.0, -2.0 };
-	EXPECT_EQ(la::routines::ArgAbsMin<P>(v.data(), v.size(), 1), 1);
-	EXPECT_EQ(la::routines::ArgAbsMax<P>(v.data(), v.size(), 1), 0);
+	EXPECT_EQ(la::host::kernel::AbsoluteMinimumIndex(v.data(), v.size(), 1), 1);
+	EXPECT_EQ(la::host::kernel::AbsoluteMaximumIndex(v.data(), v.size(), 1), 0);
 }
 
 TEST(DriverTests, StaticSizedVectorAndMatrixExtents)
@@ -1427,18 +1351,6 @@ TEST(DriverTests, SparseMatrixZeroNonZeroesGet)
 	const auto dense = emptyNnz.Get();
 	EXPECT_EQ(dense.size(), 9u);
 	EXPECT_DOUBLE_EQ(dense[0], 0.0);
-}
-
-TEST(DriverTests, QrSolveInvalidLdaReturnsFalse)
-{
-	constexpr auto P = HostDomain();
-	std::vector<double> qrMat { 4.0, 1.0, 2.0, 3.0 };
-	std::vector<double> tau { 0.0, 0.0 };
-	std::vector<double> rhs { 1.0, 1.0 };
-	std::uintptr_t workPtr = 0;
-	std::size_t workSize = 0;
-	// ldA = 1 < n = 2 triggers LAPACKE_dormqr info != 0 guard
-	EXPECT_FALSE(la::routines::QrSolve<P>(qrMat.data(), 2, 1, rhs.data(), 1, 2, tau.data(), workPtr, workSize, la::MatrixOperation::None));
 }
 
 TEST(DriverTests, HostDeviceAliasesAndSolverDeductionGuides)
@@ -1493,7 +1405,7 @@ TEST(DriverTests, HostDeviceAliasesAndSolverDeductionGuides)
 	la::host::Cube<double> c(2, 2, 2, 1.0);
 	EXPECT_EQ(c.Slices(), 2u);
 	la::host::TridiagonalMatrix<double> tdm({ { 0.0, 2.0, 0.0 }, { 0.0, 2.0, 0.0 } });
-	la::TridiagonalSolver tdmSolver(tdm);
+	la::ThomasTridiagonalSolver tdmSolver(tdm);
 	EXPECT_NEAR(la::Dot(v, v), 3.0, 1e-12);
 
 	la::device::Vector<double> dv(2, 1.0);
@@ -1549,4 +1461,167 @@ TEST(DriverTests, SparseMatrixCscDotAndMultiply)
 	for (std::size_t r = 0; r < 3; ++r)
 		for (std::size_t c = 0; c < 2; ++c)
 			EXPECT_NEAR(C(r, c), expectedMatTrans(r, c), 1e-12);
+}
+
+TEST(DriverTests, EmptyDenseContainerAndDynamicStrideCoverage)
+{
+	constexpr auto P = HostDomain();
+
+	// Empty Vector coverage
+	{
+		la::Vector<double, P> ev;
+		la::Vector<double, P> ev2;
+		EXPECT_TRUE(ev.Get().empty());
+		ev.CopyFrom(ev2);
+		ev.CopyFrom(std::vector<double> {});
+		ev.Fill(1.0);
+		ev.Reciprocal();
+		ev.LinSpace(0.0, 1.0);
+		ev += ev2;
+		ev -= ev2;
+		ev *= 2.0;
+		ev.ElementWiseProduct(ev2);
+		ev.RandomUniform(1);
+		ev.RandomGaussian(1);
+		ev.RandomShuffle(1);
+		ev.RandomShufflePair(ev2, 1);
+		EXPECT_DOUBLE_EQ(ev.Dot(ev2), 0.0);
+		EXPECT_DOUBLE_EQ(ev.EuclideanNorm(), 0.0);
+		EXPECT_DOUBLE_EQ(ev.Sum(), 0.0);
+		la::host::Vector<double> vNonEmpty(2, 1.0);
+		auto subV = vNonEmpty.SubVector(0, 0);
+		EXPECT_TRUE(subV.Empty());
+	}
+
+	// Empty Matrix coverage
+	{
+		la::Matrix<double, P> em;
+		la::Matrix<double, P> em2;
+		la::Vector<double, P> ev;
+		EXPECT_TRUE(em.Get().empty());
+		em.CopyFrom(em2);
+		em.CopyFrom(std::vector<double> {});
+		em.Fill(1.0);
+		em.Reciprocal();
+		em.LinSpace(0.0, 1.0);
+		em += em2;
+		em -= em2;
+		em *= 2.0;
+		em.ElementWiseProduct(em2);
+		em.KroneckerProduct(em, ev, ev);
+		em.ScaleColumns(ev);
+		em.RandomUniform(1);
+		em.RandomGaussian(1);
+		em.RandomShuffleColumns(1);
+		em.RandomShuffleColumnsPair(em2, 1);
+		em.MakeIdentity();
+		em.Transpose();
+		EXPECT_DOUBLE_EQ(em.EuclideanNorm(), 0.0);
+		em.Dot(ev, ev);
+		em.AddEqualBroadcast(ev, ev, true);
+		la::Matrix<double, P> mNonEmpty(2, 2, 1.0);
+		auto subM = mNonEmpty.SubMatrix(0, 0, 0, 0);
+		EXPECT_TRUE(subM.Empty());
+		std::vector<double> matBuf(4, 1.0);
+		la::MatrixView<double, P> contigView(matBuf.data(), 2, 2, 1, 2);
+		contigView.Fill(2.0);
+		contigView.Reciprocal();
+		la::Matrix<double, P> mBig(4, 4, 2.0);
+		mBig.SubMatrix(0, 2, 0, 2).Reciprocal();
+		la::RowWiseMatrix<double, P> mRowBig(4, 4, 2.0);
+		mRowBig.SubMatrix(0, 2, 0, 2).Reciprocal();
+		auto mRowSub = mRowBig.SubMatrix(0, 2, 0, 2);
+		mRowSub.RandomShuffleColumns(1);
+		la::RowWiseMatrix<double, P> mRowBig2(4, 4, 3.0);
+		auto mRowSub2 = mRowBig2.SubMatrix(0, 2, 0, 2);
+		mRowSub.RandomShuffleColumnsPair(mRowSub2, 1);
+		EXPECT_DOUBLE_EQ(mBig.SubMatrix(0, 2, 0, 2).Sum(), 2.0);
+		em.Multiply(em, em2);
+		la::host::cblas::Multiply(em, em, em2);
+	}
+
+	// Empty Tensor coverage
+	{
+		la::Cube<double, P> et;
+		la::Cube<double, P> et2;
+		la::Matrix<double, P> em;
+		EXPECT_TRUE(et.Get().empty());
+		et.CopyFrom(et2);
+		et.CopyFrom(std::vector<double> {});
+		et.Fill(1.0);
+		et.Reciprocal();
+		et.LinSpace(0.0, 1.0);
+		et += et2;
+		et -= et2;
+		et *= 2.0;
+		et.ElementWiseProduct(et2);
+		et.BatchedKroneckerProduct(et, em, em);
+		et.BatchedMultiply(et, et2);
+		et.BatchedDot(em, em);
+		et.RandomUniform(1);
+		et.RandomGaussian(1);
+		et.SliceWiseSum(em);
+		et.BatchedMultiply(et, em);
+		EXPECT_DOUBLE_EQ(et.Sum(), 0.0);
+		la::Cube<double, P> tBig(4, 4, 2, 2.0);
+		tBig.SubTensor(0, 2, 0, 2, 0, 2).Reciprocal();
+		EXPECT_DOUBLE_EQ(tBig.SubTensor(0, 2, 0, 2, 0, 2).Sum(), 4.0);
+		std::vector<double> tenBuf(8, 1.0);
+		la::TensorView<double, P> tContigView(tenBuf.data(), 2, 2, 2, 1, 2, 4);
+		tContigView.CopyFrom(std::vector<double>(8, 2.0));
+		tContigView.Reciprocal();
+		std::vector<double> matBufA(4, 1.0);
+		std::vector<double> matBufB(4, 2.0);
+		la::MatrixView<double, P> mContigA(matBufA.data(), 2, 2, 1, 2);
+		la::MatrixView<double, P> mContigB(matBufB.data(), 2, 2, 1, 2);
+		la::Cube<double, P> tOutKron(2, 2, 2, 0.0);
+		la::Cube<double, P>::BatchedKroneckerProduct(tOutKron, mContigA, mContigB);
+	}
+
+	// Dynamic stride dispatch in Dense/Blas/BlasExtensions.h & Level1.h
+	la::Matrix<double, P> mat(3, 3, 1.0);
+	la::VectorView<double, P, la::Dynamic, la::Dynamic> rowView(mat.Data(), 3, mat.LeadingDimension());
+	la::Zero(rowView);
+	EXPECT_DOUBLE_EQ(mat(0, 0), 0.0);
+	EXPECT_DOUBLE_EQ(mat(0, 2), 0.0);
+
+	la::Vector<double, P> a(3, 2.0);
+	la::Vector<double, P> b(3, 3.0);
+	la::VectorView<const double, P, la::Dynamic, la::Dynamic> va(a.Data(), 3, 1);
+	la::VectorView<const double, P, la::Dynamic, la::Dynamic> vb(b.Data(), 3, 1);
+	EXPECT_DOUBLE_EQ(la::Dot(va, vb), 18.0);
+	EXPECT_EQ(va.AbsoluteMinimumIndex(), 0);
+	EXPECT_EQ(va.AbsoluteMaximumIndex(), 0);
+	EXPECT_DOUBLE_EQ(va.Sum(), 6.0);
+	la::Vector<double, P> c(3, 2.0);
+	la::VectorView<double, P, la::Dynamic, la::Dynamic> vc(c.Data(), 3, 1);
+	vc.Reciprocal();
+	vc.LinSpace(1.0, 3.0);
+}
+
+TEST(DriverTests, EmptyTridiagonalAndInvalidSolverEdgeCases)
+{
+	constexpr auto P = HostDomain();
+
+	// Empty TridiagonalMatrix Transpose
+	la::TridiagonalMatrix<double, P> emptyTri;
+	la::TridiagonalMatrix<double, P> emptyTriOut;
+	emptyTri.Transpose(emptyTriOut);
+	EXPECT_EQ(emptyTriOut.Rows(), 0u);
+
+	// BurnAtBothEndsTridiagonalSolver invalid state
+	la::BurnAtBothEndsTridiagonalSolver<double, P> burnInvalid;
+	la::Vector<double, P> vx(3, 1.0);
+	la::Vector<double, P> vb(3, 1.0);
+	la::TridiagonalMatrix<double, P> triA(std::vector<la::TridiagonalMatrix<double, P>::Row>(3, { 0.0, 1.0, 0.0 }));
+	EXPECT_FALSE(burnInvalid.Solve(vx));
+	EXPECT_FALSE(burnInvalid.Solve(vx, vb));
+	EXPECT_FALSE(burnInvalid.FusedMultiplySolve(vx, vb, triA));
+	EXPECT_FALSE(burnInvalid.FusedMultiplySolve(vx, triA));
+
+	// CyclicTridiagonalSolver invalid state
+	la::CyclicTridiagonalSolver<double, P> cyclicInvalid;
+	la::Matrix<double, P> mx(3, 2, 1.0);
+	EXPECT_FALSE(cyclicInvalid.Solve(vx));
+	EXPECT_FALSE(cyclicInvalid.Solve(mx));
 }

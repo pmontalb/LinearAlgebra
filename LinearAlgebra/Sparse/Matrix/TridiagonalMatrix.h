@@ -4,6 +4,10 @@
 #include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
 #include "Npy++.h"
+#include "Routines/Device/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
+#include "Routines/Device/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 #include "SparseMatrix.h"
 
 #include <filesystem>

@@ -7,6 +7,7 @@
 #include "Utilities/Assert.h"
 #include "Utilities/Concepts.h"
 
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <vector>
@@ -37,6 +38,18 @@ namespace la
 
 			host::kernel::FactorBurnAtBothEnds(_mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, matrix.GetLowerDiagonal().Data(),
 											   matrix.GetDiagonal().Data(), matrix.GetUpperDiagonal().Data(), n);
+			if (n >= 256)
+			{
+				const std::size_t subLen = (n / 4) * 4;
+				_subMult.resize(subLen);
+				_subInvD.resize(subLen);
+				_subUOverD.resize(subLen);
+				_subW.resize(subLen);
+				_subV.resize(subLen);
+				_spikeScratch.resize(subLen);
+				host::kernel::FactorSpike4(_subMult.data(), _subInvD.data(), _subUOverD.data(), _subW.data(), _subV.data(), _invS, _tailMult, _tailInvD, _tailLower,
+										   matrix.GetLowerDiagonal().Data(), matrix.GetDiagonal().Data(), matrix.GetUpperDiagonal().Data(), n);
+			}
 			_isValid = true;
 			return true;
 		}
@@ -49,7 +62,11 @@ namespace la
 				return false;
 
 			LA_ASSUME(x.Size() == _n);
-			host::kernel::SolveBurnAtBothEnds(x.Data(), _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride());
+			if (_n >= 256 && x.Stride() == 1)
+				host::kernel::SolveSpike4(x.Data(), x.Data(), _spikeScratch.data(), _subMult.data(), _subInvD.data(), _subUOverD.data(), _subW.data(), _subV.data(), _invS,
+										  _tailMult, _tailInvD, _tailLower, _n);
+			else
+				host::kernel::SolveBurnAtBothEnds(x.Data(), _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride());
 			return true;
 		}
 
@@ -60,7 +77,38 @@ namespace la
 
 			LA_ASSUME(x.Size() == _n);
 			LA_ASSUME(b.Size() == _n);
-			host::kernel::SolveBurnAtBothEnds(x.Data(), b.Data(), _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride(), b.Stride());
+			if (_n >= 256 && x.Stride() == 1 && b.Stride() == 1)
+				host::kernel::SolveSpike4(x.Data(), b.Data(), _spikeScratch.data(), _subMult.data(), _subInvD.data(), _subUOverD.data(), _subW.data(), _subV.data(), _invS,
+										  _tailMult, _tailInvD, _tailLower, _n);
+			else
+				host::kernel::SolveBurnAtBothEnds(x.Data(), b.Data(), _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride(), b.Stride());
+			return true;
+		}
+
+		[[nodiscard]] bool FusedMultiplySolve(IsVector auto&& x, const IsVector auto& b, const TridiagonalMatrix<RealT, DomainT>& A) const noexcept
+		{
+			if (!_isValid) [[unlikely]]
+				return false;
+
+			LA_ASSUME(x.Size() == _n);
+			LA_ASSUME(b.Size() == _n);
+			LA_ASSUME(A.Rows() == _n);
+			LA_ASSUME(_n >= 3);
+			host::kernel::FusedMultiplySolveBurnAtBothEnds(x.Data(), b.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
+														  _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride(), b.Stride());
+			return true;
+		}
+
+		[[nodiscard]] bool FusedMultiplySolve(IsVector auto&& x, const TridiagonalMatrix<RealT, DomainT>& A) const noexcept
+		{
+			if (!_isValid) [[unlikely]]
+				return false;
+
+			LA_ASSUME(x.Size() == _n);
+			LA_ASSUME(A.Rows() == _n);
+			LA_ASSUME(_n >= 3);
+			host::kernel::FusedMultiplySolveBurnAtBothEnds(x.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
+														  _mult.data(), _invDiag.data(), _backCoeff.data(), _multTopMid, _multBotMid, _n, x.Stride());
 			return true;
 		}
 
@@ -71,6 +119,16 @@ namespace la
 		std::vector<RealT> _backCoeff {};
 		RealT _multTopMid = RealT { 0 };
 		RealT _multBotMid = RealT { 0 };
+		std::vector<RealT> _subMult {};
+		std::vector<RealT> _subInvD {};
+		std::vector<RealT> _subUOverD {};
+		std::vector<RealT> _subW {};
+		std::vector<RealT> _subV {};
+		mutable std::vector<RealT> _spikeScratch {};
+		std::array<RealT, 36> _invS {};
+		std::array<RealT, 3> _tailMult {};
+		std::array<RealT, 3> _tailInvD {};
+		std::array<RealT, 3> _tailLower {};
 		bool _isValid = false;
 	};
 

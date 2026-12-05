@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Dense/Enums/MatrixOperation.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include <Simd.h>
 #include "Utilities/Assert.h"
 #include "Utilities/CompileTimeFor.h"
@@ -575,5 +577,22 @@ namespace la::host::kernel
 			else
 				detail::MultiplyVectorized(outCol, col, lower, diag, upper, M);
 		}
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void TridiagonalMultiply(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict lower, const RealT* const __restrict diag,
+											  const RealT* const __restrict upper, const RealT* const __restrict C, const std::size_t ldC, const std::size_t nRows,
+											  const std::size_t nCols, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+	{
+		LA_ASSUME(A != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(C != nullptr);
+		LA_ASSUME(nRows >= 3);
+		LA_ASSUME(nCols > 0);
+
+		for (std::size_t j = 0; j < nCols; ++j)
+			TridiagonalDot(A + j * ldA, lower, diag, upper, C + j * ldC, nRows, opB, alpha, beta);
 	}
 }	 // namespace la::host::kernel

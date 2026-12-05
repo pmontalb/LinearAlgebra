@@ -202,7 +202,7 @@ decltype(auto) GetProfiler(const la::perf::Config& config)
 			StaticAssertFail<MemDomainT>();
 	}
 	else if constexpr (TaskT == Task::TridiagonalSolveThomas || TaskT == Task::TridiagonalSolveLu)
-		return la::perf::TridiagonalSolver<T, MemDomainT, la::TridiagonalSolver<T, MemDomainT>>(config);
+		return la::perf::TridiagonalSolver<T, MemDomainT, la::ThomasTridiagonalSolver<T, MemDomainT>>(config);
 	else if constexpr (TaskT == Task::BatchedTridiagonalSolve)
 #ifdef LA_USE_CUDA
 		return la::perf::BatchedTridiagonalSolver<T, MemDomainT>(config);

@@ -237,7 +237,10 @@ namespace la
 		if (IsContiguous())
 		{
 			ret.resize(Size());
-			la::routines::Copy<DomainT>(ret.data(), Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Copy(ret.data(), Data(), Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Copy(ret.data(), Data(), Size()));
 			return ret;
 		}
 
@@ -303,7 +306,10 @@ namespace la
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::Copy<DomainT>(Data(), rhs.Data(), Size());
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::Copy(Data(), rhs.Data(), Size());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::Copy(Data(), rhs.Data(), Size()));
 				return Self();
 			}
 		}
@@ -324,7 +330,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::Copy<DomainT>(Data(), rhs.data(), Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Copy(Data(), rhs.data(), Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Copy(Data(), rhs.data(), Size()));
 			return Self();
 		}
 		if constexpr (LayoutT == TensorLayout::RowColSlice)
@@ -333,7 +342,12 @@ namespace la
 			{
 				auto slice = Slice(k);
 				for (std::size_t j = 0; j < Cols(); ++j)
-					la::routines::Copy<DomainT>(slice.Column(j).Data(), rhs.data() + (k * Cols() + j) * Rows(), Rows());
+				{
+					if constexpr (OnHost<DomainT>())
+						la::host::kernel::Copy(slice.Column(j).Data(), rhs.data() + (k * Cols() + j) * Rows(), Rows());
+					else
+						LA_CUDA_CHECK(la::routines::cuda::Copy(slice.Column(j).Data(), rhs.data() + (k * Cols() + j) * Rows(), Rows()));
+				}
 			}
 		}
 		else
@@ -364,7 +378,10 @@ namespace la
 		}
 		if (IsContiguous())
 		{
-			la::routines::Fill<DomainT>(Data(), value, Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Fill(Data(), value, Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Fill(Data(), value, Size()));
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -388,7 +405,13 @@ namespace la
 		const std::size_t ax1 = order[1];
 		const std::size_t ax2 = order[2];
 
-		const auto zeroRange = [&](const std::size_t offset, const std::size_t count) noexcept { la::routines::Zero<DomainT>(Data() + offset, count); };
+		const auto zeroRange = [&](const std::size_t offset, const std::size_t count) noexcept
+		{
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Zero(Data() + offset, count);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Zero(Data() + offset, count));
+		};
 
 		for (std::size_t i2 = 0; i2 < paddedDims[ax2]; ++i2)
 		{
@@ -420,7 +443,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::Reciprocal<DomainT>(Data(), Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Reciprocal(Data(), Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Reciprocal(Data(), Size()));
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -438,7 +464,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::LinSpace<DomainT>(Data(), x0, x1, Size());
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::LinSpace(Data(), x0, x1, Size());
+			else
+				LA_CUDA_CHECK(la::routines::cuda::LinSpace(Data(), x0, x1, Size()));
 			return Self();
 		}
 		const auto n = Size();
@@ -580,7 +609,10 @@ namespace la
 			}
 			if (IsContiguous() && rhs.IsContiguous())
 			{
-				la::routines::HadamardProduct<DomainT>(Data(), rhs.Data(), Size(), alpha);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::HadamardProduct(Data(), rhs.Data(), alpha, Size());
+				else
+					LA_CUDA_CHECK(la::routines::cuda::HadamardProduct(Data(), rhs.Data(), Size(), alpha));
 				return Self();
 			}
 		}
@@ -623,10 +655,14 @@ namespace la
 		if (out.Empty())
 			return;
 		if (out.IsContiguous() && lhs.IsContiguous() && rhs.IsContiguous() && std::remove_cvref_t<MatAT>::Layout == MatrixLayout::ColumnMajor
-			&& std::remove_cvref_t<MatBT>::Layout == MatrixLayout::ColumnMajor)
+			&& std::remove_cvref_t<MatBT>::Layout == MatrixLayout::ColumnMajor)	 // LCOV_EXCL_LINE
 		{
-			la::routines::BatchedTransposedKroneckerProduct<DomainT>(out.Data(), out.Rows(), out.Cols(), out.Slices(), out.StrideCol(), out.StrideCol() * out.Cols(), lhs.Data(),
-																	   lhs.LeadingDimension(), rhs.Data(), rhs.LeadingDimension(), alpha);
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::BatchedTransposedKroneckerProduct(out.Data(), out.Rows(), out.Cols(), out.Slices(), out.StrideCol(), out.StrideCol() * out.Cols(),
+																			 lhs.Data(), lhs.LeadingDimension(), rhs.Data(), rhs.LeadingDimension(), alpha);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::BatchedTransposedKroneckerProduct(out.Data(), out.Rows(), out.Cols(), out.Slices(), out.StrideCol(), lhs.Data(),
+																			   lhs.LeadingDimension(), rhs.Data(), rhs.LeadingDimension(), alpha));
 			return;
 		}
 		for (std::size_t k = 0; k < out.Slices(); ++k)
@@ -706,8 +742,12 @@ namespace la
 				const std::size_t strideB = Slices() == 1 ? 0 : Rows() * Cols();
 				const std::size_t strideC = rhs.Slices() == 1 ? 0 : rhs.Rows() * rhs.Cols();
 				const std::size_t kDim = lhsOperation == MatrixOperation::None ? Cols() : Rows();
-				la::routines::BatchedMultiply<DomainT>(out.Data(), out.StrideCol(), out.StrideSlice(), Data(), StrideCol(), strideB, rhs.Data(), rhs.StrideCol(), strideC,
-														 out.Rows(), out.Cols(), kDim, out.Slices(), lhsOperation, rhsOperation, alpha, beta);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::BatchedMultiply(out.Data(), out.StrideCol(), out.StrideSlice(), Data(), StrideCol(), strideB, rhs.Data(), rhs.StrideCol(), strideC,
+																 out.Rows(), out.Cols(), kDim, out.Slices(), lhsOperation, rhsOperation, alpha, beta);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::BatchedMultiply(out.Data(), out.StrideCol(), out.StrideSlice(), Data(), StrideCol(), strideB, rhs.Data(), rhs.StrideCol(),
+																   strideC, out.Rows(), out.Cols(), kDim, out.Slices(), lhsOperation, rhsOperation, alpha, beta));
 				return;
 			}
 		}
@@ -785,8 +825,12 @@ namespace la
 			{
 				const std::size_t strideB = Slices() == 1 ? 0 : Rows() * Cols();
 				const std::size_t strideC = rhs.Cols() == 1 ? 0 : rhs.Rows();
-				la::routines::BatchedDot<DomainT>(out.Data(), out.LeadingDimension(), Data(), StrideCol(), strideB, rhs.Data(), strideC, Rows(), Cols(), Slices(), lhsOperation,
-													alpha, beta);
+				if constexpr (OnHost<DomainT>())
+					la::host::kernel::BatchedDot(out.Data(), out.LeadingDimension(), Data(), StrideCol(), strideB, rhs.Data(), strideC, Rows(), Cols(), Slices(),
+															lhsOperation, alpha, beta);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::BatchedDot(out.Data(), out.LeadingDimension(), Data(), StrideCol(), strideB, rhs.Data(), strideC, Rows(), Cols(), Slices(),
+															  lhsOperation, alpha, beta));
 				return;
 			}
 		}
@@ -831,7 +875,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandUniform<DomainT>(Data(), Size(), seed);
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::RandUniform(Data(), Size(), seed);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::RandUniform(Data(), Size(), seed));
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -848,7 +895,10 @@ namespace la
 			return Self();
 		if (IsContiguous())
 		{
-			la::routines::RandNormal<DomainT>(Data(), Size(), seed);
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::RandNormal(Data(), Size(), seed);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::RandNormal(Data(), Size(), seed));
 			return Self();
 		}
 		for (std::size_t k = 0; k < Slices(); ++k)
@@ -861,7 +911,16 @@ namespace la
 	int TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimumIndex() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::ArgAbsMin<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMinimumIndex(Data(), Size());
+			else
+				{
+					int res = -1;
+					LA_CUDA_CHECK(la::routines::cuda::ArgAbsMin(res, Data(), Size()));
+					return res;
+				}
+		}
 		const auto hostVals = Get();
 		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
@@ -883,7 +942,16 @@ namespace la
 	int TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximumIndex() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::ArgAbsMax<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMaximumIndex(Data(), Size());
+			else
+				{
+					int res = -1;
+					LA_CUDA_CHECK(la::routines::cuda::ArgAbsMax(res, Data(), Size()));
+					return res;
+				}
+		}
 		const auto hostVals = Get();
 		LA_ASSUME(!hostVals.empty());
 		std::size_t bestIdx = 0;
@@ -906,7 +974,16 @@ namespace la
 	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMinimum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::AbsMin<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMinimum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::AbsMin(res, Data(), Size()));
+					return res;
+				}
+		}
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMinimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -920,7 +997,16 @@ namespace la
 	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::AbsoluteMaximum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::AbsMax<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::AbsoluteMaximum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::AbsMax(res, Data(), Size()));
+					return res;
+				}
+		}
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).AbsoluteMaximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -934,7 +1020,16 @@ namespace la
 	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Minimum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::Min<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Minimum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Min(res, Data(), Size()));
+					return res;
+				}
+		}
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Minimum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -948,7 +1043,16 @@ namespace la
 	TensorBase<DerivedT, T, DomainT, LayoutT, RowsT, ColsT, SlicesT, StrideRowT, StrideColT, StrideSliceT>::Maximum() const noexcept
 	{
 		if (IsContiguous())
-			return la::routines::Max<DomainT>(Data(), Size());
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Maximum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Max(res, Data(), Size()));
+					return res;
+				}
+		}
 		LA_ASSUME(!Empty());
 		ScalarType best = Slice(0).Maximum();
 		for (std::size_t k = 1; k < Slices(); ++k)
@@ -969,8 +1073,17 @@ namespace la
 			return la::Sum(flatView);
 		}
 		if (IsContiguous())
-			return la::routines::Sum<DomainT>(Data(), Size());
-		ScalarType total(0);
+		{
+			if constexpr (OnHost<DomainT>())
+				return la::host::kernel::Sum(Data(), Size());
+			else
+				{
+					ScalarType res {};
+					LA_CUDA_CHECK(la::routines::cuda::Sum(res, Data(), Size()));
+					return res;
+				}
+		}
+		ScalarType total(0);	 // LCOV_EXCL_LINE
 		for (std::size_t k = 0; k < Slices(); ++k)
 			total += Slice(k).Sum();
 		return total;

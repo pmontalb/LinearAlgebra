@@ -46,6 +46,21 @@ namespace la::host::kernel
 							{
 								using PackT = simd::Pack<RealT, lanes>;
 								PackT acc = PackT::Zero();
+								if (end - begin >= 4 * lanes)
+								{
+									PackT acc0 = PackT::Zero();
+									PackT acc1 = PackT::Zero();
+									PackT acc2 = PackT::Zero();
+									PackT acc3 = PackT::Zero();
+									for (; k + 4 * lanes <= end; k += 4 * lanes)
+									{
+										acc0 = simd::Fma(PackT::LoadUnaligned(values + k), simd::Gather<RealT, lanes>(x, colIdx + k), acc0);
+										acc1 = simd::Fma(PackT::LoadUnaligned(values + k + lanes), simd::Gather<RealT, lanes>(x, colIdx + k + lanes), acc1);
+										acc2 = simd::Fma(PackT::LoadUnaligned(values + k + 2 * lanes), simd::Gather<RealT, lanes>(x, colIdx + k + 2 * lanes), acc2);
+										acc3 = simd::Fma(PackT::LoadUnaligned(values + k + 3 * lanes), simd::Gather<RealT, lanes>(x, colIdx + k + 3 * lanes), acc3);
+									}
+									acc = (acc0 + acc1) + (acc2 + acc3);
+								}
 								for (; k + lanes <= end; k += lanes)
 								{
 									const PackT vA = PackT::LoadUnaligned(values + k);
@@ -101,6 +116,30 @@ namespace la::host::kernel
 				const auto end = static_cast<std::size_t>(rowPtr[r + 1]);
 				SparseAxpy(y, values + begin, colIdx + begin, end - begin, ax);
 			}
+		}
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void BatchedCsrSpMv(RealT* const __restrict y, const std::size_t ldY, const RealT* const __restrict values, const int* const __restrict colIndices,
+										 const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes,
+										 const RealT* const __restrict x, const std::size_t ldX, const std::size_t strideRows, const std::size_t strideValues,
+										 const std::size_t strideX, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+	{
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(values != nullptr);
+		LA_ASSUME(colIndices != nullptr);
+		LA_ASSUME(rowPtr != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
+
+		for (std::size_t k = 0; k < nCubes; ++k)
+		{
+			const std::size_t valOff = (strideRows * strideValues > 0) ? k * strideValues : 0;
+			const std::size_t rowOff = (strideRows * strideValues > 0) ? k * strideRows : 0;
+			const std::size_t xOff = (strideX > 0) ? k * ldX : 0;
+			CsrSpMv(y + k * ldY, values + valOff, colIndices + valOff, rowPtr + rowOff, nRows, nCols, x + xOff, opB, alpha, beta);
 		}
 	}
 }	 // namespace la::host::kernel

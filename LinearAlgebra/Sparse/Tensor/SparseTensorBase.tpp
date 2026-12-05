@@ -52,9 +52,14 @@ namespace la
 		LA_ASSUME(Matrices() == rhs.Cols());
 		LA_ASSUME(Matrices() > 0);
 		LA_ASSUME(NonZeroes() % Matrices() == 0);
-		la::routines::BatchedSparseDot<DomainT>(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
-												  NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.LeadingDimension(), rhs.Rows(), Rows() + 1, NonZeroes() / Matrices(),
-												  rhs.Rows(), MatrixOperation::None, ScalarType(1), ScalarType(0));
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::BatchedCsrSpMv(out.Data(), out.LeadingDimension(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
+														  Matrices(), rhs.Data(), rhs.LeadingDimension(), Rows() + 1, NonZeroes() / Matrices(), rhs.Rows(),
+														  MatrixOperation::None, ScalarType(1), ScalarType(0));
+		else
+			LA_CUDA_CHECK(la::routines::cuda::BatchedSparseDot(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(),
+															Cols(), NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.LeadingDimension(), rhs.Rows(), Rows() + 1,
+															NonZeroes() / Matrices(), rhs.Rows(), MatrixOperation::None, ScalarType(1), ScalarType(0)));
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT>
@@ -74,9 +79,14 @@ namespace la
 		LA_ASSUME(rhs.IsContiguous());
 		LA_ASSUME(Matrices() > 0);
 		LA_ASSUME(NonZeroes() % Matrices() == 0);
-		la::routines::BatchedSparseDot<DomainT>(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
-												  NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.Size(), rhs.Size(), Rows() + 1, NonZeroes() / Matrices(), 0,
-												  MatrixOperation::None, ScalarType(1), ScalarType(0));
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::BatchedCsrSpMv(out.Data(), out.LeadingDimension(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
+														  Matrices(), rhs.Data(), rhs.Size(), Rows() + 1, NonZeroes() / Matrices(), 0, MatrixOperation::None, ScalarType(1),
+														  ScalarType(0));
+		else
+			LA_CUDA_CHECK(la::routines::cuda::BatchedSparseDot(out.Data(), out.LeadingDimension(), out.Rows(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(),
+															Cols(), NonZeroes() / Matrices(), Matrices(), rhs.Data(), rhs.Size(), rhs.Size(), Rows() + 1,
+															NonZeroes() / Matrices(), 0, MatrixOperation::None, ScalarType(1), ScalarType(0)));
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT>
@@ -159,39 +169,35 @@ namespace la
 
 		if constexpr (OnHost<DomainT>())
 		{
-			std::uintptr_t workPtr = 0x0;
-			std::size_t workSize = 0;
-			la::routines::BatchedSparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.StrideSlice(), out.Slices(), 0x0, ValuesData(),
-														   InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.StrideCol(),
-														   rhs.StrideSlice(), rhs.Slices(), workPtr, workSize, preprocess, Rows() + 1, NonZeroes() / Matrices(),
-														   MatrixOperation::None, ScalarType(1), ScalarType(0));
+			la::host::kernel::BatchedCsrSpMm(out.Data(), out.StrideCol(), out.StrideSlice(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(),
+															   Cols(), out.Slices(), rhs.Data(), rhs.StrideCol(), rhs.StrideSlice(), rhs.Cols(), Rows() + 1,
+															   NonZeroes() / Matrices(), MatrixOperation::None, ScalarType(1), ScalarType(0));
 		}
 		else
 		{
 			std::uintptr_t handle = ThirdPartyHandle();
 			const bool tempHandle = (handle == 0x0);
 			if (tempHandle)
-				la::routines::AllocateCsrHandle<DomainT>(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-														   const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes() / Matrices());
+				LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
+																  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes() / Matrices()));
 
 			// NOLINTNEXTLINE
 			std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 			std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 			const bool allocatedLocally = (workPtr == 0x0);
 
-			la::routines::BatchedSparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.StrideSlice(), out.Slices(), handle, ValuesData(),
-														   InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.StrideCol(),
-														   rhs.StrideSlice(), rhs.Slices(), workPtr, workSize, preprocess, Rows() + 1, NonZeroes() / Matrices(),
-														   MatrixOperation::None, ScalarType(1), ScalarType(0));
+			LA_CUDA_CHECK(la::routines::cuda::BatchedSparseMultiply(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.Slices(), handle, rhs.Data(),
+																 rhs.Rows(), rhs.Cols(), rhs.StrideCol(), rhs.Slices(), workPtr, workSize, preprocess, Rows() + 1,
+																 NonZeroes() / Matrices(), rhs.StrideSlice(), MatrixOperation::None, ScalarType(1), ScalarType(0)));
 
 			if (allocatedLocally && workPtr != 0x0)
 			{
 				// NOLINTNEXTLINE
 				auto* p = reinterpret_cast<ScalarType*>(workPtr);
-				la::routines::Free<DomainT>(p);
+				la::routines::cuda::Free(p);
 			}
 			if (tempHandle)
-				la::routines::FreeCsrHandle<DomainT, ScalarType>(handle);
+				LA_CUDA_CHECK(la::routines::cuda::FreeCsrHandle<ScalarType>(handle));
 		}
 	}
 
@@ -217,39 +223,35 @@ namespace la
 
 		if constexpr (OnHost<DomainT>())
 		{
-			std::uintptr_t workPtr = 0x0;
-			std::size_t workSize = 0;
-			la::routines::BatchedSparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.StrideSlice(), out.Slices(), 0x0, ValuesData(),
-														   InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(), 0,
-														   1, workPtr, workSize, preprocess, Rows() + 1, NonZeroes() / Matrices(), MatrixOperation::None, ScalarType(1),
-														   ScalarType(0));
+			la::host::kernel::BatchedCsrSpMm(out.Data(), out.StrideCol(), out.StrideSlice(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(),
+															   Cols(), out.Slices(), rhs.Data(), rhs.LeadingDimension(), 0, rhs.Cols(), Rows() + 1, NonZeroes() / Matrices(),
+															   MatrixOperation::None, ScalarType(1), ScalarType(0));
 		}
 		else
 		{
 			std::uintptr_t handle = ThirdPartyHandle();
 			const bool tempHandle = (handle == 0x0);
 			if (tempHandle)
-				la::routines::AllocateCsrHandle<DomainT>(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-														   const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes() / Matrices());
+				LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
+																  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes() / Matrices()));
 
 			// NOLINTNEXTLINE
 			std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 			std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 			const bool allocatedLocally = (workPtr == 0x0);
 
-			la::routines::BatchedSparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.StrideSlice(), out.Slices(), handle, ValuesData(),
-														   InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(), 0,
-														   1, workPtr, workSize, preprocess, Rows() + 1, NonZeroes() / Matrices(), MatrixOperation::None, ScalarType(1),
-														   ScalarType(0));
+			LA_CUDA_CHECK(la::routines::cuda::BatchedSparseMultiply(out.Data(), out.Rows(), out.Cols(), out.StrideCol(), out.Slices(), handle, rhs.Data(),
+																 rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(), 1, workPtr, workSize, preprocess, Rows() + 1,
+																 NonZeroes() / Matrices(), 0, MatrixOperation::None, ScalarType(1), ScalarType(0)));
 
 			if (allocatedLocally && workPtr != 0x0)
 			{
 				// NOLINTNEXTLINE
 				auto* p = reinterpret_cast<ScalarType*>(workPtr);
-				la::routines::Free<DomainT>(p);
+				la::routines::cuda::Free(p);
 			}
 			if (tempHandle)
-				la::routines::FreeCsrHandle<DomainT, ScalarType>(handle);
+				LA_CUDA_CHECK(la::routines::cuda::FreeCsrHandle<ScalarType>(handle));
 		}
 	}
 

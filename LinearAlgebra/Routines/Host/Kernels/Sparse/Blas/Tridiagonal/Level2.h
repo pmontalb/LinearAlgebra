@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Dense/Enums/MatrixOperation.h"
 #include "Utilities/Assert.h"
+#include "Utilities/Compare.h"
+#include "Utilities/CompileTimeFor.h"
 #include <Simd.h>
 
 #include <cassert>
@@ -18,7 +21,43 @@ namespace la::host::kernel
 
 		y[0] = diag[0] * x[0] + upper[0] * x[1];
 
-		for (std::size_t i = 1; i < M - 1; ++i)
+		std::size_t i = 1;
+		if (!std::is_constant_evaluated() && simd::LaneCount<RealT>() > 1)
+		{
+			constexpr std::size_t lanes = simd::LaneCount<RealT>();
+			constexpr std::size_t step = 4 * lanes;
+			if (M > step + 1)
+			{
+				const std::size_t vecEnd = 1 + ((M - 2) & ~(step - 1));
+				for (; i < vecEnd; i += step)
+				{
+					la::For<4>(
+						[&](const auto u) LA_NOEXCEPT_ALWAYS_INLINE
+						{
+							constexpr std::size_t off = decltype(u)::value * lanes;
+							const auto l = simd::LoadUnaligned<RealT>(lower + i + off);
+							const auto d = simd::LoadUnaligned<RealT>(diag + i + off);
+							const auto up = simd::LoadUnaligned<RealT>(upper + i + off);
+							auto r = l * simd::LoadUnaligned<RealT>(x + i - 1 + off);
+							r = simd::Fma(d, simd::LoadUnaligned<RealT>(x + i + off), r);
+							r = simd::Fma(up, simd::LoadUnaligned<RealT>(x + i + 1 + off), r);
+							simd::StoreUnaligned(y + i + off, r);
+						});
+				}
+			}
+			for (; i + lanes <= M - 1; i += lanes)
+			{
+				const auto l = simd::LoadUnaligned<RealT>(lower + i);
+				const auto d = simd::LoadUnaligned<RealT>(diag + i);
+				const auto u = simd::LoadUnaligned<RealT>(upper + i);
+				auto r = l * simd::LoadUnaligned<RealT>(x + i - 1);
+				r = simd::Fma(d, simd::LoadUnaligned<RealT>(x + i), r);
+				r = simd::Fma(u, simd::LoadUnaligned<RealT>(x + i + 1), r);
+				simd::StoreUnaligned(y + i, r);
+			}
+		}
+
+		for (; i < M - 1; ++i)
 		{
 			y[i] = lower[i] * x[i - 1];
 			y[i] += diag[i] * x[i];
@@ -117,5 +156,34 @@ namespace la::host::kernel
 		// LCOV_EXCL_STOP
 
 		detail::DotEqualVectorized(y, lower, diag, upper, M);
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void TridiagonalDot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+										 const RealT* const __restrict x, const std::size_t n, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
+	{
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(lower != nullptr);
+		LA_ASSUME(diag != nullptr);
+		LA_ASSUME(upper != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(n >= 3);
+
+		if constexpr (std::floating_point<RealT>)
+		{
+			if (opA == MatrixOperation::None && la::IsEqual(alpha, RealT { 1 }) && la::IsEqual(beta, RealT { 0 }))
+			{
+				Dot(y, lower, diag, upper, x, n);
+				return;
+			}
+		}
+
+		const auto* const __restrict lowerDiag = opA == MatrixOperation::None ? lower : (upper - 1);
+		const auto* const __restrict upperDiag = opA == MatrixOperation::None ? upper : (lower + 1);
+
+		y[0] = alpha * (diag[0] * x[0] + upperDiag[0] * x[1]) + beta * y[0];
+		for (std::size_t i = 1; i < n - 1; ++i)
+			y[i] = alpha * (lowerDiag[i] * x[i - 1] + diag[i] * x[i] + upperDiag[i] * x[i + 1]) + beta * y[i];
+		y[n - 1] = alpha * (lowerDiag[n - 1] * x[n - 2] + diag[n - 1] * x[n - 1]) + beta * y[n - 1];
 	}
 }	 // namespace la::host::kernel

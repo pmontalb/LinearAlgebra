@@ -13,6 +13,8 @@
 #include "Blas/Level2.h"
 #include "Blas/Level3.h"
 
+#include "Blas/Tridiagonal/Level3.h"
+
 #include "Lapack/Lapack.h"
 
 #ifdef LA_USE_CUDA
@@ -26,7 +28,7 @@
 #ifdef LA_USE_MKL
 	#include "Solvers/PardisoLuSparseSolver.h"
 #endif
-#include "Solvers/TridiagonalSolver.h"
+#include "Solvers/ThomasTridiagonalSolver.h"
 
 namespace la
 {

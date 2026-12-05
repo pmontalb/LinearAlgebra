@@ -67,7 +67,7 @@ namespace la::routines::cuda
 
 #include "Enums/MemoryDomain.h"
 #include "Routines/Device/Backend/Sparse/CuSparseCsrHandle.h"
-#include "Routines/Device/MemoryManager.h"
+#include "Routines/Device/Cuda/MemoryManager.h"
 #include "Utilities/Concepts.h"
 
 #include <cstdlib>
@@ -108,7 +108,7 @@ namespace la::device::cblas
 			{
 				// NOLINTNEXTLINE
 				auto* ptr = reinterpret_cast<RealT*>(workPtr);
-				la::routines::device::Free<CType::DomainValue>(ptr);
+				la::routines::cuda::Free(ptr);
 			}
 			if (tempHandle)
 			{

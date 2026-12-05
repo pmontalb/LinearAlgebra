@@ -1,7 +1,8 @@
 #pragma once
 
 #include "Enums/MemoryDomain.h"
-#include "Routines/Routines.h"
+#include "Routines/Device/Cuda/MemoryManager.h"
+#include "Routines/Host/MemoryManager.h"
 
 #include <array>
 #include <cstddef>
@@ -49,13 +50,21 @@ namespace la::detail
 			LA_ASSUME(count > 0);
 
 			ptr = nullptr;
-			routines::Alloc<DomainT>(ptr, count);
+			if constexpr (OnHost<DomainT>())
+				routines::host::Alloc(ptr, count);
+			else
+				routines::cuda::Alloc(ptr, count);
 		}
 
 		void Deallocate() noexcept
 		{
 			if (ptr != nullptr)
-				routines::Free<DomainT>(ptr);
+			{
+				if constexpr (OnHost<DomainT>())
+					routines::host::Free(ptr);
+				else
+					routines::cuda::Free(ptr);
+			}
 		}
 	};
 }	 // namespace la::detail

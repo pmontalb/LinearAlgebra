@@ -576,7 +576,7 @@ TEST(BackendTests, PortedSolversAndTridiagonalKernels)
 
 		la::Vector<double, P> xVec(4, 1.0);
 		la::host::kernel::DotEqual(xVec.Data(), lower.Data(), diag.Data(), upper.Data(), 4);
-		la::TridiagonalSolver<double, P> triSolver(T);
+		la::ThomasTridiagonalSolver<double, P> triSolver(T);
 		triSolver.Factor();
 		EXPECT_TRUE(triSolver.Solve(xVec));
 		for (std::size_t i = 0; i < 4; ++i)
@@ -830,7 +830,7 @@ TEST(BackendTests, HostTridiagonalMultiRhsAndRowWise)
 
 	la::ColumnWiseMatrix<double, P> Bcol(M, nCols, 1.0), Xcol(M, nCols, 0.0);
 	Multiply(Xcol.Data(), Xcol.LeadingDimension(), Bcol.Data(), Bcol.LeadingDimension(), nCols, lower.Data(), diag.Data(), upper.Data(), M);
-	la::TridiagonalSolver<double, P> triSolver(T);
+	la::ThomasTridiagonalSolver<double, P> triSolver(T);
 	triSolver.Factor();
 	EXPECT_TRUE(triSolver.Solve(Xcol));
 	for (std::size_t j = 0; j < nCols; ++j)

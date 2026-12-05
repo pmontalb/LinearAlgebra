@@ -235,8 +235,8 @@ namespace la::routines::cuda
 #ifndef __CUDACC__
 
 #include "Enums/MemoryDomain.h"
-#include "Routines/Device/Extensions.h"
-#include "Routines/Device/MemoryManager.h"
+#include "Routines/Device/Cuda/CubWrappers.h"
+#include "Routines/Device/Cuda/MemoryManager.h"
 #include "Utilities/Concepts.h"
 
 #include <type_traits>
@@ -248,7 +248,9 @@ namespace la::device::lapacke
 		using XType = std::remove_cvref_t<decltype(x)>;
 		static_assert(!IsHostObject<XType>);
 		LA_ASSUME(x.IsContiguous());
-		return la::routines::device::AbsMax<XType::DomainValue>(x.Data(), x.Size());
+		typename XType::ScalarType absMax {};
+		LA_CUDA_CHECK(la::routines::cuda::AbsMax(absMax, x.Data(), x.Size()));
+		return absMax;
 	}
 
 	namespace plu
@@ -340,7 +342,7 @@ namespace la::device::lapacke
 			{
 				// NOLINTNEXTLINE
 				auto* ptr = reinterpret_cast<typename MatT::ScalarType*>(workPtr);
-				la::routines::device::Free<MatT::DomainValue>(ptr);
+				la::routines::cuda::Free(ptr);
 			}
 			return ok;
 		}

@@ -241,11 +241,13 @@ namespace la::host::kernel
 		if (!std::is_constant_evaluated() && std::is_trivially_copyable_v<RealT>)
 		{
 			std::memset(x, 0, count * sizeof(RealT));
-			return;
 		}
 		// LCOV_EXCL_START
-		for (std::size_t i = 0; i < count; ++i)
-			x[i] = RealT { 0 };
+		else
+		{
+			for (std::size_t i = 0; i < count; ++i)
+				x[i] = RealT { 0 };
+		}
 		// LCOV_EXCL_STOP
 	}
 
@@ -635,12 +637,12 @@ namespace la::host::kernel
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incX > 1);
 		if (x == nullptr)
+		// LCOV_EXCL_START
 		{
-			// LCOV_EXCL_START
 			LA_FAIL();
 			return RealT { 0 };
-			// LCOV_EXCL_STOP
 		}
+		// LCOV_EXCL_STOP
 		RealT maxVal = static_cast<RealT>(std::abs(x[0]));
 		for (std::size_t i = 1; i < count; ++i)
 			maxVal = std::max(maxVal, static_cast<RealT>(std::abs(x[i * incX])));
@@ -676,7 +678,9 @@ namespace la::host::kernel
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMinimumIndex(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
 		LA_ASSUME(count > 0);
-		LA_ASSUME(incX > 1);
+		LA_ASSUME(incX >= 1);
+		if (incX == 1)
+			return AbsoluteMinimumIndex(x, count);
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(x[0]);
 		for (std::size_t i = 1; i < count; ++i)
@@ -720,7 +724,9 @@ namespace la::host::kernel
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr int AbsoluteMaximumIndex(const RealT* const __restrict x, const std::size_t count, const std::size_t incX) noexcept
 	{
 		LA_ASSUME(count > 0);
-		LA_ASSUME(incX > 1);
+		LA_ASSUME(incX >= 1);
+		if (incX == 1)
+			return AbsoluteMaximumIndex(x, count);
 		std::size_t bestIdx = 0;
 		auto bestVal = std::abs(x[0]);
 		for (std::size_t i = 1; i < count; ++i)
@@ -817,5 +823,49 @@ namespace la::host::kernel
 		LA_ASSUME(nCols > 0);
 		for (std::size_t j = 0; j < nCols; ++j)
 			out[j] = AbsoluteMaximumIndex(A + j * ldA, nRows) + 1;
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE constexpr void Eye(RealT* const __restrict data, const std::size_t nRows, const std::size_t nCols, const std::size_t ld) noexcept
+	{
+		LA_ASSUME(data != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+
+		for (std::size_t j = 0; j < nCols; ++j)
+			Zero(data + j * ld, nRows);
+
+		const std::size_t diagLen = nRows < nCols ? nRows : nCols;
+		for (std::size_t i = 0; i < diagLen; ++i)
+			data[i + i * ld] = RealT { 1 };
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
+										  const RealT alpha) noexcept
+	{
+		LA_ASSUME(z != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(count > 0);
+		HadamardProduct<VectorOperation::Set>(z, x, y, count);
+		if (la::IsNotEqual(alpha, RealT { 1 }))
+			Scale(z, alpha, count);
+	}
+
+	template<typename RealT>
+	LA_ALWAYS_INLINE void BatchedTransposedKroneckerProduct(RealT* const __restrict T, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes,
+															const std::size_t ldT, const std::size_t strideT, const RealT* const __restrict x, const std::size_t ldX,
+															const RealT* const __restrict y, const std::size_t ldY, const RealT alpha) noexcept
+	{
+		LA_ASSUME(T != nullptr);
+		LA_ASSUME(x != nullptr);
+		LA_ASSUME(y != nullptr);
+		LA_ASSUME(nRows > 0);
+		LA_ASSUME(nCols > 0);
+		LA_ASSUME(nCubes > 0);
+
+		for (std::size_t n = 0; n < nCubes; ++n)
+			KroneckerProduct(T + n * strideT, x + n * ldX, y + n * ldY, alpha, nRows, nCols, ldT);
 	}
 }	 // namespace la::host::kernel

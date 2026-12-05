@@ -163,8 +163,12 @@ namespace la
 	void TridiagonalMatrix<T, DomainT>::Dot(Vector<T, DomainT>& out, const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 											  const T beta) const noexcept
 	{
-		la::routines::TridiagonalDot<DomainT>(out.Data(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(), _diagonal.Size(), lhsOperation, alpha,
-												beta);
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::TridiagonalDot(out.Data(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(), _diagonal.Size(), lhsOperation,
+														alpha, beta);
+		else
+			LA_CUDA_CHECK(la::routines::cuda::TridiagonalDot(out.Data(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(), _diagonal.Size(),
+														  lhsOperation, alpha, beta));
 	}
 
 	template<typename T, MemoryDomain DomainT>
@@ -186,8 +190,12 @@ namespace la
 	void TridiagonalMatrix<T, DomainT>::Multiply(Matrix<T, DomainT>& out, const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation, const T alpha,
 												   const T beta) const noexcept
 	{
-		la::routines::TridiagonalMultiply<DomainT>(out.Data(), out.LeadingDimension(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(),
-													 rhs.LeadingDimension(), _diagonal.Size(), rhs.Cols(), lhsOperation, alpha, beta);
+		if constexpr (OnHost<DomainT>())
+			la::host::kernel::TridiagonalMultiply(out.Data(), out.LeadingDimension(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(),
+															 rhs.LeadingDimension(), _diagonal.Size(), rhs.Cols(), lhsOperation, alpha, beta);
+		else
+			LA_CUDA_CHECK(la::routines::cuda::TridiagonalMultiply(out.Data(), out.LeadingDimension(), _lowerDiagonal.Data(), _diagonal.Data(), _upperDiagonal.Data(), rhs.Data(),
+															   rhs.LeadingDimension(), _diagonal.Size(), rhs.Cols(), lhsOperation, alpha, beta));
 	}
 
 	template<typename T, MemoryDomain DomainT>

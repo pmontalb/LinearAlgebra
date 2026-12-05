@@ -16,7 +16,7 @@ namespace la
 		if constexpr (!Pad)
 			return unpadded;
 
-		constexpr std::size_t width = []()
+		constexpr std::size_t width = []()	 // LCOV_EXCL_LINE
 		{
 			if constexpr (OnDevice<DomainT>())
 			{

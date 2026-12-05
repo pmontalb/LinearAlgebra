@@ -13,7 +13,12 @@ namespace la
 		if constexpr (FormatT == SparseFormat::CSR)
 		{
 			if (_nnz > 0 && _thirdPartyHandle == 0x0)
-				la::routines::AllocateCsrHandle<DomainT>(_thirdPartyHandle, _values, _innerIndices, _outerPointers, _nRows, _nCols, _nnz);
+			{
+				if constexpr (OnHost<DomainT>())
+					la::routines::host::mkl::AllocateCsrHandle(_thirdPartyHandle, _values, _innerIndices, _outerPointers, _nRows, _nCols);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(_thirdPartyHandle, _values, _innerIndices, _outerPointers, _nRows, _nCols, _nnz));
+			}
 		}
 	}
 
@@ -23,7 +28,12 @@ namespace la
 		if constexpr (FormatT == SparseFormat::CSR)
 		{
 			if (_thirdPartyHandle != 0x0)
-				la::routines::FreeCsrHandle<DomainT, T>(_thirdPartyHandle);
+			{
+				if constexpr (OnHost<DomainT>())
+					la::routines::host::mkl::FreeCsrHandle(_thirdPartyHandle);
+				else
+					LA_CUDA_CHECK(la::routines::cuda::FreeCsrHandle<T>(_thirdPartyHandle));
+			}
 		}
 	}
 
@@ -33,11 +43,26 @@ namespace la
 		FreeHandleIfAllocated();
 
 		if (_values != nullptr)
-			la::routines::Free<DomainT>(_values);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::Free(_values);
+			else
+				la::routines::cuda::Free(_values);
+		}
 		if (_innerIndices != nullptr)
-			la::routines::Free<DomainT>(_innerIndices);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::Free(_innerIndices);
+			else
+				la::routines::cuda::Free(_innerIndices);
+		}
 		if (_outerPointers != nullptr)
-			la::routines::Free<DomainT>(_outerPointers);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::routines::host::Free(_outerPointers);
+			else
+				la::routines::cuda::Free(_outerPointers);
+		}
 		_nnz = 0;
 		_nRows = 0;
 		_nCols = 0;
@@ -53,17 +78,34 @@ namespace la
 		const std::size_t outerSize = FormatT == SparseFormat::CSR ? _nRows : _nCols;
 		if (outerSize > 0)
 		{
-			la::routines::Alloc<DomainT>(_outerPointers, outerSize + 1);
-			la::routines::Copy<DomainT>(_outerPointers, rhs.OuterPointersData(), outerSize + 1);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::routines::host::Alloc(_outerPointers, outerSize + 1);
+				la::host::kernel::Copy(_outerPointers, rhs.OuterPointersData(), outerSize + 1);
+			}
+			else
+			{
+				la::routines::cuda::Alloc(_outerPointers, outerSize + 1);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_outerPointers, rhs.OuterPointersData(), outerSize + 1));
+			}
 		}
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
-			la::routines::Copy<DomainT>(_innerIndices, rhs.InnerIndicesData(), _nnz);
-
-			la::routines::Alloc<DomainT>(_values, _nnz);
-			la::routines::Copy<DomainT>(_values, rhs.ValuesData(), _nnz);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::routines::host::Alloc(_innerIndices, _nnz);
+				la::host::kernel::Copy(_innerIndices, rhs.InnerIndicesData(), _nnz);
+				la::routines::host::Alloc(_values, _nnz);
+				la::host::kernel::Copy(_values, rhs.ValuesData(), _nnz);
+			}
+			else
+			{
+				la::routines::cuda::Alloc(_innerIndices, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_innerIndices, rhs.InnerIndicesData(), _nnz));
+				la::routines::cuda::Alloc(_values, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_values, rhs.ValuesData(), _nnz));
+			}
 
 			AllocateHandleIfSupported();
 		}
@@ -132,16 +174,33 @@ namespace la
 
 		_nnz = values.size();
 
-		la::routines::Alloc<DomainT>(_outerPointers, outerSize + 1);
-		la::routines::Copy<DomainT>(_outerPointers, outerPointers.data(), outerSize + 1);
+		if constexpr (OnHost<DomainT>())
+		{
+			la::routines::host::Alloc(_outerPointers, outerSize + 1);
+			la::host::kernel::Copy(_outerPointers, outerPointers.data(), outerSize + 1);
+		}
+		else
+		{
+			la::routines::cuda::Alloc(_outerPointers, outerSize + 1);
+			LA_CUDA_CHECK(la::routines::cuda::Copy(_outerPointers, outerPointers.data(), outerSize + 1));
+		}
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
-			la::routines::Copy<DomainT>(_innerIndices, innerIndices.data(), _nnz);
-
-			la::routines::Alloc<DomainT>(_values, _nnz);
-			la::routines::Copy<DomainT>(_values, values.data(), _nnz);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::routines::host::Alloc(_innerIndices, _nnz);
+				la::host::kernel::Copy(_innerIndices, innerIndices.data(), _nnz);
+				la::routines::host::Alloc(_values, _nnz);
+				la::host::kernel::Copy(_values, values.data(), _nnz);
+			}
+			else
+			{
+				la::routines::cuda::Alloc(_innerIndices, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_innerIndices, innerIndices.data(), _nnz));
+				la::routines::cuda::Alloc(_values, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_values, values.data(), _nnz));
+			}
 
 			AllocateHandleIfSupported();
 		}
@@ -161,17 +220,34 @@ namespace la
 
 		if (outerSize > 0)
 		{
-			la::routines::Alloc<DomainT>(_outerPointers, outerSize + 1);
-			la::routines::Copy<DomainT>(_outerPointers, outerPointers.data(), outerSize + 1);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::routines::host::Alloc(_outerPointers, outerSize + 1);
+				la::host::kernel::Copy(_outerPointers, outerPointers.data(), outerSize + 1);
+			}
+			else
+			{
+				la::routines::cuda::Alloc(_outerPointers, outerSize + 1);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_outerPointers, outerPointers.data(), outerSize + 1));
+			}
 		}
 
 		if (_nnz > 0)
 		{
-			la::routines::Alloc<DomainT>(_innerIndices, _nnz);
-			la::routines::Copy<DomainT>(_innerIndices, innerIndices.data(), _nnz);
-
-			la::routines::Alloc<DomainT>(_values, _nnz);
-			la::routines::Copy<DomainT>(_values, values.data(), _nnz);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::routines::host::Alloc(_innerIndices, _nnz);
+				la::host::kernel::Copy(_innerIndices, innerIndices.data(), _nnz);
+				la::routines::host::Alloc(_values, _nnz);
+				la::host::kernel::Copy(_values, values.data(), _nnz);
+			}
+			else
+			{
+				la::routines::cuda::Alloc(_innerIndices, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_innerIndices, innerIndices.data(), _nnz));
+				la::routines::cuda::Alloc(_values, _nnz);
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_values, values.data(), _nnz));
+			}
 
 			AllocateHandleIfSupported();
 		}
@@ -228,11 +304,24 @@ namespace la
 
 		if (_nnz > 0)
 		{
-			la::routines::Copy<DomainT>(_values, rhs._values, _nnz);
-			la::routines::Copy<DomainT>(_innerIndices, rhs._innerIndices, _nnz);
+			if constexpr (OnHost<DomainT>())
+			{
+				la::host::kernel::Copy(_values, rhs._values, _nnz);
+				la::host::kernel::Copy(_innerIndices, rhs._innerIndices, _nnz);
+			}
+			else
+			{
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_values, rhs._values, _nnz));
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_innerIndices, rhs._innerIndices, _nnz));
+			}
 		}
 		if (outerSize > 0)
-			la::routines::Copy<DomainT>(_outerPointers, rhs._outerPointers, outerSize + 1);
+		{
+			if constexpr (OnHost<DomainT>())
+				la::host::kernel::Copy(_outerPointers, rhs._outerPointers, outerSize + 1);
+			else
+				LA_CUDA_CHECK(la::routines::cuda::Copy(_outerPointers, rhs._outerPointers, outerSize + 1));
+		}
 
 		return *this;
 	}

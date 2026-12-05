@@ -1,7 +1,7 @@
 
 #pragma once
 
-#include "Routines/Device/DeviceManager.h"
+#include "Routines/Device/Cuda/DeviceManager.cuh"
 #include "../../LinearAlgebra/LinearAlgebra.h"
 #include "Profiler.h"
 
@@ -43,7 +43,7 @@ namespace la::perf
 		{
 			A.Dot(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -86,7 +86,7 @@ namespace la::perf
 		{
 			A.Multiply(result, B);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -129,7 +129,7 @@ namespace la::perf
 		{
 			A.Multiply(result, B, la::MatrixOperation::Transpose);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -180,7 +180,7 @@ namespace la::perf
 			if (!solver.Solve(rhs))
 				std::abort();
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PostRunImpl() noexcept { rhs = rhsCopy; }
 
@@ -236,7 +236,7 @@ namespace la::perf
 		{
 			A.Dot(result, u, workBuffer);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -292,7 +292,7 @@ namespace la::perf
 		{
 			A.Multiply(result, B, workBuffer);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -342,7 +342,7 @@ namespace la::perf
 		{
 			A.Dot(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -391,7 +391,7 @@ namespace la::perf
 		{
 			A.Multiply(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -449,7 +449,7 @@ namespace la::perf
 			if (!solver.Solve(result, rhs))
 				std::abort();
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -502,7 +502,7 @@ namespace la::perf
 			if (!solver.Solve(result, rhs))
 				std::abort();
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -560,7 +560,7 @@ namespace la::perf
 			if (!solver.Solve(result, rhs))
 				std::abort();
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PostRunImpl() noexcept {}
 
@@ -606,7 +606,7 @@ namespace la::perf
 		{
 			A.BatchedDot(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -649,7 +649,7 @@ namespace la::perf
 		{
 			A.BatchedMultiply(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -706,7 +706,7 @@ namespace la::perf
 		{
 			A.BatchedDot(result, u);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}
@@ -763,7 +763,7 @@ namespace la::perf
 		{
 			A.BatchedMultiply(result, u, workBuffer, true);
 			if constexpr (OnDevice<DomainT>())
-				la::device::Synchronize<DomainT>();
+				la::device::cuda::Synchronize();
 		}
 		inline void PreRunImpl() noexcept {}
 		inline void PostRunImpl() noexcept {}

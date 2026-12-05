@@ -71,16 +71,15 @@ namespace la::routines::host::mkl
 	}
 
 	template<typename RealT>
-	[[noreturn]] inline void AllocateCsrHandle(std::uintptr_t&, RealT*, int*, int*, const std::size_t, const std::size_t) noexcept
+	inline void AllocateCsrHandle(std::uintptr_t& csrHandle, RealT*, int*, int*, const std::size_t, const std::size_t) noexcept
 	{
-		LA_FAIL();
-		std::abort();
+		LA_ASSUME(csrHandle == 0x0);
+		(void)csrHandle;
 	}
 
-	[[noreturn]] inline void FreeCsrHandle(std::uintptr_t&) noexcept
+	inline void FreeCsrHandle(std::uintptr_t& csrHandle) noexcept
 	{
-		LA_FAIL();
-		std::abort();
+		csrHandle = 0x0;
 	}
 }	 // namespace la::routines::host::mkl
 

@@ -29,3 +29,26 @@ namespace la::routines::cuda
 }	 // namespace la::routines::cuda
 
 #endif
+
+namespace la::routines::cuda
+{
+	template<typename T>
+	LA_ALWAYS_INLINE void Alloc(T*& ptr, const std::size_t count) noexcept
+	{
+		LA_ASSUME(ptr == nullptr);
+		LA_ASSUME(count > 0);
+		void* raw = nullptr;
+		LA_CUDA_CHECK(Alloc(raw, count * sizeof(T)));
+		ptr = static_cast<T*>(raw);
+		LA_ASSUME(ptr != nullptr);
+	}
+
+	template<typename T>
+	LA_ALWAYS_INLINE void Free(T*& ptr) noexcept
+	{
+		LA_ASSUME(ptr != nullptr);
+		void* raw = ptr;
+		LA_CUDA_CHECK(Free(raw));
+		ptr = nullptr;
+	}
+}	 // namespace la::routines::cuda

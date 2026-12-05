@@ -16,7 +16,7 @@ IGNORE_WARNING("-Wunused-const-variable")
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 #include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
-#include "Routines/Host/Kernels/Sparse/Lapack/TridiagonalSolver.h"
+#include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/IterativeSolvers.h"
 #include "Routines/Host/Kernels/Sparse/Sparse.h"
 #include "../../LinearAlgebra/LinearAlgebra.h"
@@ -305,12 +305,6 @@ namespace
 			constexpr std::size_t iters3 = 100;
 			constexpr std::size_t inner3 = (N <= 16) ? 50 : 10;
 
-			run("Gemm", "KernelStatic", N, iters3, inner3,
-				[&]() noexcept
-				{
-					la::host::kernel::Multiply(C.Data(), A.Data(), B.Data(), C.Rows(), C.Cols(), A.Cols(), C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
-					perf::DoNotOptimize(C.Data());
-				});
 			run("Gemm", "BackendStatic", N, iters3, inner3,
 				[&]() noexcept
 				{
@@ -686,15 +680,6 @@ int main(int argc, char** argv)
 		if (n <= 2048)
 #endif
 		{
-			if (n <= 128)
-			{
-				run("Gemm", "Kernel", n, (n <= 64) ? 100 : 30, (n <= 16) ? 50 : ((n <= 64) ? 10 : 1),
-					[&]() noexcept
-					{
-						la::host::kernel::Multiply(C.Data(), A.Data(), B.Data(), C.Rows(), C.Cols(), A.Cols(), C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
-						perf::DoNotOptimize(C.Data());
-					});
-			}
 			run("Gemm", "Backend", n, (n <= 64) ? 100 : ((n <= 512) ? 30 : ((n <= 2048) ? 10 : 3)), (n <= 16) ? 50 : ((n <= 64) ? 10 : 1),
 				[&]() noexcept
 				{
@@ -833,7 +818,7 @@ int main(int argc, char** argv)
 			if (triWorkPtr != 0x0)
 			{
 				auto* ptr = reinterpret_cast<double*>(triWorkPtr);
-				la::routines::device::Free<CudaP>(ptr);
+				la::routines::cuda::Free(ptr);
 			}
 		}
 #endif
@@ -1010,7 +995,7 @@ int main(int argc, char** argv)
 			if (qrWorkPtr != 0x0)
 			{
 				auto* ptr = reinterpret_cast<double*>(qrWorkPtr);
-				la::routines::device::Free<CudaP>(ptr);
+				la::routines::cuda::Free(ptr);
 			}
 		}
 #endif

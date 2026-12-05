@@ -205,35 +205,33 @@ namespace la
 		{
 			if constexpr (OnHost<DomainT>())
 			{
-				std::uintptr_t workPtr = 0x0;
-				std::size_t workSize = 0;
-				la::routines::SparseDot<DomainT>(out.Data(), out.Size(), 0x0, ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), NonZeroes(), rhs.Data(),
-												   rhs.Size(), workPtr, workSize, lhsOperation, alpha, beta);
+				la::host::kernel::CsrSpMv(out.Data(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), lhsOperation, alpha,
+													   beta);
 			}
 			else
 			{
 				std::uintptr_t handle = ThirdPartyHandle();
 				const bool tempHandle = (handle == 0x0);
 				if (tempHandle)
-					la::routines::AllocateCsrHandle<DomainT>(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-															   const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes());
+					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
+																	  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes()));
 
 				// NOLINTNEXTLINE
 				std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 				std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 				const bool allocatedLocally = (workPtr == 0x0);
 
-				la::routines::SparseDot<DomainT>(out.Data(), out.Size(), handle, ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), NonZeroes(), rhs.Data(),
-												   rhs.Size(), workPtr, workSize, lhsOperation, alpha, beta);
+				LA_CUDA_CHECK(la::routines::cuda::SparseDot(out.Data(), out.Size(), handle, ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), NonZeroes(),
+														 rhs.Data(), rhs.Size(), workPtr, workSize, lhsOperation, alpha, beta));
 
 				if (allocatedLocally && workPtr != 0x0)
 				{
 					// NOLINTNEXTLINE
 					auto* p = reinterpret_cast<ScalarType*>(workPtr);
-					la::routines::Free<DomainT>(p);
+					la::routines::cuda::Free(p);
 				}
 				if (tempHandle)
-					la::routines::FreeCsrHandle<DomainT, ScalarType>(handle);
+					LA_CUDA_CHECK(la::routines::cuda::FreeCsrHandle<ScalarType>(handle));
 			}
 		}
 	}
@@ -326,37 +324,33 @@ namespace la
 		{
 			if constexpr (OnHost<DomainT>())
 			{
-				std::uintptr_t workPtr = 0x0;
-				std::size_t workSize = 0;
-				la::routines::SparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), 0x0, ValuesData(), InnerIndicesData(), OuterPointersData(),
-														Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(), workPtr, workSize, preprocess, lhsOperation,
-														alpha, beta);
+				la::host::kernel::CsrSpMm(out.Data(), out.LeadingDimension(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
+															rhs.Data(), rhs.LeadingDimension(), rhs.Cols(), lhsOperation, alpha, beta);
 			}
 			else
 			{
 				std::uintptr_t handle = ThirdPartyHandle();
 				const bool tempHandle = (handle == 0x0);
 				if (tempHandle)
-					la::routines::AllocateCsrHandle<DomainT>(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-															   const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes());
+					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
+																	  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes()));
 
 				// NOLINTNEXTLINE
 				std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 				std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 				const bool allocatedLocally = (workPtr == 0x0);
 
-				la::routines::SparseMultiply<DomainT>(out.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), handle, ValuesData(), InnerIndicesData(), OuterPointersData(),
-														Rows(), Cols(), rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(), workPtr, workSize, preprocess, lhsOperation,
-														alpha, beta);
+				LA_CUDA_CHECK(la::routines::cuda::SparseMultiply(out.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), handle, rhs.Data(), rhs.Rows(), rhs.Cols(),
+															  rhs.LeadingDimension(), workPtr, workSize, preprocess, lhsOperation, alpha, beta));
 
 				if (allocatedLocally && workPtr != 0x0)
 				{
 					// NOLINTNEXTLINE
 					auto* p = reinterpret_cast<ScalarType*>(workPtr);
-					la::routines::Free<DomainT>(p);
+					la::routines::cuda::Free(p);
 				}
 				if (tempHandle)
-					la::routines::FreeCsrHandle<DomainT, ScalarType>(handle);
+					LA_CUDA_CHECK(la::routines::cuda::FreeCsrHandle<ScalarType>(handle));
 			}
 		}
 	}
