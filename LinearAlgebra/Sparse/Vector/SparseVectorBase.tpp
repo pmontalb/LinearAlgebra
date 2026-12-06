@@ -50,8 +50,8 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT>
-	Vector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(
-		const VectorView<const ScalarType, DomainT>& rhs, const ScalarType alpha) const noexcept
+	Vector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(const VectorView<const ScalarType, DomainT>& rhs,
+																															 const ScalarType alpha) const noexcept
 	{
 		LA_ASSUME(rhs.Size() == Size());
 		Vector<ScalarType, DomainT> ret(rhs);
@@ -67,8 +67,7 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT>
 	template<SparseVectorExpression OtherVecT>
-	SparseVector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(
-		const OtherVecT& rhs, const ScalarType alpha) const noexcept
+	SparseVector<typename SparseVectorBase<DerivedT, T, DomainT>::ScalarType, DomainT> SparseVectorBase<DerivedT, T, DomainT>::Add(const OtherVecT& rhs, const ScalarType alpha) const noexcept
 	{
 		SparseVector<ScalarType, DomainT> ret(View());
 		ret.AddEqual(rhs, alpha);

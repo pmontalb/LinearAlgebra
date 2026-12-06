@@ -34,7 +34,7 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	constexpr SparseVectorView<T, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Row(const std::size_t row) noexcept
-		requires (IsMutable && FormatT == SparseFormat::CSR && OnHost<DomainT>())
+		requires(IsMutable && FormatT == SparseFormat::CSR && OnHost<DomainT>())
 	{
 		LA_ASSUME(row < Rows());
 		const int* const rowPtr = OuterPointersData();
@@ -44,9 +44,9 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	constexpr SparseVectorView<const typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Row(
-		const std::size_t row) const noexcept
-		requires (FormatT == SparseFormat::CSR && OnHost<DomainT>())
+	constexpr SparseVectorView<const typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Row(const std::size_t row) const noexcept
+		requires(FormatT == SparseFormat::CSR && OnHost<DomainT>())
 	{
 		LA_ASSUME(row < Rows());
 		const int* const rowPtr = OuterPointersData();
@@ -57,7 +57,7 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	constexpr SparseVectorView<T, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Column(const std::size_t col) noexcept
-		requires (IsMutable && FormatT == SparseFormat::CSC && OnHost<DomainT>())
+		requires(IsMutable && FormatT == SparseFormat::CSC && OnHost<DomainT>())
 	{
 		LA_ASSUME(col < Cols());
 		const int* const colPtr = OuterPointersData();
@@ -67,9 +67,9 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	constexpr SparseVectorView<const typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Column(
-		const std::size_t col) const noexcept
-		requires (FormatT == SparseFormat::CSC && OnHost<DomainT>())
+	constexpr SparseVectorView<const typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Column(const std::size_t col) const noexcept
+		requires(FormatT == SparseFormat::CSC && OnHost<DomainT>())
 	{
 		LA_ASSUME(col < Cols());
 		const int* const colPtr = OuterPointersData();
@@ -129,8 +129,7 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	template<SparseFormat TargetFormat>
-	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, TargetFormat> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ConvertFormat()
-		const noexcept
+	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, TargetFormat> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ConvertFormat() const noexcept
 	{
 		if constexpr (TargetFormat == FormatT)
 		{
@@ -172,8 +171,9 @@ namespace la
 
 	// BLAS
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	Vector<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(
-		const VectorView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
+	Vector<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(const VectorView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation, const ScalarType alpha,
+														 const ScalarType beta) const noexcept
 	{
 		Vector<ScalarType, DomainT> workBuffer;
 		Vector<ScalarType, DomainT> ret(lhsOperation == MatrixOperation::None ? Rows() : Cols(), ScalarType(0));
@@ -182,17 +182,16 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(Vector<ScalarType, DomainT>& out, const VectorView<const ScalarType, DomainT>& rhs,
-																const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
+	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(Vector<ScalarType, DomainT>& out, const VectorView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation,
+															  const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		Vector<ScalarType, DomainT> workBuffer;
 		Dot(out, rhs, workBuffer, lhsOperation, alpha, beta);
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(Vector<ScalarType, DomainT>& out, const VectorView<const ScalarType, DomainT>& rhs,
-																Vector<ScalarType, DomainT>& workBuffer, const MatrixOperation lhsOperation, const ScalarType alpha,
-																const ScalarType beta) const noexcept
+	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Dot(Vector<ScalarType, DomainT>& out, const VectorView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
+															  const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		LA_ASSUME(out.IsContiguous());
 		LA_ASSUME(rhs.IsContiguous());
@@ -205,24 +204,23 @@ namespace la
 		{
 			if constexpr (OnHost<DomainT>())
 			{
-				la::host::kernel::CsrSpMv(out.Data(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), lhsOperation, alpha,
-													   beta);
+				la::host::kernel::CsrSpMv(out.Data(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), lhsOperation, alpha, beta);
 			}
 			else
 			{
 				std::uintptr_t handle = ThirdPartyHandle();
 				const bool tempHandle = (handle == 0x0);
 				if (tempHandle)
-					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-																	  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes()));
+					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()), const_cast<int*>(OuterPointersData()),
+																		Rows(), Cols(), NonZeroes()));
 
 				// NOLINTNEXTLINE
 				std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 				std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 				const bool allocatedLocally = (workPtr == 0x0);
 
-				LA_CUDA_CHECK(la::routines::cuda::SparseDot(out.Data(), out.Size(), handle, ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), NonZeroes(),
-														 rhs.Data(), rhs.Size(), workPtr, workSize, lhsOperation, alpha, beta));
+				LA_CUDA_CHECK(la::routines::cuda::SparseDot(out.Data(), out.Size(), handle, ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), NonZeroes(), rhs.Data(), rhs.Size(),
+															workPtr, workSize, lhsOperation, alpha, beta));
 
 				if (allocatedLocally && workPtr != 0x0)
 				{
@@ -238,8 +236,8 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	template<SparseMatrixExpression OtherMatT>
-	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, FormatT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Add(
-		const OtherMatT& rhs, const ScalarType alpha) const noexcept
+	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, FormatT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Add(const OtherMatT& rhs,
+																																							  const ScalarType alpha) const noexcept
 	{
 		SparseMatrix<ScalarType, DomainT, FormatT> ret(View());
 		ret.AddEqual(rhs, alpha);
@@ -269,41 +267,41 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(
-		const MatrixView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
+	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(const MatrixView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation, const ScalarType alpha,
+															  const ScalarType beta) const noexcept
 	{
 		Vector<ScalarType, DomainT> workBuffer;
 		return Multiply(rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs,
-																	 const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
+	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, const MatrixOperation lhsOperation,
+																   const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		Vector<ScalarType, DomainT> workBuffer;
 		Multiply(out, rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(
-		const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const MatrixOperation lhsOperation, const ScalarType alpha,
-		const ScalarType beta) const noexcept
+	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const MatrixOperation lhsOperation,
+															  const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		return Multiply(rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs,
-																	 Vector<ScalarType, DomainT>& workBuffer, const MatrixOperation lhsOperation, const ScalarType alpha,
-																	 const ScalarType beta) const noexcept
+	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
+																   const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		Multiply(out, rhs, workBuffer, false, lhsOperation, alpha, beta);
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(
-		const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation, const ScalarType alpha,
-		const ScalarType beta) const noexcept
+	Matrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess,
+															  const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		Matrix<ScalarType, DomainT> ret(lhsOperation == MatrixOperation::None ? Rows() : Cols(), rhs.Cols(), ScalarType(0));
 		Multiply(ret, rhs, workBuffer, preprocess, lhsOperation, alpha, beta);
@@ -311,9 +309,8 @@ namespace la
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
-	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs,
-																	 Vector<ScalarType, DomainT>& workBuffer, const bool preprocess, const MatrixOperation lhsOperation,
-																	 const ScalarType alpha, const ScalarType beta) const noexcept
+	void SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(Matrix<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
+																   const bool preprocess, const MatrixOperation lhsOperation, const ScalarType alpha, const ScalarType beta) const noexcept
 	{
 		if constexpr (FormatT == SparseFormat::CSC)
 		{
@@ -324,24 +321,24 @@ namespace la
 		{
 			if constexpr (OnHost<DomainT>())
 			{
-				la::host::kernel::CsrSpMm(out.Data(), out.LeadingDimension(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(),
-															rhs.Data(), rhs.LeadingDimension(), rhs.Cols(), lhsOperation, alpha, beta);
+				la::host::kernel::CsrSpMm(out.Data(), out.LeadingDimension(), ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), Cols(), rhs.Data(), rhs.LeadingDimension(), rhs.Cols(),
+										  lhsOperation, alpha, beta);
 			}
 			else
 			{
 				std::uintptr_t handle = ThirdPartyHandle();
 				const bool tempHandle = (handle == 0x0);
 				if (tempHandle)
-					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()),
-																	  const_cast<int*>(OuterPointersData()), Rows(), Cols(), NonZeroes()));
+					LA_CUDA_CHECK(la::routines::cuda::AllocateCsrHandle(handle, const_cast<ScalarType*>(ValuesData()), const_cast<int*>(InnerIndicesData()), const_cast<int*>(OuterPointersData()),
+																		Rows(), Cols(), NonZeroes()));
 
 				// NOLINTNEXTLINE
 				std::uintptr_t workPtr = reinterpret_cast<std::uintptr_t>(workBuffer.Data());
 				std::size_t workSize = workBuffer.PaddedSize() * sizeof(ScalarType);
 				const bool allocatedLocally = (workPtr == 0x0);
 
-				LA_CUDA_CHECK(la::routines::cuda::SparseMultiply(out.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), handle, rhs.Data(), rhs.Rows(), rhs.Cols(),
-															  rhs.LeadingDimension(), workPtr, workSize, preprocess, lhsOperation, alpha, beta));
+				LA_CUDA_CHECK(la::routines::cuda::SparseMultiply(out.Data(), out.Rows(), out.Cols(), out.LeadingDimension(), handle, rhs.Data(), rhs.Rows(), rhs.Cols(), rhs.LeadingDimension(),
+																 workPtr, workSize, preprocess, lhsOperation, alpha, beta));
 
 				if (allocatedLocally && workPtr != 0x0)
 				{
@@ -357,10 +354,10 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	template<SparseMatrixExpression OtherMatT>
-		requires (std::same_as<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, typename std::remove_cvref_t<OtherMatT>::ScalarType> &&
-				  DomainT == std::remove_cvref_t<OtherMatT>::DomainValue && OnHost<DomainT>())
-	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, SparseFormat::CSR> SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(
-		const OtherMatT& rhs) const noexcept
+		requires(std::same_as<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, typename std::remove_cvref_t<OtherMatT>::ScalarType> &&
+				 DomainT == std::remove_cvref_t<OtherMatT>::DomainValue && OnHost<DomainT>())
+	SparseMatrix<typename SparseMatrixBase<DerivedT, T, DomainT, FormatT>::ScalarType, DomainT, SparseFormat::CSR>
+	SparseMatrixBase<DerivedT, T, DomainT, FormatT>::Multiply(const OtherMatT& rhs) const noexcept
 	{
 		LA_ASSUME(Cols() == rhs.Rows());
 
@@ -374,8 +371,7 @@ namespace la
 		}
 		else
 		{
-			const auto prod = la::host::kernel::CsrSpGemm(ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), rhs.ValuesData(), rhs.InnerIndicesData(),
-														  rhs.OuterPointersData(), rhs.Cols());
+			const auto prod = la::host::kernel::CsrSpGemm(ValuesData(), InnerIndicesData(), OuterPointersData(), Rows(), rhs.ValuesData(), rhs.InnerIndicesData(), rhs.OuterPointersData(), rhs.Cols());
 			return SparseMatrix<ScalarType, DomainT, SparseFormat::CSR>(prod.values, prod.innerIndices, prod.outerPointers, Rows(), rhs.Cols());
 		}
 	}

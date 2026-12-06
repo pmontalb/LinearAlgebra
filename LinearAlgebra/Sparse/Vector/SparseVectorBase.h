@@ -56,14 +56,8 @@ namespace la
 		{
 			return VectorView<T, DomainT>(ValuesData(), NonZeroes(), 1);
 		}
-		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT> Values() const noexcept
-		{
-			return VectorView<const ScalarType, DomainT>(ValuesData(), NonZeroes(), 1);
-		}
-		[[nodiscard]] constexpr VectorView<const int, DomainT> Indices() const noexcept
-		{
-			return VectorView<const int, DomainT>(IndicesData(), NonZeroes(), 1);
-		}
+		[[nodiscard]] constexpr VectorView<const ScalarType, DomainT> Values() const noexcept { return VectorView<const ScalarType, DomainT>(ValuesData(), NonZeroes(), 1); }
+		[[nodiscard]] constexpr VectorView<const int, DomainT> Indices() const noexcept { return VectorView<const int, DomainT>(IndicesData(), NonZeroes(), 1); }
 
 		[[nodiscard]] constexpr SparseVectorView<T, DomainT> View() noexcept
 			requires IsMutable;

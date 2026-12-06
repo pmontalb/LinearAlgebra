@@ -3,11 +3,11 @@
 
 #include <gtest/gtest.h>
 
-#include "Sparse/Solvers/ThomasTridiagonalSolver.h"
-#include "Sparse/Solvers/BatchedTridiagonalSolver.h"
-#include "Sparse/Solvers/CyclicTridiagonalSolver.h"
-#include "Sparse/Solvers/BurnAtBothEndsTridiagonalSolver.h"
 #include "Sparse/Matrix/TridiagonalMatrix.h"
+#include "Sparse/Solvers/BatchedTridiagonalSolver.h"
+#include "Sparse/Solvers/BurnAtBothEndsTridiagonalSolver.h"
+#include "Sparse/Solvers/CyclicTridiagonalSolver.h"
+#include "Sparse/Solvers/ThomasTridiagonalSolver.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
 
 template<typename DomainT>

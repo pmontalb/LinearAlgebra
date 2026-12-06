@@ -1,11 +1,11 @@
 #pragma once
 
 #include "IgnoreWarning.h"
-#include <Simd.h>
 #include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 #include "Utilities/CompileTimeFor.h"
 #include "Utilities/Sentinel.h"
+#include <Simd.h>
 
 #include <algorithm>
 #include <cassert>
@@ -37,7 +37,7 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<typename RealT>
-		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
+		requires(std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Dot(const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count) noexcept
 	{
 		LA_ASSUME(count > 0);
@@ -75,9 +75,9 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
+		requires(std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	[[nodiscard]] LA_ALWAYS_INLINE constexpr RealT Dot(const RealT* const __restrict x, const std::size_t incX, const RealT* const __restrict y, const std::size_t incY,
-									  const std::size_t count) noexcept
+													   const std::size_t count) noexcept
 	{
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incX > 0);
@@ -354,8 +354,7 @@ namespace la::host::kernel
 			constexpr std::size_t nUnrolls = 2;
 			std::size_t i = 0;
 			for (; i + nUnrolls * lanes <= count; i += nUnrolls * lanes)
-				la::For<nUnrolls>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE
-								  { simd::StoreUnaligned(dst + i + k * lanes, simd::LoadUnaligned<RealT>(src + i + k * lanes)); });
+				la::For<nUnrolls>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(dst + i + k * lanes, simd::LoadUnaligned<RealT>(src + i + k * lanes)); });
 
 			for (; i + lanes <= count; i += lanes)
 				simd::StoreUnaligned(dst + i, simd::LoadUnaligned<RealT>(src + i));
@@ -397,46 +396,44 @@ namespace la::host::kernel
 					IGNORE_WARNING_POP()
 					return;
 				}
-					constexpr std::size_t lanes = simd::LaneCount<RealT>();
-					const auto pAlpha = simd::Pack<RealT>::Broadcast(alpha);
-					if (la::IsEqual(beta, RealT { 0 }))
-					{
-						simd::ForEachUnrolled<RealT>(
-							count,
-							[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
-							{
-								simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(y + i));
-								simd::StoreUnaligned(x + i + lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + lanes));
-								simd::StoreUnaligned(x + i + 2 * lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + 2 * lanes));
-								simd::StoreUnaligned(x + i + 3 * lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + 3 * lanes));
-							},
-							[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(y + i)); },
-							[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
-							{
-								for (std::size_t j = 0; j < rem; ++j)
-									x[start + j] = alpha * y[start + j];
-							});
-						return;
-					}
-					const auto pBeta = simd::Pack<RealT>::Broadcast(beta);
+				constexpr std::size_t lanes = simd::LaneCount<RealT>();
+				const auto pAlpha = simd::Pack<RealT>::Broadcast(alpha);
+				if (la::IsEqual(beta, RealT { 0 }))
+				{
 					simd::ForEachUnrolled<RealT>(
 						count,
 						[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
 						{
-							simd::StoreUnaligned(x + i, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i), pBeta * simd::LoadUnaligned<RealT>(x + i)));
-							simd::StoreUnaligned(x + i + lanes, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + lanes)));
-							simd::StoreUnaligned(x + i + 2 * lanes,
-												 simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + 2 * lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + 2 * lanes)));
-							simd::StoreUnaligned(x + i + 3 * lanes,
-												 simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + 3 * lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + 3 * lanes)));
+							simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(y + i));
+							simd::StoreUnaligned(x + i + lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + lanes));
+							simd::StoreUnaligned(x + i + 2 * lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + 2 * lanes));
+							simd::StoreUnaligned(x + i + 3 * lanes, pAlpha * simd::LoadUnaligned<RealT>(y + i + 3 * lanes));
 						},
-						[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
-						{ simd::StoreUnaligned(x + i, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i), pBeta * simd::LoadUnaligned<RealT>(x + i))); },
+						[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(y + i)); },
 						[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
 						{
 							for (std::size_t j = 0; j < rem; ++j)
-								x[start + j] = beta * x[start + j] + alpha * y[start + j];
+								x[start + j] = alpha * y[start + j];
 						});
+					return;
+				}
+				const auto pBeta = simd::Pack<RealT>::Broadcast(beta);
+				simd::ForEachUnrolled<RealT>(
+					count,
+					[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						simd::StoreUnaligned(x + i, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i), pBeta * simd::LoadUnaligned<RealT>(x + i)));
+						simd::StoreUnaligned(x + i + lanes, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + lanes)));
+						simd::StoreUnaligned(x + i + 2 * lanes, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + 2 * lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + 2 * lanes)));
+						simd::StoreUnaligned(x + i + 3 * lanes, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i + 3 * lanes), pBeta * simd::LoadUnaligned<RealT>(x + i + 3 * lanes)));
+					},
+					[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE
+					{ simd::StoreUnaligned(x + i, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i), pBeta * simd::LoadUnaligned<RealT>(x + i))); },
+					[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
+					{
+						for (std::size_t j = 0; j < rem; ++j)
+							x[start + j] = beta * x[start + j] + alpha * y[start + j];
+					});
 				return;
 			}
 		}
@@ -456,8 +453,8 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAdd(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const RealT beta, const std::size_t count,
-									 const std::size_t incX, const std::size_t incY) noexcept
+	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAdd(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const RealT beta, const std::size_t count, const std::size_t incX,
+													  const std::size_t incY) noexcept
 	{
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incX > 0);
@@ -512,7 +509,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void ScaledMultiplyAddEqual(RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const std::size_t count, const std::size_t incX,
-										  const std::size_t incY) noexcept
+														   const std::size_t incY) noexcept
 	{
 		LA_ASSUME(incX > 0);
 		LA_ASSUME(incY > 0);
@@ -670,7 +667,7 @@ namespace la::host::kernel
 
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void ApplyGivensRotation(RealT* const __restrict x, RealT* const __restrict y, const RealT cosTheta, const RealT sinTheta, const std::size_t count,
-									   const std::size_t incX, const std::size_t incY) noexcept
+														const std::size_t incX, const std::size_t incY) noexcept
 	{
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incX > 0);

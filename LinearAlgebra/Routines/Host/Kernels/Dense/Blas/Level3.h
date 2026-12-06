@@ -9,10 +9,9 @@
 namespace la::host::kernel
 {
 	template<MatrixOperation OpA = MatrixOperation::NoOp, MatrixOperation OpB = MatrixOperation::NoOp, typename RealT>
-	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict C, const RealT* const __restrict A, const RealT* const __restrict B, const std::size_t m,
-											 const std::size_t n, const std::size_t k, const std::size_t rowStrideC, const std::size_t colStrideC,
-											 const std::size_t rowStrideA, const std::size_t colStrideA, const std::size_t rowStrideB, const std::size_t colStrideB,
-											 const RealT alpha = 1, const RealT beta = 0) noexcept
+	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict C, const RealT* const __restrict A, const RealT* const __restrict B, const std::size_t m, const std::size_t n, const std::size_t k,
+											 const std::size_t rowStrideC, const std::size_t colStrideC, const std::size_t rowStrideA, const std::size_t colStrideA, const std::size_t rowStrideB,
+											 const std::size_t colStrideB, const RealT alpha = 1, const RealT beta = 0) noexcept
 	{
 		if (m == 0 || n == 0)
 			return;
@@ -37,9 +36,8 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE void BatchedMultiply(RealT* const __restrict A, const std::size_t ldA, const std::size_t strideA, const RealT* const __restrict B, const std::size_t ldB,
-										  const std::size_t strideB, const RealT* const __restrict C, const std::size_t ldC, const std::size_t strideC, const std::size_t m,
-										  const std::size_t n, const std::size_t kDim, const std::size_t nCubes, const MatrixOperation opB, const MatrixOperation opC,
-										  const RealT alpha, const RealT beta) noexcept
+										  const std::size_t strideB, const RealT* const __restrict C, const std::size_t ldC, const std::size_t strideC, const std::size_t m, const std::size_t n,
+										  const std::size_t kDim, const std::size_t nCubes, const MatrixOperation opB, const MatrixOperation opC, const RealT alpha, const RealT beta) noexcept
 	{
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(B != nullptr);

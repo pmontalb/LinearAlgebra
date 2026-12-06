@@ -27,18 +27,15 @@ namespace la::routines::host::mkl
 	}
 
 	template<typename RealT>
-	inline void AllocateCsrHandle(std::uintptr_t& csrHandle, RealT* const values, int* const colIndices, int* const rowPtr, const std::size_t nRows,
-								  const std::size_t nCols) noexcept
+	inline void AllocateCsrHandle(std::uintptr_t& csrHandle, RealT* const values, int* const colIndices, int* const rowPtr, const std::size_t nRows, const std::size_t nCols) noexcept
 	{
 		sparse_matrix_t sparseA;
 
 		sparse_status_t err = sparse_status_t::SPARSE_STATUS_NOT_INITIALIZED;
 		if constexpr (std::is_same_v<RealT, float>)
-			err = mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(nRows), static_cast<int>(nCols), rowPtr, rowPtr + 1, colIndices,
-										  values);
+			err = mkl_sparse_s_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(nRows), static_cast<int>(nCols), rowPtr, rowPtr + 1, colIndices, values);
 		else if constexpr (std::is_same_v<RealT, double>)
-			err = mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(nRows), static_cast<int>(nCols), rowPtr, rowPtr + 1, colIndices,
-										  values);
+			err = mkl_sparse_d_create_csr(&sparseA, sparse_index_base_t::SPARSE_INDEX_BASE_ZERO, static_cast<int>(nRows), static_cast<int>(nCols), rowPtr, rowPtr + 1, colIndices, values);
 		else
 			StaticAssertFail<RealT>();
 
@@ -77,10 +74,7 @@ namespace la::routines::host::mkl
 		(void)csrHandle;
 	}
 
-	inline void FreeCsrHandle(std::uintptr_t& csrHandle) noexcept
-	{
-		csrHandle = 0x0;
-	}
+	inline void FreeCsrHandle(std::uintptr_t& csrHandle) noexcept { csrHandle = 0x0; }
 }	 // namespace la::routines::host::mkl
 
 #endif

@@ -40,7 +40,7 @@ namespace la
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	constexpr VectorView<const std::remove_const_t<T>, DomainT, Dynamic, StrideT> VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::SubVector(const std::size_t offset,
-																																				   const std::size_t count) const noexcept
+																																			  const std::size_t count) const noexcept
 	{
 		LA_ASSUME(offset + count <= Size());
 		return VectorView<const ScalarType, DomainT, Dynamic, StrideT>(Data() + offset * Stride(), count, Stride());
@@ -96,7 +96,7 @@ namespace la
 			for (std::size_t i = 0; i < Size(); ++i)
 				ret[i] = span[i * stride];
 		}
-		return ret;	 // LCOV_EXCL_LINE
+		return ret;	   // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -176,7 +176,7 @@ namespace la
 			const Vector<ScalarType, DomainT> tmp(rhs);
 			CopyFrom(tmp);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -200,7 +200,7 @@ namespace la
 			const Vector<ScalarType, DomainT> tmp(Size(), value);
 			CopyFrom(tmp);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -296,7 +296,7 @@ namespace la
 			tmp.RandomUniform(seed);
 			CopyFrom(tmp);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -319,7 +319,7 @@ namespace la
 			tmp.RandomGaussian(seed);
 			CopyFrom(tmp);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -342,13 +342,13 @@ namespace la
 			tmp.RandomShuffle(seed);
 			CopyFrom(tmp);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
 	template<VectorExpression OtherVecT>
 	DerivedT& VectorBase<DerivedT, T, DomainT, SizeT, StrideT>::RandomShufflePair(OtherVecT& other, const unsigned seed) noexcept
-		requires (IsMutable && std::remove_cvref_t<OtherVecT>::IsMutable)
+		requires(IsMutable && std::remove_cvref_t<OtherVecT>::IsMutable)
 	{
 		using OtherType = std::remove_cvref_t<OtherVecT>;
 		static_assert(OtherType::DomainValue == DomainT);
@@ -373,7 +373,7 @@ namespace la
 			CopyFrom(tmpSelf);
 			other.CopyFrom(tmpOther);
 		}
-		return Self();	 // LCOV_EXCL_LINE
+		return Self();	  // LCOV_EXCL_LINE
 	}
 
 	template<typename DerivedT, typename T, MemoryDomain DomainT, std::size_t SizeT, std::size_t StrideT>
@@ -503,11 +503,11 @@ namespace la
 				return host::kernel::AbsoluteMinimumIndex(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				int res = -1;
-				LA_CUDA_CHECK(la::routines::cuda::ArgAbsMin(res, Data(), Size(), Stride()));
-				return res;
-			}
+		{
+			int res = -1;
+			LA_CUDA_CHECK(la::routines::cuda::ArgAbsMin(res, Data(), Size(), Stride()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -530,11 +530,11 @@ namespace la
 				return host::kernel::AbsoluteMaximumIndex(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				int res = -1;
-				LA_CUDA_CHECK(la::routines::cuda::ArgAbsMax(res, Data(), Size(), Stride()));
-				return res;
-			}
+		{
+			int res = -1;
+			LA_CUDA_CHECK(la::routines::cuda::ArgAbsMax(res, Data(), Size(), Stride()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -557,11 +557,11 @@ namespace la
 				return host::kernel::AbsoluteMinimum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				ScalarType res {};
-				LA_CUDA_CHECK(la::routines::cuda::AbsMin(res, Data(), Size()));
-				return res;
-			}
+		{
+			ScalarType res {};
+			LA_CUDA_CHECK(la::routines::cuda::AbsMin(res, Data(), Size()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -584,11 +584,11 @@ namespace la
 				return host::kernel::AbsoluteMaximum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				ScalarType res {};
-				LA_CUDA_CHECK(la::routines::cuda::AbsMax(res, Data(), Size()));
-				return res;
-			}
+		{
+			ScalarType res {};
+			LA_CUDA_CHECK(la::routines::cuda::AbsMax(res, Data(), Size()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -611,11 +611,11 @@ namespace la
 				return host::kernel::Minimum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				ScalarType res {};
-				LA_CUDA_CHECK(la::routines::cuda::Min(res, Data(), Size()));
-				return res;
-			}
+		{
+			ScalarType res {};
+			LA_CUDA_CHECK(la::routines::cuda::Min(res, Data(), Size()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -638,11 +638,11 @@ namespace la
 				return host::kernel::Maximum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				ScalarType res {};
-				LA_CUDA_CHECK(la::routines::cuda::Max(res, Data(), Size()));
-				return res;
-			}
+		{
+			ScalarType res {};
+			LA_CUDA_CHECK(la::routines::cuda::Max(res, Data(), Size()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);
@@ -668,11 +668,11 @@ namespace la
 				return host::kernel::Sum(Data(), Size(), Stride());
 		}
 		else if (IsContiguous())
-			{
-				ScalarType res {};
-				LA_CUDA_CHECK(la::routines::cuda::Sum(res, Data(), Size()));
-				return res;
-			}
+		{
+			ScalarType res {};
+			LA_CUDA_CHECK(la::routines::cuda::Sum(res, Data(), Size()));
+			return res;
+		}
 		else
 		{
 			const Vector<ScalarType, DomainT> tmp(*this);

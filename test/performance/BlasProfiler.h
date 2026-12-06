@@ -1,9 +1,9 @@
 
 #pragma once
 
-#include "Routines/Device/Cuda/DeviceManager.cuh"
 #include "../../LinearAlgebra/LinearAlgebra.h"
 #include "Profiler.h"
+#include "Routines/Device/Cuda/DeviceManager.cuh"
 
 namespace la::perf
 {

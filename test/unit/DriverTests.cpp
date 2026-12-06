@@ -1,5 +1,5 @@
-#include "LinearAlgebra.h"
 #include "Dense/Enums/LinearSystemSolverType.h"
+#include "LinearAlgebra.h"
 
 #include "IgnoreWarning.h"
 __START_IGNORING_WARNINGS__
@@ -476,10 +476,8 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 	rm1.ColumnWiseArgAbsMinimum(argMinOut);
 	rm1.ColumnWiseArgAbsMaximum(argMaxOut);
 
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerA(
-		m1.Data(), 2, 2, 2, m1.LeadingDimension());
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerB(
-		m2.Data(), 2, 2, 2, m2.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerA(m1.Data(), 2, 2, 2, m1.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerB(m2.Data(), 2, 2, 2, m2.LeadingDimension());
 	la::Matrix<double, P>::KroneckerProduct(nonInnerA, x, x);
 	nonInnerA.ScaleColumns(x);
 	nonInnerA.ColumnWiseArgAbsMinimum(argMinOut);
@@ -487,8 +485,7 @@ TEST(DriverTests, MatrixViewNonContiguousBlasAndReductions)
 
 	la::Matrix<double, P> m3(4, 4);
 	m3.Fill(0.0);
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerOut(
-		m3.Data(), 2, 2, 2, m3.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerOut(m3.Data(), 2, 2, 2, m3.LeadingDimension());
 	nonInnerA.SubMultiply(nonInnerOut, nonInnerB, 2, 2, 2);
 
 	auto sSubOut = m3.SubMatrix(0, 2, 0, 2);
@@ -685,12 +682,9 @@ TEST(DriverTests, MatrixAndTensorViewEdgeCases)
 
 	la::Matrix<double, P> m3(4, 4);
 	m3.Fill(0.0);
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerA(
-		m1.Data(), 2, 2, 2, m1.LeadingDimension());
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerB(
-		m2.Data(), 2, 2, 2, m2.LeadingDimension());
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerOut(
-		m3.Data(), 2, 2, 2, m3.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerA(m1.Data(), 2, 2, 2, m1.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerB(m2.Data(), 2, 2, 2, m2.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonInnerOut(m3.Data(), 2, 2, 2, m3.LeadingDimension());
 	nonInnerA.Multiply(nonInnerOut, nonInnerB);
 	EXPECT_DOUBLE_EQ(nonInnerOut(0, 0), 12.0);
 
@@ -1030,24 +1024,24 @@ TEST(DriverTests, HostKernelDenseLevel3Multiply)
 	la::ColumnWiseMatrix<double, P> A(3, 3, 2.0);
 	la::ColumnWiseMatrix<double, P> B(3, 3, 3.0);
 	la::ColumnWiseMatrix<double, P> C(3, 3, 1.0);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
-																					 A.ColStride(), B.RowStride(), B.ColStride(), 2.0, 0.5);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(), B.RowStride(),
+																					 B.ColStride(), 2.0, 0.5);
 	EXPECT_NEAR(C(0, 0), 36.5, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
-																						  A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::NoOp>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(),
+																						  B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
-																						  A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(),
+																						  B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
-	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(),
-																							   A.ColStride(), B.RowStride(), B.ColStride(), 1.0, 0.0);
+	la::host::kernel::Multiply<la::MatrixOperation::Transpose, la::MatrixOperation::Transpose>(C.Data(), A.Data(), B.Data(), 3, 3, 3, C.RowStride(), C.ColStride(), A.RowStride(), A.ColStride(),
+																							   B.RowStride(), B.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(C(0, 0), 18.0, 1e-10);
 
 	la::RowWiseMatrix<double, P> AR(3, 3, 2.0);
 	la::RowWiseMatrix<double, P> BR(3, 3, 3.0);
 	la::RowWiseMatrix<double, P> CR(3, 3, 1.0);
-	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(CR.Data(), AR.Data(), BR.Data(), 3, 3, 3, CR.RowStride(), CR.ColStride(), AR.RowStride(),
-																					 AR.ColStride(), BR.RowStride(), BR.ColStride(), 2.0, 0.5);
+	la::host::kernel::Multiply<la::MatrixOperation::NoOp, la::MatrixOperation::NoOp>(CR.Data(), AR.Data(), BR.Data(), 3, 3, 3, CR.RowStride(), CR.ColStride(), AR.RowStride(), AR.ColStride(),
+																					 BR.RowStride(), BR.ColStride(), 2.0, 0.5);
 	EXPECT_NEAR(CR(0, 0), 36.5, 1e-10);
 }
 
@@ -1420,10 +1414,7 @@ TEST(DriverTests, HostDeviceAliasesAndSolverDeductionGuides)
 TEST(DriverTests, SparseMatrixCscDotAndMultiply)
 {
 	using CscMat = la::host::SparseMatrix<double, la::SparseFormat::CSC>;
-	const std::vector<CscMat::SparseKeyValueTriple> triples {
-		{ 0, 0, 2.0 }, { 0, 2, 1.0 },
-		{ 1, 1, 3.0 }, { 2, 0, -1.0 }, { 2, 2, 4.0 }
-	};
+	const std::vector<CscMat::SparseKeyValueTriple> triples { { 0, 0, 2.0 }, { 0, 2, 1.0 }, { 1, 1, 3.0 }, { 2, 0, -1.0 }, { 2, 2, 4.0 } };
 	const CscMat csc(triples, 3, 3);
 	const auto dense = csc.AsDense();
 

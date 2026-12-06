@@ -1,7 +1,7 @@
 #include "../../LinearAlgebra/LinearAlgebra.h"
+#include "Dense/Tensor/Tensor.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
-#include "Dense/Tensor/Tensor.h"
 
 #include "IgnoreWarning.h"
 __START_IGNORING_WARNINGS__
@@ -761,22 +761,20 @@ TEST(BackendTests, HostLevel2GemvAxpyAndDot)
 
 	la::ColumnWiseMatrix<double, P> Ashort(2, 3, 1.0);
 	la::Vector<double, P> xShort(3, 2.0), yShort(2, 5.0);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(),
-																					Ashort.ColStride(), 1.0, 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(), Ashort.ColStride(),
+																					1.0, 0.0);
 	EXPECT_NEAR(yShort[0], 6.0, 1e-10);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(),
-																					Ashort.ColStride(), 1.0, 2.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(), Ashort.ColStride(),
+																					1.0, 2.0);
 	EXPECT_NEAR(yShort[0], 18.0, 1e-10);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(),
-																					Ashort.ColStride(), 1.0, 1.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yShort.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(), Ashort.ColStride(),
+																					1.0, 1.0);
 	EXPECT_NEAR(yShort[0], 24.0, 1e-10);
 
 	la::Vector<double, P> yDot(N, 1.0), xDot(M, 1.0);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yDot.Data(), A.Data(), xDot.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 2.0,
-																						 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yDot.Data(), A.Data(), xDot.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 2.0, 0.0);
 	EXPECT_NEAR(yDot[0], 122.0, 1e-10);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yDot.Data(), A.Data(), xDot.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0,
-																						 0.5);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yDot.Data(), A.Data(), xDot.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.5);
 	EXPECT_NEAR(yDot[0], 122.0, 1e-10);
 
 	std::array<double, 8 * 5> aStat {};
@@ -792,8 +790,8 @@ TEST(BackendTests, HostLevel2GemvAxpyAndDot)
 	// Strided GemvAxpy (incY = 2)
 	la::Vector<double, P> yStridedBuf(4, 1.0);
 	la::VectorView<double, P> yStrided(yStridedBuf.Data(), 2, 2);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yStrided.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(),
-																					Ashort.ColStride(), 1.0, 0.0, yStrided.Stride(), xShort.Stride());
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(yStrided.Data(), Ashort.Data(), xShort.Data(), Ashort.Rows(), Ashort.Cols(), Ashort.RowStride(), Ashort.ColStride(),
+																					1.0, 0.0, yStrided.Stride(), xShort.Stride());
 	EXPECT_NEAR(yStrided[0], 6.0, 1e-10);
 }
 
@@ -935,8 +933,8 @@ TEST(BackendTests, HostLapackWideSingularQrErrorPath)
 
 	la::ColumnWiseMatrix<double, P> wideSingular(2, 3, 0.0);
 	la::ColumnWiseMatrix<double, P> wideSingularRhs(3, 1, 1.0);
-	EXPECT_FALSE(qr::Solve(wideSingularRhs.Data(), wideSingular.Data(), wideSingular.Rows(), wideSingular.Cols(), wideSingularRhs.Cols(), wideSingular.LeadingDimension(),
-						   wideSingularRhs.LeadingDimension()));
+	EXPECT_FALSE(
+		qr::Solve(wideSingularRhs.Data(), wideSingular.Data(), wideSingular.Rows(), wideSingular.Cols(), wideSingularRhs.Cols(), wideSingular.LeadingDimension(), wideSingularRhs.LeadingDimension()));
 }
 
 TEST(BackendTests, HostLapackSingularSolverErrorPaths)
@@ -971,8 +969,7 @@ TEST(BackendTests, HostLapackWideSvdAndDampedLeastSquares)
 	la::ColumnWiseMatrix<double, P> wideRhs(3, 1, 0.0);
 	wideRhs(0, 0) = 2.0;
 	wideRhs(1, 0) = 4.0;
-	EXPECT_TRUE(svd::Solve(wideRhs.Data(), wideSvd.Data(), wideSigma.Data(), wideSvd.Rows(), wideSvd.Cols(), wideRhs.Cols(), wideSvd.LeadingDimension(),
-						   wideRhs.LeadingDimension(), 1e-12));
+	EXPECT_TRUE(svd::Solve(wideRhs.Data(), wideSvd.Data(), wideSigma.Data(), wideSvd.Rows(), wideSvd.Cols(), wideRhs.Cols(), wideSvd.LeadingDimension(), wideRhs.LeadingDimension(), 1e-12));
 
 	la::ColumnWiseMatrix<double, P> diag2(2, 2, 0.0);
 	diag2(0, 0) = 2.0;

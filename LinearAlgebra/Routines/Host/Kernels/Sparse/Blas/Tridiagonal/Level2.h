@@ -15,7 +15,7 @@ namespace la::host::kernel
 {
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-					   const RealT* const __restrict x, const std::size_t M) noexcept
+										const RealT* const __restrict x, const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 
@@ -71,7 +71,7 @@ namespace la::host::kernel
 	{
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE constexpr void DotEqualScalar(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-									  const std::size_t M) noexcept
+													   const std::size_t M) noexcept
 		{
 			auto xim1 = y[0];
 			auto xi = y[1];
@@ -94,7 +94,7 @@ namespace la::host::kernel
 
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void DotEqualVectorized(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-									   const std::size_t M) noexcept
+												 const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			const auto x0 = y[0];
@@ -143,7 +143,7 @@ namespace la::host::kernel
 
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void DotEqual(RealT* const __restrict y, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-							const std::size_t M) noexcept
+											 const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 

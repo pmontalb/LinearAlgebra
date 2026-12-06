@@ -15,8 +15,8 @@ namespace la::routines::cuda
 		template<typename RealT>
 		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, int* const __restrict pivot) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
-								 const std::size_t nColsRhs, const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept;
+		[[nodiscard]] bool Solve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs, const std::size_t nColsRhs,
+								 const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept;
 	}	 // namespace plu
 
 	namespace chol
@@ -24,82 +24,77 @@ namespace la::routines::cuda
 		template<typename RealT>
 		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(const RealT* const __restrict cholFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
-								 const std::size_t nColsRhs, const std::size_t ldRhs) noexcept;
+		[[nodiscard]] bool Solve(const RealT* const __restrict cholFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs, const std::size_t nColsRhs,
+								 const std::size_t ldRhs) noexcept;
 	}	 // namespace chol
 
 	namespace qr
 	{
 		template<typename RealT>
-		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau, std::uintptr_t& workPtr,
-								  std::size_t& workSize) noexcept;
+		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau, std::uintptr_t& workPtr, std::size_t& workSize) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
-								 const std::size_t nColsRhs, const std::size_t ldRhs, const RealT* const __restrict tau, const std::uintptr_t workPtr,
-								 const std::size_t workSize, const MatrixOperation opA) noexcept;
+		[[nodiscard]] bool Solve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs, const std::size_t nColsRhs,
+								 const std::size_t ldRhs, const RealT* const __restrict tau, const std::uintptr_t workPtr, const std::size_t workSize, const MatrixOperation opA) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, RealT* const __restrict A, const std::size_t m, const std::size_t n,
-								 const std::size_t ldA, const MatrixOperation opA) noexcept;
+		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, RealT* const __restrict A, const std::size_t m, const std::size_t n, const std::size_t ldA,
+								 const MatrixOperation opA) noexcept;
 	}	 // namespace qr
 
 	namespace svd
 	{
 		template<typename RealT>
-		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t m, const std::size_t n, const std::size_t ldA, RealT* const __restrict sigma,
-								  RealT* const __restrict U, const std::size_t ldU, RealT* const __restrict VT, const std::size_t ldVT) noexcept;
+		[[nodiscard]] bool Factor(RealT* const __restrict A, const std::size_t m, const std::size_t n, const std::size_t ldA, RealT* const __restrict sigma, RealT* const __restrict U,
+								  const std::size_t ldU, RealT* const __restrict VT, const std::size_t ldVT) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, const RealT* const __restrict sigma,
-								 const RealT* const __restrict U, const std::size_t m, const std::size_t ldU, const RealT* const __restrict VT, const std::size_t n,
-								 const std::size_t ldVT, const std::size_t k, const RealT singularValueTolerance = RealT { -1 }) noexcept;
+		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, const RealT* const __restrict sigma, const RealT* const __restrict U, const std::size_t m,
+								 const std::size_t ldU, const RealT* const __restrict VT, const std::size_t n, const std::size_t ldVT, const std::size_t k,
+								 const RealT singularValueTolerance = RealT { -1 }) noexcept;
 		template<typename RealT>
-		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, RealT* const __restrict A, const std::size_t m, const std::size_t n,
-								 const std::size_t ldA, RealT* const __restrict sigma, const RealT singularValueTolerance = RealT { -1 }) noexcept;
+		[[nodiscard]] bool Solve(RealT* const __restrict B, const std::size_t nrhs, const std::size_t ldB, RealT* const __restrict A, const std::size_t m, const std::size_t n, const std::size_t ldA,
+								 RealT* const __restrict sigma, const RealT singularValueTolerance = RealT { -1 }) noexcept;
 	}	 // namespace svd
 
 	extern template bool plu::Factor(float* const __restrict, const std::size_t, const std::size_t, int* const __restrict) noexcept;
 	extern template bool plu::Factor(double* const __restrict, const std::size_t, const std::size_t, int* const __restrict) noexcept;
 
-	extern template bool plu::Solve(const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t,
-									const int* const __restrict, const MatrixOperation) noexcept;
-	extern template bool plu::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t,
-									const int* const __restrict, const MatrixOperation) noexcept;
+	extern template bool plu::Solve(const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t, const int* const __restrict,
+									const MatrixOperation) noexcept;
+	extern template bool plu::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t, const int* const __restrict,
+									const MatrixOperation) noexcept;
 
 	extern template bool chol::Factor(float* const __restrict, const std::size_t, const std::size_t) noexcept;
 	extern template bool chol::Factor(double* const __restrict, const std::size_t, const std::size_t) noexcept;
 
 	extern template bool chol::Solve(const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t) noexcept;
-	extern template bool chol::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t,
-									 const std::size_t) noexcept;
+	extern template bool chol::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t) noexcept;
 
 	extern template bool qr::Factor(float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, std::uintptr_t&, std::size_t&) noexcept;
 	extern template bool qr::Factor(double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, std::uintptr_t&, std::size_t&) noexcept;
 
-	extern template bool qr::Solve(const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t,
-								   const float* const __restrict, const std::uintptr_t, const std::size_t, const MatrixOperation) noexcept;
-	extern template bool qr::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t,
-								   const double* const __restrict, const std::uintptr_t, const std::size_t, const MatrixOperation) noexcept;
+	extern template bool qr::Solve(const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t, const float* const __restrict,
+								   const std::uintptr_t, const std::size_t, const MatrixOperation) noexcept;
+	extern template bool qr::Solve(const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t, const double* const __restrict,
+								   const std::uintptr_t, const std::size_t, const MatrixOperation) noexcept;
 
-	extern template bool qr::Solve(float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t,
-								   const std::size_t, const MatrixOperation) noexcept;
-	extern template bool qr::Solve(double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t,
-								   const std::size_t, const MatrixOperation) noexcept;
+	extern template bool qr::Solve(float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+								   const MatrixOperation) noexcept;
+	extern template bool qr::Solve(double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+								   const MatrixOperation) noexcept;
 
-	extern template bool svd::Factor(float* const __restrict, const std::size_t, const std::size_t, const std::size_t, float* const __restrict, float* const __restrict,
-									 const std::size_t, float* const __restrict, const std::size_t) noexcept;
-	extern template bool svd::Factor(double* const __restrict, const std::size_t, const std::size_t, const std::size_t, double* const __restrict, double* const __restrict,
-									 const std::size_t, double* const __restrict, const std::size_t) noexcept;
+	extern template bool svd::Factor(float* const __restrict, const std::size_t, const std::size_t, const std::size_t, float* const __restrict, float* const __restrict, const std::size_t,
+									 float* const __restrict, const std::size_t) noexcept;
+	extern template bool svd::Factor(double* const __restrict, const std::size_t, const std::size_t, const std::size_t, double* const __restrict, double* const __restrict, const std::size_t,
+									 double* const __restrict, const std::size_t) noexcept;
 
-	extern template bool svd::Solve(float* const __restrict, const std::size_t, const std::size_t, const float* const __restrict, const float* const __restrict,
-									const std::size_t, const std::size_t, const float* const __restrict, const std::size_t, const std::size_t, const std::size_t,
-									const float) noexcept;
-	extern template bool svd::Solve(double* const __restrict, const std::size_t, const std::size_t, const double* const __restrict, const double* const __restrict,
-									const std::size_t, const std::size_t, const double* const __restrict, const std::size_t, const std::size_t, const std::size_t,
-									const double) noexcept;
+	extern template bool svd::Solve(float* const __restrict, const std::size_t, const std::size_t, const float* const __restrict, const float* const __restrict, const std::size_t, const std::size_t,
+									const float* const __restrict, const std::size_t, const std::size_t, const std::size_t, const float) noexcept;
+	extern template bool svd::Solve(double* const __restrict, const std::size_t, const std::size_t, const double* const __restrict, const double* const __restrict, const std::size_t,
+									const std::size_t, const double* const __restrict, const std::size_t, const std::size_t, const std::size_t, const double) noexcept;
 
-	extern template bool svd::Solve(float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t,
-									const std::size_t, float* const __restrict, const float) noexcept;
-	extern template bool svd::Solve(double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t,
-									const std::size_t, double* const __restrict, const double) noexcept;
+	extern template bool svd::Solve(float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+									float* const __restrict, const float) noexcept;
+	extern template bool svd::Solve(double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+									double* const __restrict, const double) noexcept;
 }	 // namespace la::routines::cuda
 
 #else
@@ -115,8 +110,8 @@ namespace la::routines::cuda
 			return false;
 		}
 		template<typename RealT>
-		[[nodiscard]] inline bool Solve(const RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t,
-										const int* const __restrict, const MatrixOperation) noexcept
+		[[nodiscard]] inline bool Solve(const RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t, const int* const __restrict,
+										const MatrixOperation) noexcept
 		{
 			LA_FAIL();
 			return false;
@@ -132,8 +127,7 @@ namespace la::routines::cuda
 			return false;
 		}
 		template<typename RealT>
-		[[nodiscard]] inline bool Solve(const RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t,
-										const std::size_t) noexcept
+		[[nodiscard]] inline bool Solve(const RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t) noexcept
 		{
 			LA_FAIL();
 			return false;
@@ -156,8 +150,8 @@ namespace la::routines::cuda
 			return false;
 		}
 		template<typename RealT>
-		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t,
-										const std::size_t, const MatrixOperation) noexcept
+		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+										const MatrixOperation) noexcept
 		{
 			LA_FAIL();
 			return false;
@@ -167,23 +161,22 @@ namespace la::routines::cuda
 	namespace svd
 	{
 		template<typename RealT>
-		[[nodiscard]] inline bool Factor(RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, RealT* const __restrict, RealT* const __restrict,
-										 const std::size_t, RealT* const __restrict, const std::size_t) noexcept
+		[[nodiscard]] inline bool Factor(RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, RealT* const __restrict, RealT* const __restrict, const std::size_t,
+										 RealT* const __restrict, const std::size_t) noexcept
 		{
 			LA_FAIL();
 			return false;
 		}
 		template<typename RealT>
-		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, const RealT* const __restrict, const RealT* const __restrict,
-										const std::size_t, const std::size_t, const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t,
-										const RealT = RealT { -1 }) noexcept
+		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, const RealT* const __restrict, const RealT* const __restrict, const std::size_t,
+										const std::size_t, const RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t, const RealT = RealT { -1 }) noexcept
 		{
 			LA_FAIL();
 			return false;
 		}
 		template<typename RealT>
-		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t,
-										const std::size_t, RealT* const __restrict, const RealT = RealT { -1 }) noexcept
+		[[nodiscard]] inline bool Solve(RealT* const __restrict, const std::size_t, const std::size_t, RealT* const __restrict, const std::size_t, const std::size_t, const std::size_t,
+										RealT* const __restrict, const RealT = RealT { -1 }) noexcept
 		{
 			LA_FAIL();
 			return false;
@@ -201,8 +194,8 @@ namespace la::routines::cuda
 		return plu::Factor(A, nRows, ldA, pivot);
 	}
 	template<typename RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE bool LuSolve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
-												const std::size_t nColsRhs, const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool LuSolve(const RealT* const __restrict luFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs, const std::size_t nColsRhs,
+												const std::size_t ldRhs, const int* const __restrict pivot, const MatrixOperation opA) noexcept
 	{
 		return plu::Solve(luFactorization, nRows, ldA, rhs, nColsRhs, ldRhs, pivot, opA);
 	}
@@ -218,15 +211,15 @@ namespace la::routines::cuda
 		return chol::Solve(cholFactorization, nRows, ldA, rhs, nColsRhs, ldRhs);
 	}
 	template<typename RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE bool QrFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau,
-														std::uintptr_t& workPtr, std::size_t& workSize) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrFactorization(RealT* const __restrict A, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict tau, std::uintptr_t& workPtr,
+														std::size_t& workSize) noexcept
 	{
 		return qr::Factor(A, nRows, ldA, tau, workPtr, workSize);
 	}
 	template<typename RealT>
-	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs,
-												const std::size_t nColsRhs, const std::size_t ldRhs, const RealT* const __restrict tau, const std::uintptr_t workPtr,
-												const std::size_t workSize, const MatrixOperation opA) noexcept
+	[[nodiscard]] LA_ALWAYS_INLINE bool QrSolve(const RealT* const __restrict qrFactorization, const std::size_t nRows, const std::size_t ldA, RealT* const __restrict rhs, const std::size_t nColsRhs,
+												const std::size_t ldRhs, const RealT* const __restrict tau, const std::uintptr_t workPtr, const std::size_t workSize,
+												const MatrixOperation opA) noexcept
 	{
 		return qr::Solve(qrFactorization, nRows, ldA, rhs, nColsRhs, ldRhs, tau, workPtr, workSize, opA);
 	}
@@ -234,12 +227,12 @@ namespace la::routines::cuda
 
 #ifndef __CUDACC__
 
-#include "Enums/MemoryDomain.h"
-#include "Routines/Device/Cuda/CubWrappers.h"
-#include "Routines/Device/Cuda/MemoryManager.h"
-#include "Utilities/Concepts.h"
+	#include "Enums/MemoryDomain.h"
+	#include "Routines/Device/Cuda/CubWrappers.h"
+	#include "Routines/Device/Cuda/MemoryManager.h"
+	#include "Utilities/Concepts.h"
 
-#include <type_traits>
+	#include <type_traits>
 
 namespace la::device::lapacke
 {
@@ -348,8 +341,7 @@ namespace la::device::lapacke
 		}
 
 		template<MatrixOperation OpM = MatrixOperation::NoOp>
-		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau, const std::uintptr_t workPtr,
-												  const std::size_t workSize) noexcept
+		[[nodiscard]] LA_ALWAYS_INLINE bool Solve(IsMatrix auto&& B, const IsMatrix auto& A, const IsVector auto& tau, const std::uintptr_t workPtr, const std::size_t workSize) noexcept
 		{
 			using RhsT = std::remove_cvref_t<decltype(B)>;
 			using MatT = std::remove_cvref_t<decltype(A)>;
@@ -405,8 +397,7 @@ namespace la::device::lapacke
 			LA_ASSUME(U.IsInnerContiguous());
 			LA_ASSUME(VT.IsInnerContiguous());
 			if constexpr (MatT::DomainValue == MemoryDomain::Device)
-				return la::routines::cuda::svd::Factor(A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(), U.Data(), U.LeadingDimension(), VT.Data(),
-													   VT.LeadingDimension());
+				return la::routines::cuda::svd::Factor(A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(), U.Data(), U.LeadingDimension(), VT.Data(), VT.LeadingDimension());
 			else
 				StaticAssertFail<MatT::DomainValue>();
 		}
@@ -426,8 +417,8 @@ namespace la::device::lapacke
 			LA_ASSUME(U.IsInnerContiguous());
 			LA_ASSUME(VT.IsInnerContiguous());
 			if constexpr (RhsT::DomainValue == MemoryDomain::Device)
-				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), sigma.Data(), U.Data(), U.Rows(), U.LeadingDimension(), VT.Data(), VT.Cols(),
-													  VT.LeadingDimension(), sigma.Size());
+				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), sigma.Data(), U.Data(), U.Rows(), U.LeadingDimension(), VT.Data(), VT.Cols(), VT.LeadingDimension(),
+													  sigma.Size());
 			else
 				StaticAssertFail<RhsT::DomainValue>();
 		}
@@ -445,8 +436,7 @@ namespace la::device::lapacke
 			LA_ASSUME(B.IsInnerContiguous());
 			LA_ASSUME(sigma.IsContiguous());
 			if constexpr (MatT::DomainValue == MemoryDomain::Device)
-				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(),
-													  singularValueTolerance);
+				return la::routines::cuda::svd::Solve(B.Data(), B.Cols(), B.LeadingDimension(), A.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), sigma.Data(), singularValueTolerance);
 			else
 				StaticAssertFail<MatT::DomainValue>();
 		}

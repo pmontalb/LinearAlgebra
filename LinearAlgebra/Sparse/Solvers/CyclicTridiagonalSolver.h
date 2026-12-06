@@ -25,10 +25,7 @@ namespace la
 	public:
 		CyclicTridiagonalSolver() noexcept = default;
 
-		CyclicTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
-		{
-			Factor(matrix, bottomLeft, topRight);
-		}
+		CyclicTridiagonalSolver(const TridiagonalMatrix<RealT, DomainT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept { Factor(matrix, bottomLeft, topRight); }
 
 		bool Factor(const TridiagonalMatrix<RealT, DomainT>& matrix, const RealT bottomLeft, const RealT topRight) noexcept
 		{

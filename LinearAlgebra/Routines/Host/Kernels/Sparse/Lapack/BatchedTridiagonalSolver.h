@@ -21,9 +21,8 @@ namespace la::host::kernel
 	// transposed via in-register SIMD LoadTranspose so SolveBatchedColumnWise streams contiguously across lanes.
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void FactorBatched(RealT* const __restrict lowerOverDiagOut, RealT* const __restrict invDiagOut, RealT* const __restrict upperOverDiagOut,
-												  const RealT* const __restrict lowerIn, const RealT* const __restrict diagIn, const RealT* const __restrict upperIn,
-												  const std::size_t nRows, const std::size_t nBatches, const std::size_t ldLower, const std::size_t ldDiag,
-												  const std::size_t ldUpper) noexcept
+												  const RealT* const __restrict lowerIn, const RealT* const __restrict diagIn, const RealT* const __restrict upperIn, const std::size_t nRows,
+												  const std::size_t nBatches, const std::size_t ldLower, const std::size_t ldDiag, const std::size_t ldUpper) noexcept
 	{
 		LA_ASSUME(lowerOverDiagOut != nullptr);
 		LA_ASSUME(invDiagOut != nullptr);
@@ -97,8 +96,8 @@ namespace la::host::kernel
 	// Uses in-register SIMD LoadTranspose/StoreTranspose and single-FMA backward substitution (no invDiag load in Phase 2).
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void SolveBatchedColumnWise(RealT* const __restrict X, const RealT* const __restrict lowerOverDiag, const RealT* const __restrict invDiag,
-														   const RealT* const __restrict upperOverDiag, RealT* const __restrict scratch, const std::size_t nRows,
-														   const std::size_t nBatches, const std::size_t ldX) noexcept
+														   const RealT* const __restrict upperOverDiag, RealT* const __restrict scratch, const std::size_t nRows, const std::size_t nBatches,
+														   const std::size_t ldX) noexcept
 	{
 		LA_ASSUME(X != nullptr);
 		LA_ASSUME(lowerOverDiag != nullptr);
@@ -161,9 +160,8 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE void BatchedTridiagonalSolver(RealT* const __restrict out, const std::size_t nRows, const std::size_t nCols, const std::size_t ldOut,
-												   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-												   const MatrixOperation opB) noexcept
+	LA_ALWAYS_INLINE void BatchedTridiagonalSolver(RealT* const __restrict out, const std::size_t nRows, const std::size_t nCols, const std::size_t ldOut, const RealT* const __restrict lower,
+												   const RealT* const __restrict diag, const RealT* const __restrict upper, const MatrixOperation opB) noexcept
 	{
 		LA_ASSUME(out != nullptr);
 		LA_ASSUME(lower != nullptr);

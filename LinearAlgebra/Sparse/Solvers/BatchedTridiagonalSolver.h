@@ -52,8 +52,8 @@ namespace la
 				_upperOverDiagFactored.resize(total);
 				_tileScratch.resize(_nRows * simd::LaneCount<T>());
 
-				host::kernel::FactorBatched(_lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), lowerMat.Data(), diagMat.Data(), upperMat.Data(), _nRows,
-											_nBatches, lowerMat.LeadingDimension(), diagMat.LeadingDimension(), upperMat.LeadingDimension());
+				host::kernel::FactorBatched(_lowerFactored.data(), _invDiagFactored.data(), _upperOverDiagFactored.data(), lowerMat.Data(), diagMat.Data(), upperMat.Data(), _nRows, _nBatches,
+											lowerMat.LeadingDimension(), diagMat.LeadingDimension(), upperMat.LeadingDimension());
 			}
 			else
 			{
@@ -80,8 +80,7 @@ namespace la
 			else
 			{
 #ifdef LA_USE_CUDA
-				LA_CUDA_CHECK(la::routines::cuda::BatchedTridiagonalSolver(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize,
-																		  MatrixOperation::None));
+				LA_CUDA_CHECK(la::routines::cuda::BatchedTridiagonalSolver(x.Data(), x.Rows(), x.Cols(), x.LeadingDimension(), _lower, _diag, _upper, _workPtr, _workSize, MatrixOperation::None));
 				return true;
 #else
 				LA_FAIL();

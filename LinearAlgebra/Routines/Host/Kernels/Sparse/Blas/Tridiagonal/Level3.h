@@ -2,9 +2,9 @@
 
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
-#include <Simd.h>
 #include "Utilities/Assert.h"
 #include "Utilities/CompileTimeFor.h"
+#include <Simd.h>
 
 #include <array>
 #include <cassert>
@@ -18,7 +18,7 @@ namespace la::host::kernel
 	{
 		template<std::floating_point RealT, std::size_t BlockSize>
 		LA_ALWAYS_INLINE constexpr void MultiplyEqualScalar(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
-										   const RealT* const __restrict upper, const std::size_t M) noexcept
+															const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			std::array<RealT, BlockSize> xim1 {};
 			std::array<RealT, BlockSize> xi {};
@@ -62,7 +62,7 @@ namespace la::host::kernel
 
 		template<std::floating_point RealT, std::size_t BlockSize>
 		LA_ALWAYS_INLINE void MultiplyEqualVectorized(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
-											const RealT* const __restrict upper, const std::size_t M) noexcept
+													  const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::array<RealT, BlockSize> x0 {};
@@ -113,8 +113,8 @@ namespace la::host::kernel
 								});
 						});
 					la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i - lanes, rPrev[k]); });
-					la::For<nBlockUnrolls - 1>(
-						[&](const auto n) LA_NOEXCEPT_ALWAYS_INLINE { la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i + n * lanes, r[n][k]); }); });
+					la::For<nBlockUnrolls - 1>([&](const auto n) LA_NOEXCEPT_ALWAYS_INLINE
+											   { la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(cols[k] + i + n * lanes, r[n][k]); }); });
 					la::For<BlockSize>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { rPrev[k] = r[nBlockUnrolls - 1][k]; });
 				}
 
@@ -166,7 +166,7 @@ namespace la::host::kernel
 
 		template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
 		LA_ALWAYS_INLINE constexpr void MultiplyScalar(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
-									  const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
+													   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			{
 				const auto d = diag[0];
@@ -212,7 +212,7 @@ namespace la::host::kernel
 
 		template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
 		LA_ALWAYS_INLINE void MultiplyVectorized(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
-									   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
+												 const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			{
@@ -300,7 +300,7 @@ namespace la::host::kernel
 
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE constexpr void MultiplyEqualRowWiseScalar(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
-																	const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t ld) noexcept
+																   const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t ld) noexcept
 		{
 			for (std::size_t j = 0; j < nCols; ++j)
 			{
@@ -319,9 +319,8 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::floating_point RealT>
-		LA_ALWAYS_INLINE constexpr void MultiplyRowWiseScalar(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
-															   const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
-															   const std::size_t nCols, const std::size_t ldOut, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE constexpr void MultiplyRowWiseScalar(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+															  const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t ldOut, const std::size_t ld) noexcept
 		{
 			for (std::size_t j = 0; j < nCols; ++j)
 			{
@@ -349,8 +348,8 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::size_t nTiles, std::floating_point RealT>
-		LA_ALWAYS_INLINE void MultiplyTiles(const auto& rowOut, const auto& rowIn, const RealT* const __restrict lower, const RealT* const __restrict diag,
-											  const RealT* const __restrict upper, const std::size_t M) noexcept
+		LA_ALWAYS_INLINE void MultiplyTiles(const auto& rowOut, const auto& rowIn, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+											const std::size_t M) noexcept
 		{
 			simd::Pack<RealT> xim1[nTiles];
 			simd::Pack<RealT> xi[nTiles];
@@ -412,9 +411,8 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t nTiles, std::floating_point RealT>
-		LA_ALWAYS_INLINE void MultiplyEqualRowWiseVectorized(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
-																const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols,
-																const std::size_t nPaddedCols, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void MultiplyEqualRowWiseVectorized(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+															 const std::size_t M, const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::size_t j = 0;
@@ -430,9 +428,9 @@ namespace la::host::kernel
 		}
 
 		template<bool Add = false, std::size_t nTiles, std::floating_point RealT>
-		LA_ALWAYS_INLINE void MultiplyRowWiseVectorized(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
-														   const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
-														   const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut, const std::size_t ld) noexcept
+		LA_ALWAYS_INLINE void MultiplyRowWiseVectorized(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+														const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut,
+														const std::size_t ld) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			std::size_t j = 0;
@@ -452,8 +450,8 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<std::floating_point RealT, std::size_t BlockSize>
-	LA_ALWAYS_INLINE constexpr void MultiplyEqual(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower,
-													const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
+	LA_ALWAYS_INLINE constexpr void MultiplyEqual(const std::array<RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower, const RealT* const __restrict diag,
+												  const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 
@@ -466,9 +464,8 @@ namespace la::host::kernel
 	}
 
 	template<bool Add = false, std::floating_point RealT, std::size_t BlockSize>
-	LA_ALWAYS_INLINE constexpr void Multiply(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols,
-											   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-											   const std::size_t M) noexcept
+	LA_ALWAYS_INLINE constexpr void Multiply(const std::array<RealT* __restrict, BlockSize>& outCols, const std::array<const RealT* __restrict, BlockSize>& cols, const RealT* const __restrict lower,
+											 const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 
@@ -481,9 +478,8 @@ namespace la::host::kernel
 	}
 
 	template<std::size_t nTiles = detail::multiplyRowWiseTiles, std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void MultiplyEqualRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
-														   const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols,
-														   const std::size_t nPaddedCols, const std::size_t ld) noexcept
+	LA_ALWAYS_INLINE constexpr void MultiplyEqualRowWise(RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
+														 const std::size_t M, const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ld) noexcept
 	{
 		LA_ASSUME(M >= 3);
 
@@ -496,9 +492,9 @@ namespace la::host::kernel
 	}
 
 	template<bool Add = false, std::size_t nTiles = detail::multiplyRowWiseTiles, std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void MultiplyRowWise(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower,
-													  const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M,
-													  const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut, const std::size_t ld) noexcept
+	LA_ALWAYS_INLINE constexpr void MultiplyRowWise(RealT* const __restrict outX, const RealT* const __restrict X, const RealT* const __restrict lower, const RealT* const __restrict diag,
+													const RealT* const __restrict upper, const std::size_t M, const std::size_t nCols, const std::size_t nPaddedCols, const std::size_t ldOut,
+													const std::size_t ld) noexcept
 	{
 		LA_ASSUME(M >= 3);
 
@@ -511,8 +507,8 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void MultiplyEqual(RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY, const RealT* const __restrict lower,
-								 const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
+	LA_ALWAYS_INLINE constexpr void MultiplyEqual(RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY, const RealT* const __restrict lower, const RealT* const __restrict diag,
+												  const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 		std::size_t j = 0;
@@ -543,7 +539,7 @@ namespace la::host::kernel
 
 	template<std::floating_point RealT>
 	LA_ALWAYS_INLINE constexpr void Multiply(RealT* const __restrict Out, const std::size_t ldOut, const RealT* const __restrict Y, const std::size_t ldY, const std::size_t ncY,
-							const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
+											 const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t M) noexcept
 	{
 		LA_ASSUME(M >= 3);
 		std::size_t j = 0;
@@ -581,8 +577,8 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE void TridiagonalMultiply(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict lower, const RealT* const __restrict diag,
-											  const RealT* const __restrict upper, const RealT* const __restrict C, const std::size_t ldC, const std::size_t nRows,
-											  const std::size_t nCols, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+											  const RealT* const __restrict upper, const RealT* const __restrict C, const std::size_t ldC, const std::size_t nRows, const std::size_t nCols,
+											  const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(lower != nullptr);

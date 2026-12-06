@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Dense/Enums/VectorOperation.h"
 #include "Dense/Enums/MatrixOperation.h"
+#include "Dense/Enums/VectorOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Utilities/Assert.h"
 #include <Simd.h>
@@ -83,8 +83,8 @@ namespace la::host::kernel
 	}
 
 	template<VectorOperation OpV = VectorOperation::Set, typename RealT>
-	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
-								   const std::size_t incZ, const std::size_t incX, const std::size_t incY) noexcept
+	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count, const std::size_t incZ,
+													const std::size_t incX, const std::size_t incY) noexcept
 	{
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incZ > 0);
@@ -190,8 +190,8 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT alpha, const std::size_t count,
-										  const std::size_t incZ, const std::size_t incX) noexcept
+	LA_ALWAYS_INLINE constexpr void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT alpha, const std::size_t count, const std::size_t incZ,
+													const std::size_t incX) noexcept
 	{
 		LA_ASSUME(count > 0);
 		LA_ASSUME(incZ > 0);
@@ -746,8 +746,7 @@ namespace la::host::kernel
 	// ------------------------------------------------------------------------
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE constexpr void ScaleColumns(RealT* const __restrict z, const RealT* const __restrict alpha, const std::size_t nRows, const std::size_t nCols,
-												   const std::size_t ldZ) noexcept
+	LA_ALWAYS_INLINE constexpr void ScaleColumns(RealT* const __restrict z, const RealT* const __restrict alpha, const std::size_t nRows, const std::size_t nCols, const std::size_t ldZ) noexcept
 	{
 		LA_ASSUME(nRows > 0);
 		LA_ASSUME(nCols > 0);
@@ -756,8 +755,8 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE constexpr void KroneckerProduct(RealT* const __restrict A, const RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha,
-													   const std::size_t nRows, const std::size_t nCols, const std::size_t ldA) noexcept
+	LA_ALWAYS_INLINE constexpr void KroneckerProduct(RealT* const __restrict A, const RealT* const __restrict x, const RealT* const __restrict y, const RealT alpha, const std::size_t nRows,
+													 const std::size_t nCols, const std::size_t ldA) noexcept
 	{
 		LA_ASSUME(nRows > 0);
 		LA_ASSUME(nCols > 0);
@@ -766,9 +765,8 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE constexpr void AddEqualMatrix(RealT* const __restrict A, const RealT* const __restrict B, const std::size_t nRowsA, const std::size_t nColsA,
-													 const std::size_t ldA, const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha,
-													 const RealT beta) noexcept
+	LA_ALWAYS_INLINE constexpr void AddEqualMatrix(RealT* const __restrict A, const RealT* const __restrict B, const std::size_t nRowsA, const std::size_t nColsA, const std::size_t ldA,
+												   const std::size_t ldB, const MatrixOperation opA, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		LA_ASSUME(nRowsA > 0);
 		LA_ASSUME(nColsA > 0);
@@ -807,7 +805,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void ColumnWiseArgAbsMinimum(int* const __restrict out, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
-															  const std::size_t ldA) noexcept
+															const std::size_t ldA) noexcept
 	{
 		LA_ASSUME(nRows > 0);
 		LA_ASSUME(nCols > 0);
@@ -817,7 +815,7 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE constexpr void ColumnWiseArgAbsMaximum(int* const __restrict out, const RealT* const __restrict A, const std::size_t nRows, const std::size_t nCols,
-															  const std::size_t ldA) noexcept
+															const std::size_t ldA) noexcept
 	{
 		LA_ASSUME(nRows > 0);
 		LA_ASSUME(nCols > 0);
@@ -841,8 +839,7 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count,
-										  const RealT alpha) noexcept
+	LA_ALWAYS_INLINE void HadamardProduct(RealT* const __restrict z, const RealT* const __restrict x, const RealT* const __restrict y, const std::size_t count, const RealT alpha) noexcept
 	{
 		LA_ASSUME(z != nullptr);
 		LA_ASSUME(x != nullptr);
@@ -854,9 +851,9 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE void BatchedTransposedKroneckerProduct(RealT* const __restrict T, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes,
-															const std::size_t ldT, const std::size_t strideT, const RealT* const __restrict x, const std::size_t ldX,
-															const RealT* const __restrict y, const std::size_t ldY, const RealT alpha) noexcept
+	LA_ALWAYS_INLINE void BatchedTransposedKroneckerProduct(RealT* const __restrict T, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes, const std::size_t ldT,
+															const std::size_t strideT, const RealT* const __restrict x, const std::size_t ldX, const RealT* const __restrict y, const std::size_t ldY,
+															const RealT alpha) noexcept
 	{
 		LA_ASSUME(T != nullptr);
 		LA_ASSUME(x != nullptr);

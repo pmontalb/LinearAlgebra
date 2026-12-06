@@ -2,9 +2,9 @@
 
 #include "../../Utilities/Concepts.h"
 #include "Dense/Lapack/Lapack.h"
+#include "Dense/Matrix/Matrix.h"
 #include "Dense/Vector/Vector.h"
 #include "Enums/MemoryDomain.h"
-#include "Dense/Matrix/Matrix.h"
 
 #include <concepts>
 #include <cstddef>
@@ -91,6 +91,5 @@ namespace la
 	};
 
 	template<IsMatrix MatrixT>
-	QrSolver(const MatrixT&)
-		-> QrSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
+	QrSolver(const MatrixT&) -> QrSolver<std::remove_cvref_t<MatrixT>::StaticRows, typename std::remove_cvref_t<MatrixT>::ScalarType, std::remove_cvref_t<MatrixT>::DomainValue>;
 }	 // namespace la

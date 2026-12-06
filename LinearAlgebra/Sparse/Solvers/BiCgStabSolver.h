@@ -25,8 +25,7 @@ namespace la::sparse
 		{
 		}
 
-		explicit BiCgStabSolver(const SparseMatrixExpression auto& matrix, const std::size_t maxIterations = 0,
-								const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon())) noexcept
+		explicit BiCgStabSolver(const SparseMatrixExpression auto& matrix, const std::size_t maxIterations = 0, const RealT tolerance = std::sqrt(std::numeric_limits<RealT>::epsilon())) noexcept
 			: _matrix(matrix.View()), _invDiag(matrix.Rows()), _maxIterations(maxIterations), _tolerance(tolerance)
 		{
 			Factor();

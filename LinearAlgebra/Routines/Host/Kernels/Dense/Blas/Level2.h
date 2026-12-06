@@ -1,10 +1,10 @@
 
 #pragma once
 
-#include "Utilities/Assert.h"
 #include "Dense/Enums/MatrixLayout.h"
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
+#include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
 
 #include <cassert>
@@ -17,8 +17,8 @@ namespace la::host::kernel
 	{
 		template<typename RealT>
 		LA_ALWAYS_INLINE constexpr void GemvAxpy(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
-								const RealT alpha, const RealT beta, const std::size_t runLength, const std::size_t count, const std::size_t outerStride,
-								const std::size_t innerStride = 1) noexcept
+												 const RealT alpha, const RealT beta, const std::size_t runLength, const std::size_t count, const std::size_t outerStride,
+												 const std::size_t innerStride = 1) noexcept
 		{
 			if (la::IsEqual(beta, RealT { 0 }))
 			{
@@ -48,8 +48,8 @@ namespace la::host::kernel
 
 		template<typename RealT>
 		LA_ALWAYS_INLINE constexpr void GemvDot(RealT* const __restrict y, const std::size_t incY, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t incX,
-							   const RealT alpha, const RealT beta, const std::size_t numResults, const std::size_t dotLength, const std::size_t outerStride,
-							   const std::size_t innerStride = 1) noexcept
+												const RealT alpha, const RealT beta, const std::size_t numResults, const std::size_t dotLength, const std::size_t outerStride,
+												const std::size_t innerStride = 1) noexcept
 		{
 			for (std::size_t i = 0; i < numResults; ++i)
 			{
@@ -71,7 +71,7 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t RunLength, std::size_t Count, std::size_t LeadingDimension, std::floating_point RealT>
-			requires (RunLength >= simd::LaneCount<RealT>() && Count > 0)
+			requires(RunLength >= simd::LaneCount<RealT>() && Count > 0)
 		LA_ALWAYS_INLINE void GemvAxpyStatic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta) noexcept
 		{
 			static constexpr std::size_t lanes = simd::LaneCount<RealT>();
@@ -103,11 +103,7 @@ namespace la::host::kernel
 							else
 								acc[0][k] = vBeta * simd::LoadUnaligned<RealT>(y + r + k * lanes);
 						});
-					la::For<chains - 1>(
-						[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
-						{
-							la::For<height>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
-						});
+					la::For<chains - 1>([&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE { la::For<height>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); }); });
 
 					std::size_t c = 0;
 					for (; c + chains <= Count; c += chains)
@@ -169,9 +165,9 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t TileHeight, std::size_t Chains, std::floating_point RealT>
-			requires (TileHeight > 0 && Chains > 0)
-		LA_ALWAYS_INLINE void GemvAxpyTile(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
-											const std::size_t count, const std::size_t leadingDimension) noexcept
+			requires(TileHeight > 0 && Chains > 0)
+		LA_ALWAYS_INLINE void GemvAxpyTile(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta, const std::size_t count,
+										   const std::size_t leadingDimension) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			simd::Pack<RealT> acc[Chains][TileHeight];
@@ -182,11 +178,7 @@ namespace la::host::kernel
 				const auto vBeta = simd::Pack<RealT>::Broadcast(beta);
 				la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[0][k] = vBeta * simd::LoadUnaligned<RealT>(y + k * lanes); });
 			}
-			la::For<Chains - 1>(
-				[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
-				{
-					la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); });
-				});
+			la::For<Chains - 1>([&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE { la::For<TileHeight>([&](const auto k) LA_NOEXCEPT_ALWAYS_INLINE { acc[j + 1][k] = simd::Pack<RealT>::Zero(); }); });
 
 			std::size_t c = 0;
 			for (; c + Chains <= count; c += Chains)
@@ -228,9 +220,9 @@ namespace la::host::kernel
 		}
 
 		template<std::size_t Chains, std::floating_point RealT>
-			requires (Chains > 0)
+			requires(Chains > 0)
 		LA_ALWAYS_INLINE void GemvAxpyMaskedRow(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
-												 const std::size_t count, const std::size_t leadingDimension, const std::size_t validLanes) noexcept
+												const std::size_t count, const std::size_t leadingDimension, const std::size_t validLanes) noexcept
 		{
 			simd::Pack<RealT> acc[Chains];
 			if (la::IsEqual(beta, RealT { 0 }))
@@ -242,11 +234,8 @@ namespace la::host::kernel
 			std::size_t c = 0;
 			for (; c + Chains <= count; c += Chains)
 			{
-				la::For<Chains>(
-					[&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						acc[j] = simd::Fma(simd::LoadPartial<RealT>(A + (c + j) * leadingDimension, validLanes), simd::Pack<RealT>::Broadcast(alpha * x[c + j]), acc[j]);
-					});
+				la::For<Chains>([&](const auto j) LA_NOEXCEPT_ALWAYS_INLINE
+								{ acc[j] = simd::Fma(simd::LoadPartial<RealT>(A + (c + j) * leadingDimension, validLanes), simd::Pack<RealT>::Broadcast(alpha * x[c + j]), acc[j]); });
 			}
 			for (; c < count; ++c)
 				acc[0] = simd::Fma(simd::LoadPartial<RealT>(A + c * leadingDimension, validLanes), simd::Pack<RealT>::Broadcast(alpha * x[c]), acc[0]);
@@ -267,7 +256,7 @@ namespace la::host::kernel
 
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void GemvAxpyDynamic(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const RealT alpha, const RealT beta,
-												const std::size_t runLength, const std::size_t count, const std::size_t leadingDimension) noexcept
+											  const std::size_t runLength, const std::size_t count, const std::size_t leadingDimension) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 #if !SIMD_HAS_AVX512F
@@ -367,9 +356,9 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<MatrixLayout LayoutA = MatrixLayout::ColumnMajor, MatrixOperation OpM = MatrixOperation::NoOp, typename RealT>
-	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t nRows,
-										const std::size_t nCols, const std::size_t rowStrideA, const std::size_t colStrideA, const RealT alpha = 1, const RealT beta = 0,
-										const std::size_t strideY = 1, const std::size_t strideX = 1) noexcept
+	LA_ALWAYS_INLINE constexpr void Dot(RealT* const __restrict y, const RealT* const __restrict A, const RealT* const __restrict x, const std::size_t nRows, const std::size_t nCols,
+										const std::size_t rowStrideA, const std::size_t colStrideA, const RealT alpha = 1, const RealT beta = 0, const std::size_t strideY = 1,
+										const std::size_t strideX = 1) noexcept
 	{
 		if (nRows == 0 || nCols == 0)
 			return;

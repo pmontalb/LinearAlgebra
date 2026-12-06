@@ -8,18 +8,18 @@ IGNORE_WARNING("-Wnoexcept")
 IGNORE_WARNING("-Wunused-const-variable")
 #endif
 
+#include "../../LinearAlgebra/LinearAlgebra.h"
 #include "Routines/Host/Backend/Dense/Blas/Level1.h"
 #include "Routines/Host/Backend/Dense/Blas/Level2.h"
 #include "Routines/Host/Backend/Dense/Blas/Level3.h"
 #include "Routines/Host/Backend/Dense/Lapack/Lapack.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
-#include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 #include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
-#include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
+#include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/IterativeSolvers.h"
+#include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Sparse.h"
-#include "../../LinearAlgebra/LinearAlgebra.h"
 
 #include <Profiler.h>
 
@@ -78,13 +78,13 @@ namespace
 #endif
 	}
 
-	struct BenchConfig : public perf::Config
+	struct BenchConfig: public perf::Config
 	{
 		std::size_t size = 64;
 	};
 
 	template<typename Fn>
-	class LambdaProfiler : public perf::Profiler<LambdaProfiler<Fn>, BenchConfig>
+	class LambdaProfiler: public perf::Profiler<LambdaProfiler<Fn>, BenchConfig>
 	{
 		friend class perf::Profiler<LambdaProfiler<Fn>, BenchConfig>;
 
@@ -170,8 +170,7 @@ namespace
 		const double mode = ComputeMode(perfObj.GetRawObservations(), perfObj.GetTimeScaleMultiplier());
 		const char* unit = TimeUnitStr(perfObj.GetTimeScale());
 
-		std::cout << "| " << BackendName() << " | " << routine << " | " << layer << " | " << size << " | " << Fmt(mean, unit) << " | " << Fmt(mode, unit) << " | " << Fmt(stddev, unit)
-				  << " |\n";
+		std::cout << "| " << BackendName() << " | " << routine << " | " << layer << " | " << size << " | " << Fmt(mean, unit) << " | " << Fmt(mode, unit) << " | " << Fmt(stddev, unit) << " |\n";
 	}
 
 	template<std::size_t N, la::MemoryDomain P, typename RunFn>
@@ -401,7 +400,8 @@ namespace
 				[&]() noexcept
 				{
 					Awork.CopyFrom(Aorig);
-					(void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(), VT.LeadingDimension());
+					(void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(),
+														VT.LeadingDimension());
 					perf::DoNotOptimize(sigma.Data());
 				});
 			run("SvdFactor", "BackendStatic", N, svdIters, svdInner,
@@ -478,69 +478,69 @@ int main(int argc, char** argv)
 		double* const pyMut = y.Data();
 		const std::size_t nVal = n;
 		run("Dot", "Kernel", n, iters1, inner,
-				 [px, py, nVal]() noexcept
-				 {
-					 auto res = la::host::kernel::Dot(px, py, nVal);
-					 perf::DoNotOptimize(res);
-				 });
+			[px, py, nVal]() noexcept
+			{
+				auto res = la::host::kernel::Dot(px, py, nVal);
+				perf::DoNotOptimize(res);
+			});
 		run("Dot", "Backend", n, iters1, inner,
-				 [&]() noexcept
-				 {
-					 auto res = la::host::cblas::Dot(x, y);
-					 perf::DoNotOptimize(res);
-				 });
+			[&]() noexcept
+			{
+				auto res = la::host::cblas::Dot(x, y);
+				perf::DoNotOptimize(res);
+			});
 
 		run("EuclideanNorm", "Kernel", n, iters1, inner,
-				 [px, nVal]() noexcept
-				 {
-					 auto res = la::host::kernel::EuclideanNorm(px, nVal);
-					 perf::DoNotOptimize(res);
-				 });
+			[px, nVal]() noexcept
+			{
+				auto res = la::host::kernel::EuclideanNorm(px, nVal);
+				perf::DoNotOptimize(res);
+			});
 		run("EuclideanNorm", "Backend", n, iters1, inner,
-				 [&]() noexcept
-				 {
-					 auto res = la::host::cblas::EuclideanNorm(x);
-					 perf::DoNotOptimize(res);
-				 });
+			[&]() noexcept
+			{
+				auto res = la::host::cblas::EuclideanNorm(x);
+				perf::DoNotOptimize(res);
+			});
 
 		run("AbsoluteSum", "Kernel", n, iters1, inner,
-				 [px, nVal]() noexcept
-				 {
-					 auto res = la::host::kernel::AbsoluteSum(px, nVal);
-					 perf::DoNotOptimize(res);
-				 });
+			[px, nVal]() noexcept
+			{
+				auto res = la::host::kernel::AbsoluteSum(px, nVal);
+				perf::DoNotOptimize(res);
+			});
 		run("AbsoluteSum", "Backend", n, iters1, inner,
-				 [&]() noexcept
-				 {
-					 auto res = la::host::cblas::AbsoluteSum(x);
-					 perf::DoNotOptimize(res);
-				 });
+			[&]() noexcept
+			{
+				auto res = la::host::cblas::AbsoluteSum(x);
+				perf::DoNotOptimize(res);
+			});
 
 		run("Axpy", "Kernel", n, iters1, inner,
-				 [pyMut, px, nVal]() noexcept
-				 {
-					 la::host::kernel::ScaledMultiplyAddEqual(pyMut, px, 0.001, nVal);
-					 perf::DoNotOptimize(pyMut);
-				 });
+			[pyMut, px, nVal]() noexcept
+			{
+				la::host::kernel::ScaledMultiplyAddEqual(pyMut, px, 0.001, nVal);
+				perf::DoNotOptimize(pyMut);
+			});
 		run("Axpy", "Backend", n, iters1, inner,
-				 [&]() noexcept
-				 {
-					 la::host::cblas::ScaledMultiplyAddEqual(y, x, 0.001);
-					 perf::DoNotOptimize(y.Data());
-				 });
+			[&]() noexcept
+			{
+				la::host::cblas::ScaledMultiplyAddEqual(y, x, 0.001);
+				perf::DoNotOptimize(y.Data());
+			});
 
 		run("Scale", "Kernel", n, iters1, inner,
-				 [pyMut, nVal]() noexcept
-				 {
-					 la::host::kernel::Scale(pyMut, 1.0001, nVal);
-					 perf::DoNotOptimize(pyMut);
-				 });
+			[pyMut, nVal]() noexcept
+			{
+				la::host::kernel::Scale(pyMut, 1.0001, nVal);
+				perf::DoNotOptimize(pyMut);
+			});
 		run("Scale", "Backend", n, iters1, inner,
-				 [&]() noexcept
-				 {
-					 la::host::cblas::Scale(y, 1.0001);
-					 perf::DoNotOptimize(y.Data());
-				 });
+			[&]() noexcept
+			{
+				la::host::cblas::Scale(y, 1.0001);
+				perf::DoNotOptimize(y.Data());
+			});
 
 #if defined(LA_USE_CUDA)
 		{
@@ -556,43 +556,43 @@ int main(int argc, char** argv)
 			const std::size_t cudaInner = (n <= 512) ? 20 : 10;
 
 			run("Dot", "cuBLAS", n, 50, cudaInner,
-					 [&]() noexcept
-					 {
-						 double res = 0.0;
-						 cublasDdot(cublasHandle, cublasN, dX.Data(), 1, dY.Data(), 1, &res);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(res);
-					 });
+				[&]() noexcept
+				{
+					double res = 0.0;
+					cublasDdot(cublasHandle, cublasN, dX.Data(), 1, dY.Data(), 1, &res);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(res);
+				});
 			run("EuclideanNorm", "cuBLAS", n, 50, cudaInner,
-					 [&]() noexcept
-					 {
-						 double res = 0.0;
-						 cublasDnrm2(cublasHandle, cublasN, dX.Data(), 1, &res);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(res);
-					 });
+				[&]() noexcept
+				{
+					double res = 0.0;
+					cublasDnrm2(cublasHandle, cublasN, dX.Data(), 1, &res);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(res);
+				});
 			run("AbsoluteSum", "cuBLAS", n, 50, cudaInner,
-					 [&]() noexcept
-					 {
-						 double res = 0.0;
-						 cublasDasum(cublasHandle, cublasN, dX.Data(), 1, &res);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(res);
-					 });
+				[&]() noexcept
+				{
+					double res = 0.0;
+					cublasDasum(cublasHandle, cublasN, dX.Data(), 1, &res);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(res);
+				});
 			run("Axpy", "cuBLAS", n, 50, cudaInner,
-					 [&]() noexcept
-					 {
-						 cublasDaxpy(cublasHandle, cublasN, &axpyAlpha, dX.Data(), 1, dY.Data(), 1);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(dY.Data());
-					 });
+				[&]() noexcept
+				{
+					cublasDaxpy(cublasHandle, cublasN, &axpyAlpha, dX.Data(), 1, dY.Data(), 1);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(dY.Data());
+				});
 			run("Scale", "cuBLAS", n, 50, cudaInner,
-					 [&]() noexcept
-					 {
-						 cublasDscal(cublasHandle, cublasN, &scaleAlpha, dY.Data(), 1);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(dY.Data());
-					 });
+				[&]() noexcept
+				{
+					cublasDscal(cublasHandle, cublasN, &scaleAlpha, dY.Data(), 1);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(dY.Data());
+				});
 		}
 #endif
 	}
@@ -614,25 +614,25 @@ int main(int argc, char** argv)
 		const std::size_t iters2 = (n <= 64) ? 200 : ((n <= 512) ? 100 : ((n <= 2048) ? 20 : 5));
 		const std::size_t inner2 = (n <= 16) ? 100 : ((n <= 64) ? 50 : ((n <= 256) ? 10 : 1));
 		run("Gemv", "Kernel", n, iters2, inner2,
-				 [&]() noexcept
-				 {
-					 la::host::kernel::Dot(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0);
-					 perf::DoNotOptimize(y.Data());
-				 });
+			[&]() noexcept
+			{
+				la::host::kernel::Dot(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0);
+				perf::DoNotOptimize(y.Data());
+			});
 		run("Gemv", "Backend", n, iters2, inner2,
-				 [&]() noexcept
-				 {
-					 la::host::cblas::Dot(y, A, x, 1.0, 0.0);
-					 perf::DoNotOptimize(y.Data());
-				 });
+			[&]() noexcept
+			{
+				la::host::cblas::Dot(y, A, x, 1.0, 0.0);
+				perf::DoNotOptimize(y.Data());
+			});
 
 		run("TriangularSolve", "Backend", n, iters2, inner2,
-				 [&]() noexcept
-				 {
-					 y.CopyFrom(x);
-					 la::host::cblas::TriangularSolve<la::TriangularMatrixType::Lower, la::DiagonalType::NonUnit>(y, A);
-					 perf::DoNotOptimize(y.Data());
-				 });
+			[&]() noexcept
+			{
+				y.CopyFrom(x);
+				la::host::cblas::TriangularSolve<la::TriangularMatrixType::Lower, la::DiagonalType::NonUnit>(y, A);
+				perf::DoNotOptimize(y.Data());
+			});
 
 #if defined(LA_USE_CUDA)
 		{
@@ -648,20 +648,20 @@ int main(int argc, char** argv)
 			const int cublasLda = static_cast<int>(dA.LeadingDimension());
 
 			run("Gemv", "cuBLAS", n, (n <= 1024) ? 50 : 10, (n <= 512) ? 5 : 1,
-					 [&]() noexcept
-					 {
-						 dA.Dot(dY, dX, la::MatrixOperation::NoOp, 1.0, 0.0);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(dY.Data());
-					 });
+				[&]() noexcept
+				{
+					dA.Dot(dY, dX, la::MatrixOperation::NoOp, 1.0, 0.0);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(dY.Data());
+				});
 			run("TriangularSolve", "cuBLAS", n, (n <= 1024) ? 50 : 10, (n <= 512) ? 5 : 1,
-					 [&]() noexcept
-					 {
-						 dY.CopyFrom(dX);
-						 cublasDtrsv(cublasHandle, CUBLAS_FILL_MODE_LOWER, CUBLAS_OP_N, CUBLAS_DIAG_NON_UNIT, cublasN, dA.Data(), cublasLda, dY.Data(), 1);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(dY.Data());
-					 });
+				[&]() noexcept
+				{
+					dY.CopyFrom(dX);
+					cublasDtrsv(cublasHandle, CUBLAS_FILL_MODE_LOWER, CUBLAS_OP_N, CUBLAS_DIAG_NON_UNIT, cublasN, dA.Data(), cublasLda, dY.Data(), 1);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(dY.Data());
+				});
 		}
 #endif
 	}
@@ -698,12 +698,12 @@ int main(int argc, char** argv)
 			dB.CopyFrom(std::vector<double>(B.Data(), B.Data() + n * n));
 			la::Zero(dC);
 			run("Gemm", "cuBLAS", n, (n <= 1024) ? 50 : 10, (n <= 256) ? 10 : 1,
-					 [&]() noexcept
-					 {
-						 dA.Multiply(dC, dB, la::MatrixOperation::NoOp, la::MatrixOperation::NoOp, 1.0, 0.0);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(dC.Data());
-					 });
+				[&]() noexcept
+				{
+					dA.Multiply(dC, dB, la::MatrixOperation::NoOp, la::MatrixOperation::NoOp, 1.0, 0.0);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(dC.Data());
+				});
 		}
 #endif
 	}
@@ -724,55 +724,54 @@ int main(int argc, char** argv)
 
 		const std::size_t innerTri = (n <= 64) ? 100 : ((n <= 1024) ? 25 : 5);
 		run("TridiagMultiply", "Kernel", n, 200, innerTri,
-				 [&]() noexcept
-				 {
-					 la::Multiply(C, T, B);
-					 perf::DoNotOptimize(C.Data());
-				 });
+			[&]() noexcept
+			{
+				la::Multiply(C, T, B);
+				perf::DoNotOptimize(C.Data());
+			});
 
 		la::Vector<double, P> dlWork(n);
 		la::Vector<double, P> dWork(n);
 		la::Vector<double, P> duWork(n);
 		la::Vector<double, P> triScratch(n * simd::LaneCount<double>() * la::host::kernel::detail::optimalTiles);
 		run("TridiagSolve", "Kernel", n, 200, innerTri,
-				 [&]() noexcept
-				 {
-					 dlWork.CopyFrom(T.GetLowerDiagonal());
-					 dWork.CopyFrom(T.GetDiagonal());
-					 duWork.CopyFrom(T.GetUpperDiagonal());
-					 C.CopyFrom(B);
-					 la::host::kernel::Factor(dlWork.Data(), dWork.Data(), duWork.Data(), n);
-					 la::host::kernel::SolveVectorized(C.Data(), triScratch.Data(), dlWork.Data(), dWork.Data(), duWork.Data(), n, 4, 4, n);
-					 perf::DoNotOptimize(C.Data());
-				 });
+			[&]() noexcept
+			{
+				dlWork.CopyFrom(T.GetLowerDiagonal());
+				dWork.CopyFrom(T.GetDiagonal());
+				duWork.CopyFrom(T.GetUpperDiagonal());
+				C.CopyFrom(B);
+				la::host::kernel::Factor(dlWork.Data(), dWork.Data(), duWork.Data(), n);
+				la::host::kernel::SolveVectorized(C.Data(), triScratch.Data(), dlWork.Data(), dWork.Data(), duWork.Data(), n, 4, 4, n);
+				perf::DoNotOptimize(C.Data());
+			});
 #if defined(LA_USE_MKL)
 		run("TridiagSolve", "Backend", n, 200, innerTri,
-				 [&]() noexcept
-				 {
-					 dlWork.CopyFrom(T.GetLowerDiagonal());
-					 dWork.CopyFrom(T.GetDiagonal());
-					 duWork.CopyFrom(T.GetUpperDiagonal());
-					 C.CopyFrom(B);
-					 const MKL_INT mklN = static_cast<MKL_INT>(n);
-					 const MKL_INT mklNrhs = 4;
-					 MKL_INT info = 0;
-					 ddtsvb(&mklN, &mklNrhs, dlWork.Data() + 1, dWork.Data(), duWork.Data(), C.Data(), &mklN, &info);
-					 perf::DoNotOptimize(info);
-					 perf::DoNotOptimize(C.Data());
-				 });
+			[&]() noexcept
+			{
+				dlWork.CopyFrom(T.GetLowerDiagonal());
+				dWork.CopyFrom(T.GetDiagonal());
+				duWork.CopyFrom(T.GetUpperDiagonal());
+				C.CopyFrom(B);
+				const MKL_INT mklN = static_cast<MKL_INT>(n);
+				const MKL_INT mklNrhs = 4;
+				MKL_INT info = 0;
+				ddtsvb(&mklN, &mklNrhs, dlWork.Data() + 1, dWork.Data(), duWork.Data(), C.Data(), &mklN, &info);
+				perf::DoNotOptimize(info);
+				perf::DoNotOptimize(C.Data());
+			});
 #elif defined(LA_USE_OPENBLAS) || defined(LA_USE_AOCL)
 		run("TridiagSolve", "Backend", n, 200, innerTri,
-				 [&]() noexcept
-				 {
-					 dlWork.CopyFrom(T.GetLowerDiagonal());
-					 dWork.CopyFrom(T.GetDiagonal());
-					 duWork.CopyFrom(T.GetUpperDiagonal());
-					 C.CopyFrom(B);
-					 const lapack_int info = LAPACKE_dgtsv(LAPACK_COL_MAJOR, static_cast<lapack_int>(n), 4, dlWork.Data() + 1, dWork.Data(), duWork.Data(), C.Data(),
-														   static_cast<lapack_int>(n));
-					 perf::DoNotOptimize(info);
-					 perf::DoNotOptimize(C.Data());
-				 });
+			[&]() noexcept
+			{
+				dlWork.CopyFrom(T.GetLowerDiagonal());
+				dWork.CopyFrom(T.GetDiagonal());
+				duWork.CopyFrom(T.GetUpperDiagonal());
+				C.CopyFrom(B);
+				const lapack_int info = LAPACKE_dgtsv(LAPACK_COL_MAJOR, static_cast<lapack_int>(n), 4, dlWork.Data() + 1, dWork.Data(), duWork.Data(), C.Data(), static_cast<lapack_int>(n));
+				perf::DoNotOptimize(info);
+				perf::DoNotOptimize(C.Data());
+			});
 #endif
 
 #if defined(LA_USE_CUDA)
@@ -795,26 +794,24 @@ int main(int argc, char** argv)
 			const std::size_t itersTriCu = (n <= 1024) ? 50 : 20;
 			const std::size_t innerTriCu = (n <= 512) ? 5 : 1;
 			run("TridiagMultiply", "cuBLAS", n, itersTriCu, innerTriCu,
-					 [&]() noexcept
-					 {
-						 auto ok = la::routines::cuda::TridiagonalMultiply(dC.Data(), dC.LeadingDimension(), dT.GetLowerDiagonal().Data(), dT.GetDiagonal().Data(),
-																		   dT.GetUpperDiagonal().Data(), dB.Data(), dB.LeadingDimension(), dT.Rows(), dB.Cols(),
-																		   la::MatrixOperation::None, 1.0, 0.0);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(ok);
-						 perf::DoNotOptimize(dC.Data());
-					 });
+				[&]() noexcept
+				{
+					auto ok = la::routines::cuda::TridiagonalMultiply(dC.Data(), dC.LeadingDimension(), dT.GetLowerDiagonal().Data(), dT.GetDiagonal().Data(), dT.GetUpperDiagonal().Data(), dB.Data(),
+																	  dB.LeadingDimension(), dT.Rows(), dB.Cols(), la::MatrixOperation::None, 1.0, 0.0);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(ok);
+					perf::DoNotOptimize(dC.Data());
+				});
 			run("TridiagSolve", "cuBLAS", n, itersTriCu, innerTriCu,
-					 [&]() noexcept
-					 {
-						 dC.CopyFrom(dB);
-						 auto ok = la::routines::cuda::TridiagonalLuSolve(dC.Data(), dC.Rows(), dC.Cols(), dC.LeadingDimension(), dT.GetLowerDiagonal().Data(),
-																		  dT.GetDiagonal().Data(), dT.GetUpperDiagonal().Data(), triWorkPtr, triWorkSize,
-																		  la::MatrixOperation::None);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(ok);
-						 perf::DoNotOptimize(dC.Data());
-					 });
+				[&]() noexcept
+				{
+					dC.CopyFrom(dB);
+					auto ok = la::routines::cuda::TridiagonalLuSolve(dC.Data(), dC.Rows(), dC.Cols(), dC.LeadingDimension(), dT.GetLowerDiagonal().Data(), dT.GetDiagonal().Data(),
+																	 dT.GetUpperDiagonal().Data(), triWorkPtr, triWorkSize, la::MatrixOperation::None);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(ok);
+					perf::DoNotOptimize(dC.Data());
+				});
 			if (triWorkPtr != 0x0)
 			{
 				auto* ptr = reinterpret_cast<double*>(triWorkPtr);
@@ -845,29 +842,29 @@ int main(int argc, char** argv)
 
 		const std::size_t itersExt = (n <= 256) ? 30 : 10;
 		run("ScaleColumns", "cuBLAS", n, itersExt, 1,
-				 [&]() noexcept
-				 {
-					 auto ok = la::routines::cuda::ScaleColumns(dMat.Data(), dAlpha.Data(), dMat.Rows(), dMat.Cols(), dMat.LeadingDimension());
-					 cudaDeviceSynchronize();
-					 perf::DoNotOptimize(ok);
-					 perf::DoNotOptimize(dMat.Data());
-				 });
+			[&]() noexcept
+			{
+				auto ok = la::routines::cuda::ScaleColumns(dMat.Data(), dAlpha.Data(), dMat.Rows(), dMat.Cols(), dMat.LeadingDimension());
+				cudaDeviceSynchronize();
+				perf::DoNotOptimize(ok);
+				perf::DoNotOptimize(dMat.Data());
+			});
 		run("ColumnWiseArgAbsMin", "cuBLAS", n, itersExt, 1,
-				 [&]() noexcept
-				 {
-					 auto ok = la::routines::cuda::ColumnWiseArgAbsMin(dArgMin.Data(), dMat.Data(), dMat.Rows(), dMat.Cols(), dMat.LeadingDimension());
-					 cudaDeviceSynchronize();
-					 perf::DoNotOptimize(ok);
-					 perf::DoNotOptimize(dArgMin.Data());
-				 });
+			[&]() noexcept
+			{
+				auto ok = la::routines::cuda::ColumnWiseArgAbsMin(dArgMin.Data(), dMat.Data(), dMat.Rows(), dMat.Cols(), dMat.LeadingDimension());
+				cudaDeviceSynchronize();
+				perf::DoNotOptimize(ok);
+				perf::DoNotOptimize(dArgMin.Data());
+			});
 		run("ElementWiseProduct", "cuBLAS", n, 50, (n <= 512) ? 5 : 1,
-				 [&]() noexcept
-				 {
-					 auto ok = la::routines::cuda::HadamardProduct(dZ.Data(), dX.Data(), dY.Data(), dZ.Size(), 1.0);
-					 cudaDeviceSynchronize();
-					 perf::DoNotOptimize(ok);
-					 perf::DoNotOptimize(dZ.Data());
-				 });
+			[&]() noexcept
+			{
+				auto ok = la::routines::cuda::HadamardProduct(dZ.Data(), dX.Data(), dY.Data(), dZ.Size(), 1.0);
+				cudaDeviceSynchronize();
+				perf::DoNotOptimize(ok);
+				perf::DoNotOptimize(dZ.Data());
+			});
 	}
 #endif
 
@@ -887,67 +884,67 @@ int main(int argc, char** argv)
 		const std::size_t itersLap = (n <= 32) ? 80 : ((n <= 256) ? 30 : ((n <= 1024) ? 5 : 3));
 		const std::size_t innerLap = (n <= 8) ? 20 : ((n <= 32) ? 5 : 1);
 		run("PluFactor", "Kernel", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
-					 auto ok = la::host::kernel::plu::Factor(Awork.Data(), piv.Data(), Awork.Rows(), Awork.LeadingDimension());
-					 perf::DoNotOptimize(ok);
-				 });
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
+				auto ok = la::host::kernel::plu::Factor(Awork.Data(), piv.Data(), Awork.Rows(), Awork.LeadingDimension());
+				perf::DoNotOptimize(ok);
+			});
 		run("PluFactor", "Backend", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
 #if defined(LA_USE_EIGEN)
-					 Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
-					 Eigen::PartialPivLU<Eigen::Ref<Eigen::MatrixXd>> lu(aMap);
-					 perf::DoNotOptimize(lu.rows());
+				Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
+				Eigen::PartialPivLU<Eigen::Ref<Eigen::MatrixXd>> lu(aMap);
+				perf::DoNotOptimize(lu.rows());
 #else
 					 auto ok = la::host::lapacke::plu::Factor(Awork, piv);
 					 perf::DoNotOptimize(ok);
 #endif
-				 });
+			});
 
 		run("CholeskyFactor", "Kernel", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
-					 auto ok = la::host::kernel::chol::Factor(Awork.Data(), Awork.Rows(), Awork.LeadingDimension());
-					 perf::DoNotOptimize(ok);
-				 });
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
+				auto ok = la::host::kernel::chol::Factor(Awork.Data(), Awork.Rows(), Awork.LeadingDimension());
+				perf::DoNotOptimize(ok);
+			});
 		run("CholeskyFactor", "Backend", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
 #if defined(LA_USE_EIGEN)
-					 Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
-					 Eigen::LLT<Eigen::Ref<Eigen::MatrixXd>> llt(aMap);
-					 perf::DoNotOptimize(llt.info());
+				Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
+				Eigen::LLT<Eigen::Ref<Eigen::MatrixXd>> llt(aMap);
+				perf::DoNotOptimize(llt.info());
 #else
 					 auto ok = la::host::lapacke::chol::Factor(Awork);
 					 perf::DoNotOptimize(ok);
 #endif
-				 });
+			});
 
 		run("QrFactor", "Kernel", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
-					 (void)la::host::kernel::qr::Factor(Awork.Data(), tau.Data(), Awork.Rows(), Awork.LeadingDimension());
-					 perf::DoNotOptimize(Awork.Data());
-				 });
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
+				(void)la::host::kernel::qr::Factor(Awork.Data(), tau.Data(), Awork.Rows(), Awork.LeadingDimension());
+				perf::DoNotOptimize(Awork.Data());
+			});
 		run("QrFactor", "Backend", n, itersLap, innerLap,
-				 [&]() noexcept
-				 {
-					 Awork.CopyFrom(Aorig);
+			[&]() noexcept
+			{
+				Awork.CopyFrom(Aorig);
 #if defined(LA_USE_EIGEN)
-					 Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
-					 Eigen::HouseholderQR<Eigen::Ref<Eigen::MatrixXd>> qr(aMap);
-					 perf::DoNotOptimize(qr.rows());
+				Eigen::Map<Eigen::MatrixXd> aMap(Awork.Data(), static_cast<Eigen::Index>(n), static_cast<Eigen::Index>(n));
+				Eigen::HouseholderQR<Eigen::Ref<Eigen::MatrixXd>> qr(aMap);
+				perf::DoNotOptimize(qr.rows());
 #else
 					 auto ok = la::host::lapacke::qr::Factor(Awork, tau);
 					 perf::DoNotOptimize(ok);
 #endif
-				 });
+			});
 
 #if defined(LA_USE_CUDA)
 		{
@@ -969,29 +966,29 @@ int main(int argc, char** argv)
 			std::size_t qrWorkSize = 0;
 
 			run("PluFactor", "cuBLAS", n, (n <= 256) ? 20 : 5, 1,
-					 [&]() noexcept
-					 {
-						 dAwork.CopyFrom(dAorig);
-						 auto ok = la::routines::cuda::LuFactorization(dAwork.Data(), dAwork.Rows(), dAwork.LeadingDimension(), dPiv.Data());
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(ok);
-					 });
+				[&]() noexcept
+				{
+					dAwork.CopyFrom(dAorig);
+					auto ok = la::routines::cuda::LuFactorization(dAwork.Data(), dAwork.Rows(), dAwork.LeadingDimension(), dPiv.Data());
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(ok);
+				});
 			run("CholeskyFactor", "cuBLAS", n, (n <= 256) ? 20 : 5, 1,
-					 [&]() noexcept
-					 {
-						 dAwork.CopyFrom(dAorig);
-						 const auto st = cusolverDnDpotrf(cusolverHandle, CUBLAS_FILL_MODE_LOWER, cuN, dAwork.Data(), cuLda, dCholWork.Data(), cholLwork, dInfo.Data());
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(st);
-					 });
+				[&]() noexcept
+				{
+					dAwork.CopyFrom(dAorig);
+					const auto st = cusolverDnDpotrf(cusolverHandle, CUBLAS_FILL_MODE_LOWER, cuN, dAwork.Data(), cuLda, dCholWork.Data(), cholLwork, dInfo.Data());
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(st);
+				});
 			run("QrFactor", "cuBLAS", n, (n <= 256) ? 20 : 5, 1,
-					 [&]() noexcept
-					 {
-						 dAwork.CopyFrom(dAorig);
-						 auto ok = la::routines::cuda::QrFactorization(dAwork.Data(), dAwork.Rows(), dAwork.LeadingDimension(), dTau.Data(), qrWorkPtr, qrWorkSize);
-						 cudaDeviceSynchronize();
-						 perf::DoNotOptimize(ok);
-					 });
+				[&]() noexcept
+				{
+					dAwork.CopyFrom(dAorig);
+					auto ok = la::routines::cuda::QrFactorization(dAwork.Data(), dAwork.Rows(), dAwork.LeadingDimension(), dTau.Data(), qrWorkPtr, qrWorkSize);
+					cudaDeviceSynchronize();
+					perf::DoNotOptimize(ok);
+				});
 			if (qrWorkPtr != 0x0)
 			{
 				auto* ptr = reinterpret_cast<double*>(qrWorkPtr);
@@ -1009,19 +1006,20 @@ int main(int argc, char** argv)
 			const std::size_t svdIters = (n <= 32) ? 50 : ((n <= 128) ? 10 : 3);
 			const std::size_t svdInner = (n <= 8) ? 20 : ((n <= 32) ? 2 : 1);
 			run("SvdFactor", "Kernel", n, svdIters, svdInner,
-					 [&]() noexcept
-					 {
-						 Awork.CopyFrom(Aorig);
-						 (void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(), VT.LeadingDimension());
-						 perf::DoNotOptimize(sigma.Data());
-					 });
+				[&]() noexcept
+				{
+					Awork.CopyFrom(Aorig);
+					(void)la::host::kernel::svd::Factor(Awork.Data(), sigma.Data(), U.Data(), VT.Data(), Awork.Rows(), Awork.Cols(), Awork.LeadingDimension(), U.LeadingDimension(),
+														VT.LeadingDimension());
+					perf::DoNotOptimize(sigma.Data());
+				});
 			run("SvdFactor", "Backend", n, svdIters, svdInner,
-					 [&]() noexcept
-					 {
-						 Awork.CopyFrom(Aorig);
-						 auto ok = la::host::lapacke::svd::Factor(Awork, sigma, U, VT);
-						 perf::DoNotOptimize(ok);
-					 });
+				[&]() noexcept
+				{
+					Awork.CopyFrom(Aorig);
+					auto ok = la::host::lapacke::svd::Factor(Awork, sigma, U, VT);
+					perf::DoNotOptimize(ok);
+				});
 
 #if defined(LA_USE_CUDA)
 			{
@@ -1043,14 +1041,14 @@ int main(int argc, char** argv)
 				la::Vector<int, CudaP> dInfo(1);
 
 				run("SvdFactor", "cuBLAS", n, (n <= 256) ? 20 : 5, 1,
-						 [&]() noexcept
-						 {
-							 dAwork.CopyFrom(dAorig);
-							 const auto st = cusolverDnDgesvd(cusolverHandle, 'S', 'S', cuN, cuN, dAwork.Data(), cuLda, dSigma.Data(), dU.Data(), cuLda, dVT.Data(), cuLda,
-															  dSvdWork.Data(), svdLwork, dRwork.Data(), dInfo.Data());
-							 cudaDeviceSynchronize();
-							 perf::DoNotOptimize(st);
-						 });
+					[&]() noexcept
+					{
+						dAwork.CopyFrom(dAorig);
+						const auto st = cusolverDnDgesvd(cusolverHandle, 'S', 'S', cuN, cuN, dAwork.Data(), cuLda, dSigma.Data(), dU.Data(), cuLda, dVT.Data(), cuLda, dSvdWork.Data(), svdLwork,
+														 dRwork.Data(), dInfo.Data());
+						cudaDeviceSynchronize();
+						perf::DoNotOptimize(st);
+					});
 			}
 #endif
 		}

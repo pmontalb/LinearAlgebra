@@ -2,9 +2,9 @@
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level1.h"
 #include "Routines/Host/Kernels/Dense/Blas/Level2.h"
+#include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level2.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
-#include "Routines/Host/Kernels/Dense/Lapack/Lapack.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
 #include "Routines/Host/Kernels/Transpose.h"
 
@@ -326,16 +326,15 @@ TEST(KernelTests, Level2DotSmallAndStrided)
 	for (std::size_t c = 0; c < 3; ++c)
 		x[c] = 1.0;
 
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 2.0, 0.5,
-																					y.Stride(), x.Stride());
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(y.Data(), A.Data(), x.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 2.0, 0.5, y.Stride(), x.Stride());
 	EXPECT_NEAR(y[0], 2.0 * (1 + 2 + 3) + 0.5, Tol<double>());
 
 	la::Vector<double, P> yt(3);
 	yt.Fill(1.0);
 	la::Vector<double, P> xt(5);
 	xt.Fill(1.0);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yt.Data(), A.Data(), xt.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0,
-																						 yt.Stride(), xt.Stride());
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::Transpose>(yt.Data(), A.Data(), xt.Data(), A.Rows(), A.Cols(), A.RowStride(), A.ColStride(), 1.0, 0.0, yt.Stride(),
+																						 xt.Stride());
 	EXPECT_NEAR(yt[0], 1.0 + 2.0 + 3.0 + 4.0 + 5.0, Tol<double>());
 }
 
@@ -367,8 +366,7 @@ TEST(KernelTests, Level2DotLargeBlockedAndPrefetch)
 	la::Vector<double, P> ypf(160);
 	Apf.Fill(1.0);
 	xpf.Fill(1.0);
-	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(ypf.Data(), Apf.Data(), xpf.Data(), Apf.Rows(), Apf.Cols(), Apf.RowStride(), Apf.ColStride(),
-																					1.0, 0.0);
+	la::host::kernel::Dot<la::MatrixLayout::ColumnMajor, la::MatrixOperation::NoOp>(ypf.Data(), Apf.Data(), xpf.Data(), Apf.Rows(), Apf.Cols(), Apf.RowStride(), Apf.ColStride(), 1.0, 0.0);
 	EXPECT_NEAR(ypf[0], 500.0, Tol<double>());
 }
 
@@ -512,10 +510,14 @@ TEST(KernelTests, LapackQrLeastSquareSolve)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(4, 2);
-	A(0, 0) = 1.0; A(0, 1) = 0.0;
-	A(1, 0) = 0.0; A(1, 1) = 1.0;
-	A(2, 0) = 1.0; A(2, 1) = 0.0;
-	A(3, 0) = 0.0; A(3, 1) = 1.0;
+	A(0, 0) = 1.0;
+	A(0, 1) = 0.0;
+	A(1, 0) = 0.0;
+	A(1, 1) = 1.0;
+	A(2, 0) = 1.0;
+	A(2, 1) = 0.0;
+	A(3, 0) = 0.0;
+	A(3, 1) = 1.0;
 
 	la::Matrix<double, P> B(4, 1);
 	B(0, 0) = 2.0;
@@ -535,8 +537,7 @@ TEST(KernelTests, LapackSvdFactor)
 	la::Vector<double, P> sigma(4);
 	la::Matrix<double, P> U(4, 4);
 	la::Matrix<double, P> VT(4, 4);
-	ASSERT_TRUE(la::host::kernel::svd::Factor(A.Data(), sigma.Data(), U.Data(), VT.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), U.LeadingDimension(),
-											  VT.LeadingDimension()));
+	ASSERT_TRUE(la::host::kernel::svd::Factor(A.Data(), sigma.Data(), U.Data(), VT.Data(), A.Rows(), A.Cols(), A.LeadingDimension(), U.LeadingDimension(), VT.LeadingDimension()));
 	EXPECT_GT(sigma[0], 0.0);
 }
 
@@ -702,8 +703,8 @@ TEST(KernelTests, HostKernelMultiplyEmptyMatrix)
 	la::Matrix<double, P> emptyC;
 	const la::Matrix<double, P> emptyA;
 	const la::Matrix<double, P> emptyB;
-	la::host::kernel::Multiply(emptyC.Data(), emptyA.Data(), emptyB.Data(), 0, 0, 0, emptyC.RowStride(), emptyC.ColStride(), emptyA.RowStride(), emptyA.ColStride(),
-							   emptyB.RowStride(), emptyB.ColStride());
+	la::host::kernel::Multiply(emptyC.Data(), emptyA.Data(), emptyB.Data(), 0, 0, 0, emptyC.RowStride(), emptyC.ColStride(), emptyA.RowStride(), emptyA.ColStride(), emptyB.RowStride(),
+							   emptyB.ColStride());
 	EXPECT_TRUE(emptyC.Empty());
 }
 

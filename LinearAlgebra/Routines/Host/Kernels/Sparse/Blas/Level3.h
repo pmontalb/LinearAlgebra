@@ -20,10 +20,10 @@ namespace la::host::kernel
 	// ------------------------------------------------------------------------
 
 	template<typename RealT>
-		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
+		requires(std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	LA_ALWAYS_INLINE constexpr void CsrSpMm(RealT* const __restrict A, const std::size_t ldA, const RealT* const __restrict values, const int* const __restrict colIdx,
-											 const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
-											 const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+											const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const RealT* const __restrict C, const std::size_t ldC,
+											const std::size_t nColsC, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		if (opB == MatrixOperation::None)
 		{
@@ -109,27 +109,18 @@ namespace la::host::kernel
 
 			if (betaIsZero)
 			{
-				runBlock(
-					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = alpha * sum[c]; });
-					});
+				runBlock([&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+						 { la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = alpha * sum[c]; }); });
 			}
 			else if (betaIsOne)
 			{
-				runBlock(
-					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] += alpha * sum[c]; });
-					});
+				runBlock([&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+						 { la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] += alpha * sum[c]; }); });
 			}
 			else
 			{
-				runBlock(
-					[&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
-					{
-						la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = beta * aCols[c][r] + alpha * sum[c]; });
-					});
+				runBlock([&](auto& aCols, const std::size_t r, const auto& sum) LA_NOEXCEPT_ALWAYS_INLINE
+						 { la::For<4>([&](const auto c) LA_NOEXCEPT_ALWAYS_INLINE { aCols[c][r] = beta * aCols[c][r] + alpha * sum[c]; }); });
 			}
 		}
 		else
@@ -152,8 +143,8 @@ namespace la::host::kernel
 	};
 
 	template<typename RealT>
-	[[nodiscard]] inline CompressedSparseData<RealT> ConvertCompressedFormat(const RealT* const __restrict srcValues, const int* const __restrict srcInnerIdx,
-																			 const int* const __restrict srcOuterPtr, const std::size_t srcOuterSize, const std::size_t dstOuterSize)
+	[[nodiscard]] inline CompressedSparseData<RealT> ConvertCompressedFormat(const RealT* const __restrict srcValues, const int* const __restrict srcInnerIdx, const int* const __restrict srcOuterPtr,
+																			 const std::size_t srcOuterSize, const std::size_t dstOuterSize)
 	{
 		CompressedSparseData<RealT> out;
 		out.outerPointers.assign(dstOuterSize + 1, 0);
@@ -195,9 +186,8 @@ namespace la::host::kernel
 	// ------------------------------------------------------------------------
 
 	template<typename RealT>
-	[[nodiscard]] inline CompressedSparseData<RealT> CsrSpGemm(const RealT* const __restrict aValues, const int* const __restrict aColIdx, const int* const __restrict aRowPtr,
-															   const std::size_t m, const RealT* const __restrict bValues, const int* const __restrict bColIdx,
-															   const int* const __restrict bRowPtr, const std::size_t n)
+	[[nodiscard]] inline CompressedSparseData<RealT> CsrSpGemm(const RealT* const __restrict aValues, const int* const __restrict aColIdx, const int* const __restrict aRowPtr, const std::size_t m,
+															   const RealT* const __restrict bValues, const int* const __restrict bColIdx, const int* const __restrict bRowPtr, const std::size_t n)
 	{
 		CompressedSparseData<RealT> out;
 		out.outerPointers.assign(m + 1, 0);
@@ -255,11 +245,10 @@ namespace la::host::kernel
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE void BatchedCsrSpMm(RealT* const __restrict A, const std::size_t ldA, const std::size_t strideA, const RealT* const __restrict values,
-										 const int* const __restrict colIndices, const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB,
-										 const std::size_t nCubes, const RealT* const __restrict C, const std::size_t ldC, const std::size_t strideC,
-										 const std::size_t nColsC, const std::size_t strideRows, const std::size_t strideValues, const MatrixOperation opB,
-										 const RealT alpha, const RealT beta) noexcept
+	LA_ALWAYS_INLINE void BatchedCsrSpMm(RealT* const __restrict A, const std::size_t ldA, const std::size_t strideA, const RealT* const __restrict values, const int* const __restrict colIndices,
+										 const int* const __restrict rowPtr, const std::size_t nRowsB, const std::size_t nColsB, const std::size_t nCubes, const RealT* const __restrict C,
+										 const std::size_t ldC, const std::size_t strideC, const std::size_t nColsC, const std::size_t strideRows, const std::size_t strideValues,
+										 const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
 	{
 		LA_ASSUME(A != nullptr);
 		LA_ASSUME(values != nullptr);

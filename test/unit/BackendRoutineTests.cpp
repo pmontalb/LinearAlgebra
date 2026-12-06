@@ -94,8 +94,12 @@ TEST(BackendRoutineTests, CblasGemvNoOpAndTranspose)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(2, 3);
-	A(0, 0) = 1.0; A(0, 1) = 2.0; A(0, 2) = 3.0;
-	A(1, 0) = 4.0; A(1, 1) = 5.0; A(1, 2) = 6.0;
+	A(0, 0) = 1.0;
+	A(0, 1) = 2.0;
+	A(0, 2) = 3.0;
+	A(1, 0) = 4.0;
+	A(1, 1) = 5.0;
+	A(1, 2) = 6.0;
 
 	la::Vector<double, P> x(3);
 	x.Fill(1.0);
@@ -119,12 +123,13 @@ TEST(BackendRoutineTests, CblasGemvNonInnerContiguous)
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> base(4, 2);
 	base.Fill(0.0);
-	base(0, 0) = 1.0; base(0, 1) = 2.0;
-	base(2, 0) = 3.0; base(2, 1) = 4.0;
+	base(0, 0) = 1.0;
+	base(0, 1) = 2.0;
+	base(2, 0) = 3.0;
+	base(2, 1) = 4.0;
 
 	// RowStride == 2 (!IsInnerContiguous) triggers kernel::Dot fallback
-	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonContig(
-		base.Data(), 2, 2, 2, base.LeadingDimension());
+	la::DenseMatrixView<double, P, la::MatrixLayout::ColumnMajor, la::Dynamic, la::Dynamic, la::Dynamic, la::Dynamic> nonContig(base.Data(), 2, 2, 2, base.LeadingDimension());
 	la::Vector<double, P> x(2);
 	x[0] = 1.0;
 	x[1] = 10.0;
@@ -206,9 +211,15 @@ TEST(BackendRoutineTests, LapackePluFactorAndSolve)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
-	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
-	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
-	A(2, 0) = 0.0; A(2, 1) = 1.0; A(2, 2) = 4.0;
+	A(0, 0) = 4.0;
+	A(0, 1) = 1.0;
+	A(0, 2) = 0.0;
+	A(1, 0) = 1.0;
+	A(1, 1) = 4.0;
+	A(1, 2) = 1.0;
+	A(2, 0) = 0.0;
+	A(2, 1) = 1.0;
+	A(2, 2) = 4.0;
 	const auto ACopy = A;
 
 	la::Vector<int, P> piv(3);
@@ -228,9 +239,15 @@ TEST(BackendRoutineTests, LapackeCholeskyFactorAndSolve)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
-	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
-	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
-	A(2, 0) = 0.0; A(2, 1) = 1.0; A(2, 2) = 4.0;
+	A(0, 0) = 4.0;
+	A(0, 1) = 1.0;
+	A(0, 2) = 0.0;
+	A(1, 0) = 1.0;
+	A(1, 1) = 4.0;
+	A(1, 2) = 1.0;
+	A(2, 0) = 0.0;
+	A(2, 1) = 1.0;
+	A(2, 2) = 4.0;
 	const auto ACopy = A;
 
 	ASSERT_TRUE(la::host::lapacke::chol::Factor(A));
@@ -248,9 +265,15 @@ TEST(BackendRoutineTests, LapackeQrFactorAndSolve)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
-	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
-	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
-	A(2, 0) = 0.0; A(2, 1) = 1.0; A(2, 2) = 4.0;
+	A(0, 0) = 4.0;
+	A(0, 1) = 1.0;
+	A(0, 2) = 0.0;
+	A(1, 0) = 1.0;
+	A(1, 1) = 4.0;
+	A(1, 2) = 1.0;
+	A(2, 0) = 0.0;
+	A(2, 1) = 1.0;
+	A(2, 2) = 4.0;
 	const auto ACopy = A;
 
 	la::Vector<double, P> tau(3);
@@ -269,9 +292,15 @@ TEST(BackendRoutineTests, LapackeSvdFactorAndSolve)
 {
 	constexpr auto P = HostDomain();
 	la::Matrix<double, P> A(3, 3);
-	A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
-	A(1, 0) = 1.0; A(1, 1) = 4.0; A(1, 2) = 1.0;
-	A(2, 0) = 0.0; A(2, 1) = 1.0; A(2, 2) = 4.0;
+	A(0, 0) = 4.0;
+	A(0, 1) = 1.0;
+	A(0, 2) = 0.0;
+	A(1, 0) = 1.0;
+	A(1, 1) = 4.0;
+	A(1, 2) = 1.0;
+	A(2, 0) = 0.0;
+	A(2, 1) = 1.0;
+	A(2, 2) = 4.0;
 	const auto ACopy = A;
 
 	la::Vector<double, P> sigma(3);

@@ -212,45 +212,21 @@ namespace
 	}
 }	 // namespace
 
-TEST(CudaBackendTests, FloatVectorOperations)
-{
-	RunCudaVectorTests<float>();
-}
+TEST(CudaBackendTests, FloatVectorOperations) { RunCudaVectorTests<float>(); }
 
-TEST(CudaBackendTests, FloatMatrixBlas)
-{
-	RunCudaMatrixTests<float>();
-}
+TEST(CudaBackendTests, FloatMatrixBlas) { RunCudaMatrixTests<float>(); }
 
-TEST(CudaBackendTests, FloatLuSolver)
-{
-	RunCudaLuSolverTest<float>();
-}
+TEST(CudaBackendTests, FloatLuSolver) { RunCudaLuSolverTest<float>(); }
 
-TEST(CudaBackendTests, FloatQrSolver)
-{
-	RunCudaQrSolverTest<float>();
-}
+TEST(CudaBackendTests, FloatQrSolver) { RunCudaQrSolverTest<float>(); }
 
-TEST(CudaBackendTests, DoubleVectorOperations)
-{
-	RunCudaVectorTests<double>();
-}
+TEST(CudaBackendTests, DoubleVectorOperations) { RunCudaVectorTests<double>(); }
 
-TEST(CudaBackendTests, DoubleMatrixBlas)
-{
-	RunCudaMatrixTests<double>();
-}
+TEST(CudaBackendTests, DoubleMatrixBlas) { RunCudaMatrixTests<double>(); }
 
-TEST(CudaBackendTests, DoubleLuSolver)
-{
-	RunCudaLuSolverTest<double>();
-}
+TEST(CudaBackendTests, DoubleLuSolver) { RunCudaLuSolverTest<double>(); }
 
-TEST(CudaBackendTests, DoubleQrSolver)
-{
-	RunCudaQrSolverTest<double>();
-}
+TEST(CudaBackendTests, DoubleQrSolver) { RunCudaQrSolverTest<double>(); }
 
 TEST(CudaBackendTests, PaddedAndStridedViews)
 {

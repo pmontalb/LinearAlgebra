@@ -74,8 +74,8 @@ namespace la::routines::host
 	}
 
 	template<typename RealT>
-	LA_ALWAYS_INLINE void RandShuffleColumnsPair(RealT* const __restrict data1, RealT* const __restrict data2, const std::size_t nRows1, const std::size_t nRows2,
-												 const std::size_t nCols, const std::size_t ld1, const std::size_t ld2, const unsigned seed) noexcept
+	LA_ALWAYS_INLINE void RandShuffleColumnsPair(RealT* const __restrict data1, RealT* const __restrict data2, const std::size_t nRows1, const std::size_t nRows2, const std::size_t nCols,
+												 const std::size_t ld1, const std::size_t ld2, const unsigned seed) noexcept
 	{
 		RandShuffleColumns(data1, nRows1, nCols, ld1, seed);
 		RandShuffleColumns(data2, nRows2, nCols, ld2, seed);

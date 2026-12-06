@@ -99,15 +99,11 @@ namespace la
 		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
 		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
-																  const bool preprocess) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
-							 const bool preprocess) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const CubeView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess) const noexcept;
 
-		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
-																  const bool preprocess) const noexcept;
-		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer,
-							 const bool preprocess) const noexcept;
+		[[nodiscard]] Cube<ScalarType, DomainT> BatchedMultiply(const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess) const noexcept;
+		void BatchedMultiply(Cube<ScalarType, DomainT>& out, const MatrixView<const ScalarType, DomainT>& rhs, Vector<ScalarType, DomainT>& workBuffer, const bool preprocess) const noexcept;
 
 		[[nodiscard]] Cube<ScalarType, DomainT> operator*(const CubeView<const ScalarType, DomainT>& rhs) const noexcept;
 		[[nodiscard]] Matrix<ScalarType, DomainT> operator*(const MatrixView<const ScalarType, DomainT>& rhs) const noexcept;

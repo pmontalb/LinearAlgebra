@@ -4,11 +4,6 @@
 #include "Dense/Enums/MatrixLayout.h"
 #include "Enums/MathDomain.h"
 #include "Enums/MemoryDomain.h"
-#include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
-#include "Routines/Host/Kernels/Dense/Blas/Level1.h"
-#include "Routines/Host/Kernels/Dense/Blas/Level2.h"
-#include "Routines/Host/Kernels/Dense/Blas/Level3.h"
-#include "Routines/Host/Kernels/Transpose.h"
 #include "Npy++.h"
 #include "Routines/Device/Backend/Dense/Blas/BlasExtensions.h"
 #include "Routines/Device/Backend/Dense/Blas/Level1.h"
@@ -19,6 +14,11 @@
 #include "Routines/Device/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Device/Kernels/Initializer.h"
 #include "Routines/Device/Kernels/Random.h"
+#include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
+#include "Routines/Host/Kernels/Dense/Blas/Level1.h"
+#include "Routines/Host/Kernels/Dense/Blas/Level2.h"
+#include "Routines/Host/Kernels/Dense/Blas/Level3.h"
+#include "Routines/Host/Kernels/Transpose.h"
 #include "Routines/Host/MemoryManager.h"
 #include "Routines/Host/Random.h"
 #include "Utilities/Concepts.h"
@@ -102,13 +102,13 @@ namespace la
 		[[nodiscard]] std::vector<ScalarType> Get() const noexcept;
 
 		[[nodiscard]] constexpr ScalarType operator[](const std::size_t i) const noexcept
-			requires (OnHost<DomainT>())
+			requires(OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
 		}
 		[[nodiscard]] constexpr ScalarType& operator[](const std::size_t i) noexcept
-			requires (IsMutable && OnHost<DomainT>())
+			requires(IsMutable && OnHost<DomainT>())
 		{
 			LA_ASSUME(i < Size());
 			return Data()[i * Stride()];
@@ -138,12 +138,12 @@ namespace la
 			requires IsMutable;
 		template<VectorExpression OtherVecT>
 		Derived& RandomShufflePair(OtherVecT& other, const unsigned seed = 1234) noexcept
-			requires (IsMutable && std::remove_cvref_t<OtherVecT>::IsMutable);
+			requires(IsMutable && std::remove_cvref_t<OtherVecT>::IsMutable);
 
 		// BLAS
 		template<VectorExpression OtherVecT>
 		[[nodiscard]] Vector<ScalarType, DomainT, detail::CommonStaticExtent(SizeT, std::remove_cvref_t<OtherVecT>::StaticSize)> Add(const OtherVecT& rhs,
-																																		 const ScalarType alpha = ScalarType(1)) const noexcept;
+																																	 const ScalarType alpha = ScalarType(1)) const noexcept;
 		template<VectorExpression OtherVecT>
 		Derived& AddEqual(const OtherVecT& rhs, const ScalarType alpha = ScalarType(1)) noexcept
 			requires IsMutable;

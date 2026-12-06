@@ -7,8 +7,8 @@
 #include "Routines/Device/Kernels/Sparse/Blas/Tridiagonal/Level3.h"
 
 #include "Utilities/Assert.h"
-#include "Utilities/Concepts.h"
 #include "Utilities/CompileTimeFor.h"
+#include "Utilities/Concepts.h"
 
 #include <algorithm>
 #include <array>
@@ -60,8 +60,8 @@ namespace la
 			}
 		}
 		else
-			device::kernel::Multiply<Add>(C.Data(), C.LeadingDimension(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), B.Data(),
-										  B.LeadingDimension(), nRows, C.Cols());
+			device::kernel::Multiply<Add>(C.Data(), C.LeadingDimension(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), nRows,
+										  C.Cols());
 	}
 
 	constexpr void MultiplyEqual(IsColumnWiseMatrix auto& BC, const IsTridiagonalMatrix auto& A) noexcept
@@ -116,17 +116,10 @@ namespace la
 		LA_ASSUME(BC.Rows() == A.Rows());
 		LA_ASSUME(A.Rows() >= 3);
 
-		host::kernel::MultiplyEqualRowWise(BC.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), A.Rows(), BC.Cols(),
-										   BC.PaddedCols(), BC.LeadingDimension());
+		host::kernel::MultiplyEqualRowWise(BC.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), A.Rows(), BC.Cols(), BC.PaddedCols(), BC.LeadingDimension());
 	}
 
-	constexpr void FusedMultiplyAdd(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept
-	{
-		Multiply<true>(C, A, B);
-	}
+	constexpr void FusedMultiplyAdd(IsColumnWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsColumnWiseMatrix auto& B) noexcept { Multiply<true>(C, A, B); }
 
-	constexpr void FusedMultiplyAdd(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept
-	{
-		Multiply<true>(C, A, B);
-	}
+	constexpr void FusedMultiplyAdd(IsRowWiseMatrix auto&& C, const IsTridiagonalMatrix auto& A, const IsRowWiseMatrix auto& B) noexcept { Multiply<true>(C, A, B); }
 }	 // namespace la

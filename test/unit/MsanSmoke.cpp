@@ -6,10 +6,7 @@
 
 namespace
 {
-	[[nodiscard]] bool Near(const double a, const double b, const double tol = 1e-10) noexcept
-	{
-		return std::abs(a - b) <= tol;
-	}
+	[[nodiscard]] bool Near(const double a, const double b, const double tol = 1e-10) noexcept { return std::abs(a - b) <= tol; }
 }	 // namespace
 
 int main()

@@ -3,8 +3,8 @@
 	#error "wrong setup"
 #endif
 
-#include "TridiagonalMatrixTestTemplate.h"
 #include "IgnoreWarning.h"
+#include "TridiagonalMatrixTestTemplate.h"
 
 #include "Sparse/Solvers/BatchedTridiagonalSolver.h"
 #include "Sparse/Tensor/TridiagonalMatrixCollection.h"
@@ -102,4 +102,3 @@ TEST_F(TridiagonalSolverTests, Strided)
 		ASSERT_LT(error.AbsoluteMaximum(), 1e-13);
 	}
 }
-

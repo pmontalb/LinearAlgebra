@@ -1,9 +1,9 @@
 
 #pragma once
 
-#include "Vector/Vector.h"
 #include "Matrix/Matrix.h"
 #include "Tensor/Tensor.h"
+#include "Vector/Vector.h"
 
 #include "Blas/BlasExtensions.h"
 #include "Blas/Level1.h"
@@ -31,12 +31,12 @@ namespace la
 		template<typename T, std::size_t Size = la::Dynamic, std::size_t Stride = la::Dynamic>
 		using VectorView = la::VectorView<T, defaultHostDomain, Size, Stride>;
 
-		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
+		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic,
+				 std::size_t PaddedCols = la::Dynamic>
 		using DenseMatrix = la::DenseMatrix<T, defaultHostDomain, Layout, Rows, Cols, PaddedRows, PaddedCols>;
 
-		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t RowStride = la::Dynamic, std::size_t ColStride = la::Dynamic>
+		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t RowStride = la::Dynamic,
+				 std::size_t ColStride = la::Dynamic>
 		using DenseMatrixView = la::DenseMatrixView<T, defaultHostDomain, Layout, Rows, Cols, RowStride, ColStride>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
@@ -48,20 +48,20 @@ namespace la
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
 		using Matrix = la::Matrix<T, defaultHostDomain, Rows, Cols, PaddedRows, PaddedCols>;
 
-		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t Slices = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
+		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic,
+				 std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
 		using Tensor = la::Tensor<T, defaultHostDomain, Layout, Rows, Cols, Slices, PaddedRows, PaddedCols, PaddedSlices>;
 
-		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
+		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic,
+				 std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
 		using TensorView = la::TensorView<T, defaultHostDomain, Layout, Rows, Cols, Slices, StrideRow, StrideCol, StrideSlice>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t PaddedRows = la::Dynamic,
 				 std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
 		using Cube = la::Cube<T, defaultHostDomain, Rows, Cols, Slices, PaddedRows, PaddedCols, PaddedSlices>;
 
-		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic,
-				 std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
+		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic,
+				 std::size_t StrideSlice = la::Dynamic>
 		using CubeView = la::CubeView<T, defaultHostDomain, Rows, Cols, Slices, StrideRow, StrideCol, StrideSlice>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic>
@@ -109,12 +109,12 @@ namespace la
 		template<typename T, std::size_t Size = la::Dynamic, std::size_t Stride = la::Dynamic>
 		using VectorView = la::VectorView<T, defaultDeviceDomain, Size, Stride>;
 
-		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
+		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic,
+				 std::size_t PaddedCols = la::Dynamic>
 		using DenseMatrix = la::DenseMatrix<T, defaultDeviceDomain, Layout, Rows, Cols, PaddedRows, PaddedCols>;
 
-		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t RowStride = la::Dynamic, std::size_t ColStride = la::Dynamic>
+		template<typename T, MatrixLayout Layout = MatrixLayout::ColumnMajor, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t RowStride = la::Dynamic,
+				 std::size_t ColStride = la::Dynamic>
 		using DenseMatrixView = la::DenseMatrixView<T, defaultDeviceDomain, Layout, Rows, Cols, RowStride, ColStride>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
@@ -126,20 +126,20 @@ namespace la
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic>
 		using Matrix = la::Matrix<T, defaultDeviceDomain, Rows, Cols, PaddedRows, PaddedCols>;
 
-		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t Slices = la::Dynamic, std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
+		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic,
+				 std::size_t PaddedRows = la::Dynamic, std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
 		using Tensor = la::Tensor<T, defaultDeviceDomain, Layout, Rows, Cols, Slices, PaddedRows, PaddedCols, PaddedSlices>;
 
-		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic,
-				 std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
+		template<typename T, TensorLayout Layout = TensorLayout::RowColSlice, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic,
+				 std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
 		using TensorView = la::TensorView<T, defaultDeviceDomain, Layout, Rows, Cols, Slices, StrideRow, StrideCol, StrideSlice>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t PaddedRows = la::Dynamic,
 				 std::size_t PaddedCols = la::Dynamic, std::size_t PaddedSlices = la::Dynamic>
 		using Cube = la::Cube<T, defaultDeviceDomain, Rows, Cols, Slices, PaddedRows, PaddedCols, PaddedSlices>;
 
-		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic,
-				 std::size_t StrideCol = la::Dynamic, std::size_t StrideSlice = la::Dynamic>
+		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic, std::size_t StrideRow = la::Dynamic, std::size_t StrideCol = la::Dynamic,
+				 std::size_t StrideSlice = la::Dynamic>
 		using CubeView = la::CubeView<T, defaultDeviceDomain, Rows, Cols, Slices, StrideRow, StrideCol, StrideSlice>;
 
 		template<typename T, std::size_t Rows = la::Dynamic, std::size_t Cols = la::Dynamic, std::size_t Slices = la::Dynamic>

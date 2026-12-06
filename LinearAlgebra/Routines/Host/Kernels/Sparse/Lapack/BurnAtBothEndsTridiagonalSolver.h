@@ -19,9 +19,8 @@ namespace la::host::kernel
 	// This shifts the invDiag multiply into Phase 1 (off the recurrence critical path) so Phase 2 is a single
 	// FMA (x_i = z_i - backCoeff_i * x_{i+-1}) with 33% less memory bandwidth.
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void FactorBurnAtBothEnds(RealT* const __restrict mult, RealT* const __restrict invDiag, RealT* const __restrict backCoeff, RealT& multTopMid,
-														 RealT& multBotMid, const RealT* const __restrict lower, const RealT* const __restrict diag,
-														 const RealT* const __restrict upper, const std::size_t n) noexcept
+	LA_ALWAYS_INLINE constexpr void FactorBurnAtBothEnds(RealT* const __restrict mult, RealT* const __restrict invDiag, RealT* const __restrict backCoeff, RealT& multTopMid, RealT& multBotMid,
+														 const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t n) noexcept
 	{
 		LA_ASSUME(mult != nullptr);
 		LA_ASSUME(invDiag != nullptr);
@@ -117,9 +116,8 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEndsContiguous(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict mult,
-																  const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff, const RealT multTopMid,
-																  const RealT multBotMid, const std::size_t n) noexcept
+	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEndsContiguous(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict mult, const RealT* const __restrict invDiag,
+																  const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid, const std::size_t n) noexcept
 	{
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(b != nullptr);
@@ -239,9 +237,9 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict mult,
-														const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff, const RealT multTopMid,
-														const RealT multBotMid, const std::size_t n, const std::size_t strideX = 1, const std::size_t strideB = 1) noexcept
+	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict mult, const RealT* const __restrict invDiag,
+														const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid, const std::size_t n, const std::size_t strideX = 1,
+														const std::size_t strideB = 1) noexcept
 	{
 		if (strideX == 1 && strideB == 1)
 		{
@@ -317,9 +315,8 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict mult, const RealT* const __restrict invDiag,
-														const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid, const std::size_t n,
-														const std::size_t stride = 1) noexcept
+	LA_ALWAYS_INLINE constexpr void SolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict mult, const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff,
+														const RealT multTopMid, const RealT multBotMid, const std::size_t n, const std::size_t stride = 1) noexcept
 	{
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(mult != nullptr);
@@ -489,12 +486,10 @@ namespace la::host::kernel
 
 	// Fused explicit tridiagonal multiply (rhs = A * b) + BABE solve (T * x = rhs), avoiding intermediate rhs storage.
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict b,
-																	 const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
-																	 const RealT* const __restrict aUpper, const RealT* const __restrict mult,
-																	 const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff,
-																	 const RealT multTopMid, const RealT multBotMid, const std::size_t n,
-																	 const std::size_t strideX = 1, const std::size_t strideB = 1) noexcept
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict b, const RealT* const __restrict aLower,
+																	 const RealT* const __restrict aDiag, const RealT* const __restrict aUpper, const RealT* const __restrict mult,
+																	 const RealT* const __restrict invDiag, const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid,
+																	 const std::size_t n, const std::size_t strideX = 1, const std::size_t strideB = 1) noexcept
 	{
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(b != nullptr);
@@ -577,11 +572,10 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict aLower,
-																	 const RealT* const __restrict aDiag, const RealT* const __restrict aUpper,
-																	 const RealT* const __restrict mult, const RealT* const __restrict invDiag,
-																	 const RealT* const __restrict backCoeff, const RealT multTopMid,
-																	 const RealT multBotMid, const std::size_t n, const std::size_t stride = 1) noexcept
+	LA_ALWAYS_INLINE constexpr void FusedMultiplySolveBurnAtBothEnds(RealT* const __restrict x, const RealT* const __restrict aLower, const RealT* const __restrict aDiag,
+																	 const RealT* const __restrict aUpper, const RealT* const __restrict mult, const RealT* const __restrict invDiag,
+																	 const RealT* const __restrict backCoeff, const RealT multTopMid, const RealT multBotMid, const std::size_t n,
+																	 const std::size_t stride = 1) noexcept
 	{
 		LA_ASSUME(x != nullptr);
 		LA_ASSUME(n >= 3);
@@ -705,11 +699,9 @@ namespace la::host::kernel
 	}	 // namespace detail
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE void FactorSpike4(RealT* const __restrict subMult, RealT* const __restrict subInvD, RealT* const __restrict subUOverD,
-									   RealT* const __restrict subW, RealT* const __restrict subV, std::array<RealT, 36>& invS,
-									   std::array<RealT, 3>& tailMult, std::array<RealT, 3>& tailInvD, std::array<RealT, 3>& tailLower,
-									   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper,
-									   const std::size_t n) noexcept
+	LA_ALWAYS_INLINE void FactorSpike4(RealT* const __restrict subMult, RealT* const __restrict subInvD, RealT* const __restrict subUOverD, RealT* const __restrict subW, RealT* const __restrict subV,
+									   std::array<RealT, 36>& invS, std::array<RealT, 3>& tailMult, std::array<RealT, 3>& tailInvD, std::array<RealT, 3>& tailLower,
+									   const RealT* const __restrict lower, const RealT* const __restrict diag, const RealT* const __restrict upper, const std::size_t n) noexcept
 	{
 		const std::size_t B = n / 4;
 		const std::size_t n4 = 4 * B;
@@ -818,12 +810,9 @@ namespace la::host::kernel
 	}
 
 	template<std::floating_point RealT>
-	LA_ALWAYS_INLINE void SolveSpike4(RealT* const x, const RealT* const b, RealT* const __restrict scratch,
-									  const RealT* const __restrict subMult, const RealT* const __restrict subInvD,
-									  const RealT* const __restrict subUOverD, const RealT* const __restrict subW,
-									  const RealT* const __restrict subV, const std::array<RealT, 36>& invS,
-									  const std::array<RealT, 3>& tailMult, const std::array<RealT, 3>& tailInvD,
-									  const std::array<RealT, 3>& tailLower, const std::size_t n) noexcept
+	LA_ALWAYS_INLINE void SolveSpike4(RealT* const x, const RealT* const b, RealT* const __restrict scratch, const RealT* const __restrict subMult, const RealT* const __restrict subInvD,
+									  const RealT* const __restrict subUOverD, const RealT* const __restrict subW, const RealT* const __restrict subV, const std::array<RealT, 36>& invS,
+									  const std::array<RealT, 3>& tailMult, const std::array<RealT, 3>& tailInvD, const std::array<RealT, 3>& tailLower, const std::size_t n) noexcept
 	{
 		const std::size_t B = n / 4;
 		const std::size_t n4 = 4 * B;

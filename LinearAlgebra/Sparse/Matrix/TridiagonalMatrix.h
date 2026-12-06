@@ -81,12 +81,12 @@ namespace la
 
 		// BLAS
 		[[nodiscard]] Vector<T, DomainT> Dot(const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
-											   const T beta = T(0)) const noexcept;
+											 const T beta = T(0)) const noexcept;
 		void Dot(Vector<T, DomainT>& out, const VectorView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 				 const T beta = T(0)) const noexcept;
 
 		[[nodiscard]] Matrix<T, DomainT> Multiply(const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
-													const T beta = T(0)) const noexcept;
+												  const T beta = T(0)) const noexcept;
 		void Multiply(Matrix<T, DomainT>& out, const MatrixView<const T, DomainT>& rhs, const MatrixOperation lhsOperation = MatrixOperation::None, const T alpha = T(1),
 					  const T beta = T(0)) const noexcept;
 

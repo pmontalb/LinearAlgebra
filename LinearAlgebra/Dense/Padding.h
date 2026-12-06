@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Utilities/Assert.h"
 #include "Enums/MemoryDomain.h"
+#include "Utilities/Assert.h"
 #include <Simd.h>
 
 #include <cassert>
@@ -16,7 +16,7 @@ namespace la
 		if constexpr (!Pad)
 			return unpadded;
 
-		constexpr std::size_t width = []()	 // LCOV_EXCL_LINE
+		constexpr std::size_t width = []()	  // LCOV_EXCL_LINE
 		{
 			if constexpr (OnDevice<DomainT>())
 			{

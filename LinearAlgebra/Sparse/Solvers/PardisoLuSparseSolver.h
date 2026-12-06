@@ -65,16 +65,14 @@ namespace la
 			const auto nRows = b.Rows();
 			const std::size_t nCols = b.Cols();
 			if (nCols == 1 || (b.LeadingDimension() == nRows && x.LeadingDimension() == nRows))
-				return _context.Solve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), b.Data(), nCols, x.Data(),
-									  _permutations.Data());
+				return _context.Solve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), b.Data(), nCols, x.Data(), _permutations.Data());
 
 			std::vector<T> packedB(nRows * nCols);
 			std::vector<T> packedX(nRows * nCols);
 			for (std::size_t j = 0; j < nCols; ++j)
 				std::memcpy(packedB.data() + j * nRows, b.Data() + j * b.LeadingDimension(), nRows * sizeof(T));
 
-			const bool ok = _context.Solve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), packedB.data(), nCols, packedX.data(),
-										   _permutations.Data());
+			const bool ok = _context.Solve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), packedB.data(), nCols, packedX.data(), _permutations.Data());
 			if (ok)
 			{
 				for (std::size_t j = 0; j < nCols; ++j)

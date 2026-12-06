@@ -38,8 +38,8 @@ namespace la
 			if constexpr (OnHost<DomainT>())
 				return false;
 			else
-				return la::routines::cuda::SparseQrSolve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(),
-														  _matrix.NonZeroes(), b.Data(), b.Cols(), b.LeadingDimension(), x.Data(), x.LeadingDimension());
+				return la::routines::cuda::SparseQrSolve(_matrix.ValuesData(), _matrix.InnerIndicesData(), _matrix.OuterPointersData(), _matrix.Rows(), _matrix.NonZeroes(), b.Data(), b.Cols(),
+														 b.LeadingDimension(), x.Data(), x.LeadingDimension());
 		}
 
 	private:

@@ -208,7 +208,7 @@ namespace la
 
 	template<typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	SparseMatrix<T, DomainT, FormatT>::SparseMatrix(const std::vector<T>& values, const std::vector<int>& innerIndices, const std::vector<int>& outerPointers, const std::size_t nRows,
-													  const std::size_t nCols) noexcept
+													const std::size_t nCols) noexcept
 	{
 		LA_ASSUME(values.size() == innerIndices.size());
 		const std::size_t outerSize = FormatT == SparseFormat::CSR ? nRows : nCols;
@@ -267,13 +267,7 @@ namespace la
 
 	template<typename T, MemoryDomain DomainT, SparseFormat FormatT>
 	SparseMatrix<T, DomainT, FormatT>::SparseMatrix(SparseMatrix&& rhs) noexcept
-		: _nRows(rhs._nRows),
-		  _nCols(rhs._nCols),
-		  _nnz(rhs._nnz),
-		  _values(rhs._values),
-		  _innerIndices(rhs._innerIndices),
-		  _outerPointers(rhs._outerPointers),
-		  _thirdPartyHandle(rhs._thirdPartyHandle)
+		: _nRows(rhs._nRows), _nCols(rhs._nCols), _nnz(rhs._nnz), _values(rhs._values), _innerIndices(rhs._innerIndices), _outerPointers(rhs._outerPointers), _thirdPartyHandle(rhs._thirdPartyHandle)
 	{
 		rhs._nRows = 0;
 		rhs._nCols = 0;
@@ -410,33 +404,30 @@ namespace la
 	}
 
 	template<SparseMatrixExpression MatT>
-	Vector<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue> operator*(
-		const MatT& lhs,
-		const std::type_identity_t<VectorView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept
+	Vector<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>
+	operator*(const MatT& lhs, const std::type_identity_t<VectorView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept
 	{
 		return lhs.Dot(rhs);
 	}
 
 	template<SparseMatrixExpression MatT>
-	Matrix<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue> operator*(
-		const MatT& lhs,
-		const std::type_identity_t<MatrixView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept
+	Matrix<typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>
+	operator*(const MatT& lhs, const std::type_identity_t<MatrixView<const typename std::remove_cvref_t<MatT>::ScalarType, std::remove_cvref_t<MatT>::DomainValue>>& rhs) noexcept
 	{
 		return lhs.Multiply(rhs);
 	}
 
 	template<SparseMatrixExpression LhsMatT, SparseMatrixExpression RhsMatT>
-		requires (std::same_as<typename std::remove_cvref_t<LhsMatT>::ScalarType, typename std::remove_cvref_t<RhsMatT>::ScalarType> &&
-				  std::remove_cvref_t<LhsMatT>::DomainValue == std::remove_cvref_t<RhsMatT>::DomainValue && OnHost<std::remove_cvref_t<LhsMatT>::DomainValue>())
-	SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, SparseFormat::CSR> operator*(const LhsMatT& lhs,
-																																			  const RhsMatT& rhs) noexcept
+		requires(std::same_as<typename std::remove_cvref_t<LhsMatT>::ScalarType, typename std::remove_cvref_t<RhsMatT>::ScalarType> &&
+				 std::remove_cvref_t<LhsMatT>::DomainValue == std::remove_cvref_t<RhsMatT>::DomainValue && OnHost<std::remove_cvref_t<LhsMatT>::DomainValue>())
+	SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, SparseFormat::CSR> operator*(const LhsMatT& lhs, const RhsMatT& rhs) noexcept
 	{
 		return lhs.Multiply(rhs);
 	}
 
 	template<SparseMatrixExpression LhsMatT, SparseMatrixExpression RhsMatT>
-	SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, std::remove_cvref_t<LhsMatT>::Format> operator+(
-		const LhsMatT& lhs, const RhsMatT& rhs) noexcept
+	SparseMatrix<typename std::remove_cvref_t<LhsMatT>::ScalarType, std::remove_cvref_t<LhsMatT>::DomainValue, std::remove_cvref_t<LhsMatT>::Format> operator+(const LhsMatT& lhs,
+																																							   const RhsMatT& rhs) noexcept
 	{
 		return lhs.Add(rhs);
 	}

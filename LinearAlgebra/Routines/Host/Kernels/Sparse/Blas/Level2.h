@@ -1,11 +1,11 @@
 #pragma once
 
-#include <Simd.h>
 #include "Dense/Enums/MatrixOperation.h"
 #include "Routines/Host/Kernels/Dense/Blas/BlasExtensions.h"
 #include "Routines/Host/Kernels/Sparse/Blas/Level1.h"
 #include "Utilities/Assert.h"
 #include "Utilities/Compare.h"
+#include <Simd.h>
 
 #include <algorithm>
 #include <concepts>
@@ -19,9 +19,9 @@ namespace la::host::kernel
 	// ------------------------------------------------------------------------
 
 	template<typename RealT>
-		requires (std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
+		requires(std::floating_point<RealT> || std::is_arithmetic_v<RealT>)
 	LA_ALWAYS_INLINE constexpr void CsrSpMv(RealT* const __restrict y, const RealT* const __restrict values, const int* const __restrict colIdx, const int* const __restrict rowPtr,
-						   const std::size_t nRows, const std::size_t nCols, const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
+											const std::size_t nRows, const std::size_t nCols, const RealT* const __restrict x, const MatrixOperation opA, const RealT alpha, const RealT beta) noexcept
 	{
 		const bool betaIsZero = la::IsEqual(beta, RealT { 0 });
 		const bool betaIsOne = la::IsEqual(beta, RealT { 1 });
@@ -121,9 +121,9 @@ namespace la::host::kernel
 
 	template<typename RealT>
 	LA_ALWAYS_INLINE void BatchedCsrSpMv(RealT* const __restrict y, const std::size_t ldY, const RealT* const __restrict values, const int* const __restrict colIndices,
-										 const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes,
-										 const RealT* const __restrict x, const std::size_t ldX, const std::size_t strideRows, const std::size_t strideValues,
-										 const std::size_t strideX, const MatrixOperation opB, const RealT alpha, const RealT beta) noexcept
+										 const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nCols, const std::size_t nCubes, const RealT* const __restrict x,
+										 const std::size_t ldX, const std::size_t strideRows, const std::size_t strideValues, const std::size_t strideX, const MatrixOperation opB, const RealT alpha,
+										 const RealT beta) noexcept
 	{
 		LA_ASSUME(y != nullptr);
 		LA_ASSUME(values != nullptr);

@@ -1,13 +1,13 @@
 #pragma once
 
 #include "../../Utilities/Concepts.h"
+#include "Dense/Matrix/Matrix.h"
+#include "Dense/Vector/Vector.h"
 #include "Enums/MemoryDomain.h"
 #include "Routines/Device/Kernels/Sparse/Lapack/TridiagonalSolver.h"
 #include "Routines/Host/Kernels/Sparse/Lapack/ThomasTridiagonalSolver.h"
-#include "Dense/Matrix/Matrix.h"
-#include <Simd.h>
 #include "Sparse/Matrix/TridiagonalMatrix.h"
-#include "Dense/Vector/Vector.h"
+#include <Simd.h>
 
 #include <algorithm>
 #include <cassert>
@@ -86,8 +86,7 @@ namespace la
 					if constexpr (simd::LaneCount<RealT>() == 1)
 					{
 						for (std::size_t j = 0; j < X.Cols(); ++j)
-							host::kernel::SolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), lower.Data(), invDiag.Data(), upperOverDiag.Data(),
-													  invDiag.Size(), X.LeadingDimension());
+							host::kernel::SolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension());
 					}
 					else
 						host::kernel::SolveRowWise(X.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(), X.LeadingDimension());
@@ -108,8 +107,7 @@ namespace la
 					const std::size_t needed = X.Rows() * simd::LaneCount<RealT>() * host::kernel::detail::optimalTiles;
 					if (transposeScratch.Size() < needed)
 						transposeScratch = Vector<RealT, DomainT>(needed);
-					host::kernel::SolveVectorized(X.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(),
-												  X.Cols(), X.LeadingDimension());
+					host::kernel::SolveVectorized(X.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(), X.LeadingDimension());
 				}
 
 				return true;
@@ -130,15 +128,14 @@ namespace la
 				LA_ASSUME(_matrix != nullptr);
 				if constexpr (IsVector<XT>)
 				{
-					LA_CUDA_CHECK(la::routines::cuda::ThomasAlgorithm(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
-																	 _matrix->GetUpperDiagonal().Data(), B.Data(), B.Size(), _workBuffer.Data(), _matrix->Rows(), 1,
-																	 MatrixOperation::None));
+					LA_CUDA_CHECK(la::routines::cuda::ThomasAlgorithm(X.Data(), X.Size(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(), _matrix->GetUpperDiagonal().Data(),
+																	  B.Data(), B.Size(), _workBuffer.Data(), _matrix->Rows(), 1, MatrixOperation::None));
 				}
 				else
 				{
 					LA_CUDA_CHECK(la::routines::cuda::ThomasAlgorithm(X.Data(), X.LeadingDimension(), _matrix->GetLowerDiagonal().Data(), _matrix->GetDiagonal().Data(),
-																	 _matrix->GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), _workBuffer.Data(), X.Rows(), X.Cols(),
-																	 MatrixOperation::None));
+																	  _matrix->GetUpperDiagonal().Data(), B.Data(), B.LeadingDimension(), _workBuffer.Data(), X.Rows(), X.Cols(),
+																	  MatrixOperation::None));
 				}
 				return true;
 			}
@@ -155,12 +152,12 @@ namespace la
 					if constexpr (simd::LaneCount<RealT>() == 1)
 					{
 						for (std::size_t j = 0; j < X.Cols(); ++j)
-							host::kernel::SolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), std::next(B.Data(), static_cast<std::ptrdiff_t>(j)),
-													  lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension(), B.LeadingDimension());
+							host::kernel::SolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), std::next(B.Data(), static_cast<std::ptrdiff_t>(j)), lower.Data(), invDiag.Data(),
+													  upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension(), B.LeadingDimension());
 					}
 					else
-						host::kernel::SolveRowWise(X.Data(), B.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(),
-												   X.LeadingDimension(), B.LeadingDimension());
+						host::kernel::SolveRowWise(X.Data(), B.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(), X.LeadingDimension(),
+												   B.LeadingDimension());
 					return true;
 				}
 				else if constexpr (simd::LaneCount<RealT>() == 1 || (IsVector<XT> && !IsColumnWiseMatrix<XT>))
@@ -183,8 +180,8 @@ namespace la
 					const std::size_t needed = X.Rows() * simd::LaneCount<RealT>() * host::kernel::detail::optimalTiles;
 					if (transposeScratch.Size() < needed)
 						transposeScratch = Vector<RealT, DomainT>(needed);
-					host::kernel::SolveVectorized(X.Data(), B.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(),
-												  X.Cols(), X.Cols(), X.LeadingDimension(), B.LeadingDimension());
+					host::kernel::SolveVectorized(X.Data(), B.Data(), transposeScratch.Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(),
+												  X.LeadingDimension(), B.LeadingDimension());
 					return true;
 				}
 			}
@@ -212,22 +209,20 @@ namespace la
 				if constexpr (simd::LaneCount<RealT>() == 1)
 				{
 					for (std::size_t j = 0; j < X.Cols(); ++j)
-						host::kernel::FusedMultiplySolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)),
-															   std::next(B.Data(), static_cast<std::ptrdiff_t>(j)), A.GetLowerDiagonal().Data(),
-															   A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(),
-															   upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension(), B.LeadingDimension());
+						host::kernel::FusedMultiplySolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), std::next(B.Data(), static_cast<std::ptrdiff_t>(j)), A.GetLowerDiagonal().Data(),
+															   A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(),
+															   X.LeadingDimension(), B.LeadingDimension());
 				}
 				else
-					host::kernel::FusedMultiplySolveRowWise(X.Data(), B.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(),
-															A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(),
-															X.Cols(), X.Cols(), X.LeadingDimension(), B.LeadingDimension());
+					host::kernel::FusedMultiplySolveRowWise(X.Data(), B.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(),
+															upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(), X.LeadingDimension(), B.LeadingDimension());
 			}
 			else
 			{
 				LA_ASSUME(X.Size() == A.Rows());
 				LA_ASSUME(B.Size() == A.Rows());
-				host::kernel::FusedMultiplySolveScalar(X.Data(), B.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
-													   lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size());
+				host::kernel::FusedMultiplySolveScalar(X.Data(), B.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(),
+													   upperOverDiag.Data(), invDiag.Size());
 			}
 
 			return true;
@@ -250,20 +245,18 @@ namespace la
 				if constexpr (simd::LaneCount<RealT>() == 1)
 				{
 					for (std::size_t j = 0; j < X.Cols(); ++j)
-						host::kernel::FusedMultiplySolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), A.GetLowerDiagonal().Data(),
-															   A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(),
-															   upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension());
+						host::kernel::FusedMultiplySolveScalar(std::next(X.Data(), static_cast<std::ptrdiff_t>(j)), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
+															   lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.LeadingDimension());
 				}
 				else
-					host::kernel::FusedMultiplySolveRowWise(X.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
-															lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(),
-															X.LeadingDimension());
+					host::kernel::FusedMultiplySolveRowWise(X.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(),
+															upperOverDiag.Data(), invDiag.Size(), X.Cols(), X.Cols(), X.LeadingDimension());
 			}
 			else
 			{
 				LA_ASSUME(X.Size() == A.Rows());
-				host::kernel::FusedMultiplySolveScalar(X.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(),
-													   lower.Data(), invDiag.Data(), upperOverDiag.Data(), invDiag.Size());
+				host::kernel::FusedMultiplySolveScalar(X.Data(), A.GetLowerDiagonal().Data(), A.GetDiagonal().Data(), A.GetUpperDiagonal().Data(), lower.Data(), invDiag.Data(), upperOverDiag.Data(),
+													   invDiag.Size());
 			}
 
 			return true;
