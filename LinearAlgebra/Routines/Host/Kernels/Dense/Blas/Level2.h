@@ -259,7 +259,6 @@ namespace la::host::kernel
 											  const std::size_t runLength, const std::size_t count, const std::size_t leadingDimension) noexcept
 		{
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
-#if !SIMD_HAS_AVX512F
 			if (count >= 512u && runLength >= 8 * lanes)
 			{
 				if (la::IsEqual(beta, RealT { 0 }))
@@ -331,7 +330,6 @@ namespace la::host::kernel
 				}
 				return;
 			}
-#endif
 			std::size_t r = 0;
 			for (; r + 8 * lanes <= runLength; r += 8 * lanes)
 				GemvAxpyTile<8, 1>(y + r, A + r, x, alpha, beta, count, leadingDimension);

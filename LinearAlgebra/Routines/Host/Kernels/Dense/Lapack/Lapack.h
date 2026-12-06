@@ -175,7 +175,6 @@ namespace la::host::kernel
 			}
 		}
 
-#if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void PluGemmSubPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const RealT* const __restrict u12, const std::size_t rem,
 												const std::size_t jb, const std::size_t ld) noexcept
@@ -183,8 +182,9 @@ namespace la::host::kernel
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			constexpr std::size_t mc = 128;
 			constexpr std::size_t nbMax = 32;
+			constexpr std::size_t colTile = (simd::LaneCount<double>() >= 8) ? 8 : 4;
 			RealT packA[mc * nbMax];
-			RealT packB[4 * nbMax];
+			RealT packB[colTile * nbMax];
 
 			for (std::size_t rBlock = 0; rBlock < rem; rBlock += mc)
 			{
@@ -201,30 +201,29 @@ namespace la::host::kernel
 				}
 
 				std::size_t c = 0;
-				for (; c + 4 <= rem; c += 4)
+				for (; c + colTile <= rem; c += colTile)
 				{
-					const RealT* const uCols[4] = { u12 + c * ld, u12 + (c + 1) * ld, u12 + (c + 2) * ld, u12 + (c + 3) * ld };
 					for (std::size_t k = 0; k < jb; ++k)
 					{
-						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = uCols[decltype(ci)::value][k]; });
+						la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[colTile * k + decltype(ci)::value] = u12[(c + decltype(ci)::value) * ld + k]; });
 					}
 
 					std::size_t r = 0;
 					for (; r + 2 * lanes <= mLen; r += 2 * lanes)
 					{
-						simd::Pack<RealT> cAcc[2][4];
+						simd::Pack<RealT> cAcc[2][colTile];
 						la::For<2>(
 							[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 							{
-								la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+								la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							});
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const RealT* const aCol = packA + k * mLen + r;
-							const RealT* const bRow = packB + 4 * k;
+							const RealT* const bRow = packB + colTile * k;
 							const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 							const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
-							la::For<4>(
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
@@ -232,7 +231,7 @@ namespace la::host::kernel
 									cAcc[1][decltype(ci)::value] = simd::Fma(a1, b, cAcc[1][decltype(ci)::value]);
 								});
 						}
-						la::For<4>(
+						la::For<colTile>(
 							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -242,20 +241,20 @@ namespace la::host::kernel
 					}
 					for (; r + lanes <= mLen; r += lanes)
 					{
-						simd::Pack<RealT> cAcc[4];
-						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+						simd::Pack<RealT> cAcc[colTile];
+						la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
-							const RealT* const bRow = packB + 4 * k;
-							la::For<4>(
+							const RealT* const bRow = packB + colTile * k;
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 								});
 						}
-						la::For<4>(
+						la::For<colTile>(
 							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -264,11 +263,11 @@ namespace la::host::kernel
 					}
 					for (; r < mLen; ++r)
 					{
-						for (std::size_t cc = 0; cc < 4; ++cc)
+						for (std::size_t cc = 0; cc < colTile; ++cc)
 						{
 							RealT sum = RealT { 0 };
 							for (std::size_t k = 0; k < jb; ++k)
-								sum += packA[k * mLen + r] * packB[4 * k + cc];
+								sum += packA[k * mLen + r] * packB[colTile * k + cc];
 							a22[(c + cc) * ld + rBlock + r] -= sum;
 						}
 					}
@@ -364,18 +363,15 @@ namespace la::host::kernel
 				}
 			}
 		}
-#endif
 
 		template<std::floating_point RealT, typename PivotT>
 		LA_ALWAYS_INLINE constexpr void PluFactorWorker(RealT* const __restrict a, PivotT* const __restrict pivots, const std::size_t n, const std::size_t ld) noexcept
 		{
-#if !SIMD_HAS_AVX512F
 			if (!std::is_constant_evaluated() && n > 64u)
 			{
 				PluBlocked(a, pivots, n, ld);
 				return;
 			}
-#endif
 			for (std::size_t k = 0; k < n; ++k)
 			{
 				RealT* const ak = a + k * ld;
@@ -466,7 +462,6 @@ namespace la::host::kernel
 			}
 		}
 
-#if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void QrApplyBlockReflectorLeft(RealT* const __restrict a2, const RealT* const __restrict v, const RealT* const __restrict tMat,
 															const std::size_t mRem, const std::size_t nRem, const std::size_t jb, const std::size_t ld) noexcept
@@ -475,10 +470,11 @@ namespace la::host::kernel
 			constexpr std::size_t nbMax = 32;
 			constexpr std::size_t ncMax = 128;
 			constexpr std::size_t mc = 128;
+			constexpr std::size_t colTile = (simd::LaneCount<double>() >= 8) ? 8 : 4;
 			RealT wBuf[ncMax * nbMax];
 			RealT wtBuf[ncMax * nbMax];
 			RealT packA[mc * nbMax];
-			RealT packB[4 * nbMax];
+			RealT packB[colTile * nbMax];
 
 			for (std::size_t cBlock = 0; cBlock < nRem; cBlock += ncMax)
 			{
@@ -578,30 +574,30 @@ namespace la::host::kernel
 					}
 
 					std::size_t c = 0;
-					for (; c + 4 <= nc; c += 4)
+					for (; c + colTile <= nc; c += colTile)
 					{
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const RealT* const wtRow = wtBuf + k * nc + c;
-							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(ci)::value] = wtRow[decltype(ci)::value]; });
+							la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { packB[colTile * k + decltype(ci)::value] = wtRow[decltype(ci)::value]; });
 						}
 
 						std::size_t r = 0;
 						for (; r + 2 * lanes <= mLen; r += 2 * lanes)
 						{
-							simd::Pack<RealT> cAcc[2][4];
+							simd::Pack<RealT> cAcc[2][colTile];
 							la::For<2>(
 								[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 								{
-									la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+									la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 								});
 							for (std::size_t k = 0; k < jb; ++k)
 							{
 								const RealT* const aCol = packA + k * mLen + r;
-								const RealT* const bRow = packB + 4 * k;
+								const RealT* const bRow = packB + colTile * k;
 								const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 								const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
-								la::For<4>(
+								la::For<colTile>(
 									[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
@@ -609,7 +605,7 @@ namespace la::host::kernel
 										cAcc[1][decltype(ci)::value] = simd::Fma(a1, b, cAcc[1][decltype(ci)::value]);
 									});
 							}
-							la::For<4>(
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									RealT* const dst = a2Bot + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -619,20 +615,20 @@ namespace la::host::kernel
 						}
 						for (; r + lanes <= mLen; r += lanes)
 						{
-							simd::Pack<RealT> cAcc[4];
-							la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+							simd::Pack<RealT> cAcc[colTile];
+							la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							for (std::size_t k = 0; k < jb; ++k)
 							{
 								const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
-								const RealT* const bRow = packB + 4 * k;
-								la::For<4>(
+								const RealT* const bRow = packB + colTile * k;
+								la::For<colTile>(
 									[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 									{
 										const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 										cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 									});
 							}
-							la::For<4>(
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									RealT* const dst = a2Bot + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -641,11 +637,11 @@ namespace la::host::kernel
 						}
 						for (; r < mLen; ++r)
 						{
-							for (std::size_t cc = 0; cc < 4; ++cc)
+							for (std::size_t cc = 0; cc < colTile; ++cc)
 							{
 								RealT sum = RealT { 0 };
 								for (std::size_t k = 0; k < jb; ++k)
-									sum += packA[k * mLen + r] * packB[4 * k + cc];
+									sum += packA[k * mLen + r] * packB[colTile * k + cc];
 								a2Bot[(c + cc) * ld + rBlock + r] -= sum;
 							}
 						}
@@ -717,18 +713,15 @@ namespace la::host::kernel
 				}
 			}
 		}
-#endif
 
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void QrFactorWorker(RealT* const __restrict a, RealT* const __restrict tau, const std::size_t m, const std::size_t n, const std::size_t ld) noexcept
 		{
-#if !SIMD_HAS_AVX512F
 			if (std::min(m, n) > 64u)
 			{
 				QrFactorBlocked(a, tau, m, n, ld);
 				return;
 			}
-#endif
 			QrFactorUnblocked(a, tau, m, n, ld);
 		}
 
@@ -913,7 +906,6 @@ namespace la::host::kernel
 			return true;
 		}
 
-#if !SIMD_HAS_AVX512F
 		template<std::floating_point RealT>
 		LA_ALWAYS_INLINE void CholeskySyrkLowerPanel(RealT* const __restrict a22, const RealT* const __restrict l21, const std::size_t rem, const std::size_t jb,
 													   const std::size_t ld) noexcept
@@ -921,8 +913,9 @@ namespace la::host::kernel
 			constexpr std::size_t lanes = simd::LaneCount<RealT>();
 			constexpr std::size_t mc = 128;
 			constexpr std::size_t nbMax = 32;
+			constexpr std::size_t colTile = (simd::LaneCount<double>() >= 8) ? 8 : 4;
 			RealT packA[mc * nbMax];
-			RealT packB[4 * nbMax];
+			RealT packB[colTile * nbMax];
 
 			for (std::size_t rBlock = 0; rBlock < rem; rBlock += mc)
 			{
@@ -940,47 +933,47 @@ namespace la::host::kernel
 
 				const std::size_t rEnd = rBlock + mLen;
 				std::size_t c = 0;
-				for (; c + 4 <= rEnd; c += 4)
+				for (; c + colTile <= rEnd; c += colTile)
 				{
 					for (std::size_t k = 0; k < jb; ++k)
 					{
 						const RealT* const colK = l21 + k * ld + c;
-						la::For<4>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { packB[4 * k + decltype(idx)::value] = colK[decltype(idx)::value]; });
+						la::For<colTile>([&](const auto idx) LA_NOEXCEPT_ALWAYS_INLINE { packB[colTile * k + decltype(idx)::value] = colK[decltype(idx)::value]; });
 					}
 
 					const std::size_t rStart = (c > rBlock) ? (c - rBlock) : 0;
 					std::size_t r = rStart;
-					if (c >= rBlock && r + 4 <= mLen)
+					if (c >= rBlock && r + colTile <= mLen)
 					{
-						for (std::size_t cc = 0; cc < 4; ++cc)
+						for (std::size_t cc = 0; cc < colTile; ++cc)
 						{
 							RealT* const colC = a22 + (c + cc) * ld + c;
-							for (std::size_t rr = cc; rr < 4; ++rr)
+							for (std::size_t rr = cc; rr < colTile; ++rr)
 							{
 								RealT sum = RealT { 0 };
 								for (std::size_t k = 0; k < jb; ++k)
-									sum += packA[k * mLen + r + rr] * packB[4 * k + cc];
+									sum += packA[k * mLen + r + rr] * packB[colTile * k + cc];
 								colC[rr] -= sum;
 							}
 						}
-						r += 4;
+						r += colTile;
 					}
 
 					for (; r + 2 * lanes <= mLen; r += 2 * lanes)
 					{
-						simd::Pack<RealT> cAcc[2][4];
+						simd::Pack<RealT> cAcc[2][colTile];
 						la::For<2>(
 							[&](const auto ri) LA_NOEXCEPT_ALWAYS_INLINE
 							{
-								la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+								la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ri)::value][decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 							});
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const RealT* const aCol = packA + k * mLen + r;
-							const RealT* const bRow = packB + 4 * k;
+							const RealT* const bRow = packB + colTile * k;
 							const auto a0 = simd::LoadUnaligned<RealT>(aCol);
 							const auto a1 = simd::LoadUnaligned<RealT>(aCol + lanes);
-							la::For<4>(
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
@@ -988,7 +981,7 @@ namespace la::host::kernel
 									cAcc[1][decltype(ci)::value] = simd::Fma(a1, b, cAcc[1][decltype(ci)::value]);
 								});
 						}
-						la::For<4>(
+						la::For<colTile>(
 							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -998,20 +991,20 @@ namespace la::host::kernel
 					}
 					for (; r + lanes <= mLen; r += lanes)
 					{
-						simd::Pack<RealT> cAcc[4];
-						la::For<4>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
+						simd::Pack<RealT> cAcc[colTile];
+						la::For<colTile>([&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE { cAcc[decltype(ci)::value] = simd::Pack<RealT>::Zero(); });
 						for (std::size_t k = 0; k < jb; ++k)
 						{
 							const auto a0 = simd::LoadUnaligned<RealT>(packA + k * mLen + r);
-							const RealT* const bRow = packB + 4 * k;
-							la::For<4>(
+							const RealT* const bRow = packB + colTile * k;
+							la::For<colTile>(
 								[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 								{
 									const auto b = simd::Pack<RealT>::Broadcast(bRow[decltype(ci)::value]);
 									cAcc[decltype(ci)::value] = simd::Fma(a0, b, cAcc[decltype(ci)::value]);
 								});
 						}
-						la::For<4>(
+						la::For<colTile>(
 							[&](const auto ci) LA_NOEXCEPT_ALWAYS_INLINE
 							{
 								RealT* const dst = a22 + (c + decltype(ci)::value) * ld + rBlock + r;
@@ -1020,11 +1013,11 @@ namespace la::host::kernel
 					}
 					for (; r < mLen; ++r)
 					{
-						for (std::size_t cc = 0; cc < 4; ++cc)
+						for (std::size_t cc = 0; cc < colTile; ++cc)
 						{
 							RealT sum = RealT { 0 };
 							for (std::size_t k = 0; k < jb; ++k)
-								sum += packA[k * mLen + r] * packB[4 * k + cc];
+								sum += packA[k * mLen + r] * packB[colTile * k + cc];
 							a22[(c + cc) * ld + rBlock + r] -= sum;
 						}
 					}
@@ -1076,7 +1069,6 @@ namespace la::host::kernel
 			}
 			return true;
 		}
-#endif
 
 		template<TriangularMatrixType T, std::floating_point RealT>
 		[[nodiscard]] LA_ALWAYS_INLINE bool CholeskyFactorWorker(RealT* const __restrict a, const std::size_t n, const std::size_t ld) noexcept
@@ -1085,43 +1077,7 @@ namespace la::host::kernel
 			{
 				if (n <= 64u)
 					return CholeskyUnblockedLower(a, n, ld);
-#if !SIMD_HAS_AVX512F
 				return CholeskyBlockedLower(a, n, ld);
-#else
-				for (std::size_t k = 0; k < n; ++k)
-				{
-					RealT* const ak = a + k * ld;
-					if (ak[k] <= RealT { 0 } || !la::IsValid(ak[k]))
-						return false;
-					ak[k] = std::sqrt(ak[k]);
-
-					if (n - k - 1 > 0)
-					{
-						Scale(ak + k + 1, RealT { 1 } / ak[k], n - k - 1);
-						std::size_t j = k + 1;
-						for (; j + 3 < n; j += 4)
-						{
-							RealT* const aj0 = a + j * ld;
-							RealT* const aj1 = a + (j + 1) * ld;
-							RealT* const aj2 = a + (j + 2) * ld;
-							RealT* const aj3 = a + (j + 3) * ld;
-							CholeskyUpdate4Cols(aj0 + j, aj1 + j + 1, aj2 + j + 2, aj3 + j + 3, ak + j, -ak[j], -ak[j + 1], -ak[j + 2], -ak[j + 3], n - j);
-						}
-						for (; j + 1 < n; j += 2)
-						{
-							RealT* const aj0 = a + j * ld;
-							RealT* const aj1 = a + (j + 1) * ld;
-							CholeskyUpdate2Cols(aj0 + j, aj1 + j + 1, ak + j, -ak[j], -ak[j + 1], n - j);
-						}
-						if (j < n)
-						{
-							RealT* const aj = a + j * ld;
-							simd::Axpy(aj + j, ak + j, -ak[j], n - j);
-						}
-					}
-				}
-				return true;
-#endif
 			}
 			else
 			{

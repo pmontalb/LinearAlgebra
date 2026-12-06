@@ -55,6 +55,8 @@ namespace la::host::kernel
 						return simd::detail::HalfWidthDotProduct<RealT, 1>(x, y, count);
 					if (count < 32 * lanes)
 						return simd::DotProduct<RealT, 2>(x, y, count);
+					if (count > 64 * lanes)
+						return detail::DotProductLarge(x, y, count);
 					return simd::DotProduct<RealT, 4>(x, y, count);
 				}
 #endif
@@ -117,6 +119,8 @@ namespace la::host::kernel
 					return simd::detail::HalfWidthEuclideanNormSquared<RealT, 1>(x, count);
 				if (count < 32 * lanes)
 					return simd::EuclideanNormSquared<RealT, 2>(x, count);
+				if (count > 64 * lanes)
+					return detail::EuclideanNormSquaredLarge(x, count);
 				return simd::EuclideanNormSquared<RealT, 4>(x, count);
 			}
 #endif
@@ -245,6 +249,8 @@ namespace la::host::kernel
 				{
 					if (count < 4 * lanes)
 						return simd::detail::HalfWidthReduceAbsSum<RealT, 1>(x, count);
+					if (count > 64 * lanes)
+						return detail::ReduceAbsSumLarge(x, count);
 					return simd::ReduceAbsSum<RealT, 4>(x, count);
 				}
 #endif
@@ -412,8 +418,11 @@ namespace la::host::kernel
 						[&](const std::size_t i) LA_NOEXCEPT_ALWAYS_INLINE { simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(y + i)); },
 						[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
 						{
-							for (std::size_t j = 0; j < rem; ++j)
-								x[start + j] = alpha * y[start + j];
+							if constexpr (simd::LaneCount<double>() >= 8)
+								simd::StorePartial(x + start, pAlpha * simd::LoadPartial<RealT>(y + start, rem), rem);
+							else
+								for (std::size_t j = 0; j < rem; ++j)
+									x[start + j] = alpha * y[start + j];
 						});
 					return;
 				}
@@ -431,8 +440,11 @@ namespace la::host::kernel
 					{ simd::StoreUnaligned(x + i, simd::Fma(pAlpha, simd::LoadUnaligned<RealT>(y + i), pBeta * simd::LoadUnaligned<RealT>(x + i))); },
 					[&](const std::size_t start, const std::size_t rem) LA_NOEXCEPT_ALWAYS_INLINE
 					{
-						for (std::size_t j = 0; j < rem; ++j)
-							x[start + j] = beta * x[start + j] + alpha * y[start + j];
+						if constexpr (simd::LaneCount<double>() >= 8)
+							simd::StorePartial(x + start, simd::Fma(pAlpha, simd::LoadPartial<RealT>(y + start, rem), pBeta * simd::LoadPartial<RealT>(x + start, rem)), rem);
+						else
+							for (std::size_t j = 0; j < rem; ++j)
+								x[start + j] = beta * x[start + j] + alpha * y[start + j];
 					});
 				return;
 			}
@@ -563,8 +575,16 @@ namespace la::host::kernel
 
 				for (; i + lanes <= count; i += lanes)
 					simd::StoreUnaligned(x + i, pAlpha * simd::LoadUnaligned<RealT>(x + i));
-				for (; i < count; ++i)
-					x[i] *= alpha;
+				if constexpr (simd::LaneCount<double>() >= 8)
+				{
+					if (i < count)
+						simd::StorePartial(x + i, pAlpha * simd::LoadPartial<RealT>(x + i, count - i), count - i);
+				}
+				else
+				{
+					for (; i < count; ++i)
+						x[i] *= alpha;
+				}
 				return;
 			}
 		}

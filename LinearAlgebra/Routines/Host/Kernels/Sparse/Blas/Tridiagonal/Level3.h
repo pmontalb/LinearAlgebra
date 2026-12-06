@@ -446,7 +446,7 @@ namespace la::host::kernel
 				MultiplyRowWiseScalar<Add>(outX + j, X + j, lower, diag, upper, M, nCols - j, ldOut, ld);
 		}
 
-		inline constexpr std::size_t multiplyRowWiseTiles = 3;
+		inline constexpr std::size_t multiplyRowWiseTiles = (simd::LaneCount<double>() >= 8) ? 6 : 3;
 	}	 // namespace detail
 
 	template<std::floating_point RealT, std::size_t BlockSize>
