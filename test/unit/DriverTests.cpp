@@ -1077,8 +1077,8 @@ TEST(DriverTests, HostKernelSparseCsrSpMv)
 
 TEST(DriverTests, HostKernelSparseCsrSpMm)
 {
-	const std::vector<double> vals { 1.0, 2.0, 3.0, 4.0, 5.0 };
-	const std::vector<int> cols { 0, 1, 1, 0, 2 };
+	const std::vector<double> vals { 1.0, 2.0, 3.0, 4.0, 5.0, 0.0, 0.0, 0.0 };
+	const std::vector<int> cols { 0, 1, 1, 0, 2, 0, 0, 0 };
 	const std::vector<int> rows { 0, 2, 3, 5 };
 	std::vector<double> matOut(6, 1.0);
 	const std::vector<double> matIn { 1.0, 2.0, 3.0, 2.0, 1.0, 0.0 };
