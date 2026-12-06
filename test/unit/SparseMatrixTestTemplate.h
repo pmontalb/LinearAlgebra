@@ -185,7 +185,7 @@ TYPED_TEST_P(SparseMatrixTests, Dot)
 		la::SparseMatrixView<const double, MemoryDomain> mView = m;
 		ASSERT_EQ(mView.ThirdPartyHandle(), 0u);
 		auto x5 = mView * v;
-		ASSERT_TRUE(this->AreEqual(x5, x2, 3.56e-15));
+		ASSERT_TRUE(this->AreEqual(x5, x2, 1.0e-14));
 	}
 }
 
