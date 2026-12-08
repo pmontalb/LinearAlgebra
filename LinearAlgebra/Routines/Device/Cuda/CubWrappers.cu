@@ -95,7 +95,9 @@ namespace la::routines::cuda
 			template<typename T>
 			__host__ __device__ __forceinline__ T operator()(const T& a, const T& b) const
 			{
-				return CUB_MIN(Abs()(a), Abs()(b));
+				const T aa = Abs()(a);
+				const T bb = Abs()(b);
+				return (aa < bb) ? aa : bb;
 			}
 		};
 
@@ -104,7 +106,9 @@ namespace la::routines::cuda
 			template<typename T>
 			__host__ __device__ __forceinline__ T operator()(const T& a, const T& b) const
 			{
-				return CUB_MAX(Abs()(a), Abs()(b));
+				const T aa = Abs()(a);
+				const T bb = Abs()(b);
+				return (aa > bb) ? aa : bb;
 			}
 		};
 	}	 // namespace detail
