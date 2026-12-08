@@ -1,5 +1,5 @@
-#include "Lapack.h"
 #include "IgnoreWarning.h"
+#include "Lapack.h"
 #include "Routines/Device/Cuda/Detail.cuh"
 #include "Routines/Device/Cuda/DeviceManager.cuh"
 
@@ -9,9 +9,8 @@
 namespace la::routines::cuda
 {
 	template<typename RealT>
-	[[nodiscard]] bool SparseQrSolve(const RealT* const __restrict values, const int* const __restrict colIndices, const int* const __restrict rowPtr, const std::size_t nRows,
-									 const std::size_t nnz, const RealT* const __restrict b, const std::size_t nCols, const std::size_t ldB, RealT* const __restrict x,
-									 const std::size_t ldX) noexcept
+	[[nodiscard]] bool SparseQrSolve(const RealT* const __restrict values, const int* const __restrict colIndices, const int* const __restrict rowPtr, const std::size_t nRows, const std::size_t nnz,
+									 const RealT* const __restrict b, const std::size_t nCols, const std::size_t ldB, RealT* const __restrict x, const std::size_t ldX) noexcept
 	{
 		LA_ASSUME(values != nullptr);
 		LA_ASSUME(colIndices != nullptr);
@@ -39,13 +38,12 @@ namespace la::routines::cuda
 		cudssMatrix_t matA = nullptr;
 		cudssMatrix_t matB = nullptr;
 		cudssMatrix_t matX = nullptr;
-		const auto statusCreateA = cudssMatrixCreateCsr(&matA, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nnz),
-														const_cast<int*>(rowPtr), nullptr, const_cast<int*>(colIndices), const_cast<RealT*>(values),
-														CUDA_R_32I, CUDA_R_32I, valueType, CUDSS_MTYPE_GENERAL, CUDSS_MVIEW_FULL, CUDSS_BASE_ZERO);
-		const auto statusCreateB = cudssMatrixCreateDn(&matB, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nCols), static_cast<std::int64_t>(ldB),
-													   const_cast<RealT*>(b), valueType, CUDSS_LAYOUT_COL_MAJOR);
-		const auto statusCreateX = cudssMatrixCreateDn(&matX, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nCols), static_cast<std::int64_t>(ldX),
-													   x, valueType, CUDSS_LAYOUT_COL_MAJOR);
+		const auto statusCreateA =
+			cudssMatrixCreateCsr(&matA, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nnz), const_cast<int*>(rowPtr), nullptr,
+								 const_cast<int*>(colIndices), const_cast<RealT*>(values), CUDA_R_32I, CUDA_R_32I, valueType, CUDSS_MTYPE_GENERAL, CUDSS_MVIEW_FULL, CUDSS_BASE_ZERO);
+		const auto statusCreateB =
+			cudssMatrixCreateDn(&matB, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nCols), static_cast<std::int64_t>(ldB), const_cast<RealT*>(b), valueType, CUDSS_LAYOUT_COL_MAJOR);
+		const auto statusCreateX = cudssMatrixCreateDn(&matX, static_cast<std::int64_t>(nRows), static_cast<std::int64_t>(nCols), static_cast<std::int64_t>(ldX), x, valueType, CUDSS_LAYOUT_COL_MAJOR);
 
 		bool ok = (statusCreateA == CUDSS_STATUS_SUCCESS) && (statusCreateB == CUDSS_STATUS_SUCCESS) && (statusCreateX == CUDSS_STATUS_SUCCESS);
 		if (ok)
@@ -77,15 +75,15 @@ namespace la::routines::cuda
 			if constexpr (std::is_same_v<RealT, float>)
 			{
 				static constexpr auto tolerance = 1e-7f;
-				if (cusolverSpScsrlsvqr(handle, static_cast<int>(nRows), static_cast<int>(nnz), description, values, rowPtr, colIndices, b + j * ldB, tolerance, metisReordering,
-										x + j * ldX, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+				if (cusolverSpScsrlsvqr(handle, static_cast<int>(nRows), static_cast<int>(nnz), description, values, rowPtr, colIndices, b + j * ldB, tolerance, metisReordering, x + j * ldX,
+										&singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
 					return false;
 			}
 			else if constexpr (std::is_same_v<RealT, double>)
 			{
 				static constexpr auto tolerance = 1e-15;
-				if (cusolverSpDcsrlsvqr(handle, static_cast<int>(nRows), static_cast<int>(nnz), description, values, rowPtr, colIndices, b + j * ldB, tolerance, metisReordering,
-										x + j * ldX, &singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
+				if (cusolverSpDcsrlsvqr(handle, static_cast<int>(nRows), static_cast<int>(nnz), description, values, rowPtr, colIndices, b + j * ldB, tolerance, metisReordering, x + j * ldX,
+										&singularity) != cusolverStatus_t::CUSOLVER_STATUS_SUCCESS)
 					return false;
 			}
 			else
@@ -97,8 +95,8 @@ namespace la::routines::cuda
 		return device::cuda::CheckForErrors();
 	}
 
-	template bool SparseQrSolve(const float* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const std::size_t,
-								const float* const __restrict, const std::size_t, const std::size_t, float* const __restrict, const std::size_t) noexcept;
-	template bool SparseQrSolve(const double* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const std::size_t,
-								const double* const __restrict, const std::size_t, const std::size_t, double* const __restrict, const std::size_t) noexcept;
+	template bool SparseQrSolve(const float* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const std::size_t, const float* const __restrict,
+								const std::size_t, const std::size_t, float* const __restrict, const std::size_t) noexcept;
+	template bool SparseQrSolve(const double* const __restrict, const int* const __restrict, const int* const __restrict, const std::size_t, const std::size_t, const double* const __restrict,
+								const std::size_t, const std::size_t, double* const __restrict, const std::size_t) noexcept;
 }	 // namespace la::routines::cuda
