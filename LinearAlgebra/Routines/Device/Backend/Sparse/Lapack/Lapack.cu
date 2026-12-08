@@ -32,6 +32,8 @@ namespace la::routines::cuda
 				cudssConfigDestroy(solverConfig);
 			return false;
 		}
+		int irSteps = 2;
+		cudssConfigSet(solverConfig, CUDSS_CONFIG_IR_N_STEPS, &irSteps, sizeof(irSteps));
 
 		const cudaDataType_t valueType = std::is_same_v<RealT, float> ? CUDA_R_32F : CUDA_R_64F;
 		cudssMatrix_t matA = nullptr;
