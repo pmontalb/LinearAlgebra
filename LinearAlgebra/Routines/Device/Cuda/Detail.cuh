@@ -6,7 +6,11 @@
 #include <array>
 #include <cublas_v2.h>
 #include <cusolverDn.h>
-#include <cusolverSp.h>
+#if defined(CUDA_HAS_CUDSS) && CUDA_HAS_CUDSS
+	#include <cudss.h>
+#else
+	#include <cusolverSp.h>
+#endif
 #include <cusparse_v2.h>
 
 namespace la::routines::cuda
@@ -18,7 +22,11 @@ namespace la::routines::cuda
 	{
 		const cublasHandle_t& CublasHandle();
 		const cusolverDnHandle_t& CusolverDenseHandle();
+#if defined(CUDA_HAS_CUDSS) && CUDA_HAS_CUDSS
+		const cudssHandle_t& CudssHandle();
+#else
 		const cusolverSpHandle_t& CusolverSparseHandle();
+#endif
 		const cusparseHandle_t& CusparseHandle();
 		const cusparseMatDescr_t& CsrMatrixDescription();
 

@@ -213,7 +213,7 @@ namespace la
 			if constexpr (OnHost<DomainT::DomainValue>())
 				la::host::kernel::SparseAxpy(ret.Data(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1));
 			else
-				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), ret.Size(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1)));
+				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), lhs.ValuesData(), lhs.IndicesData(), lhs.NonZeroes(), ScalarType(1)));
 		}
 		return ret;
 	}

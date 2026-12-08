@@ -1,4 +1,5 @@
 #include "Detail.cuh"
+#include "IgnoreWarning.h"
 
 namespace la::routines::cuda::detail
 {
@@ -24,17 +25,34 @@ namespace la::routines::cuda::detail
 			}
 			return cusolverDenseHandle;
 		}
+#if defined(CUDA_HAS_CUDSS) && CUDA_HAS_CUDSS
+		const cudssHandle_t& CudssHandle()
+		{
+			static bool hasBeenInitialised = false;
+			static cudssHandle_t cudssHandle;
+			if (!hasBeenInitialised)
+			{
+				cudssCreate(&cudssHandle);
+				hasBeenInitialised = true;
+			}
+			return cudssHandle;
+		}
+#else
 		const cusolverSpHandle_t& CusolverSparseHandle()
 		{
 			static bool hasBeenInitialised = false;
 			static cusolverSpHandle_t cusolverSparseHandle;
 			if (!hasBeenInitialised)
 			{
+				IGNORE_WARNING_PUSH()
+				IGNORE_WARNING("-Wdeprecated-declarations")
 				cusolverSpCreate(&cusolverSparseHandle);
+				IGNORE_WARNING_POP()
 				hasBeenInitialised = true;
 			}
 			return cusolverSparseHandle;
 		}
+#endif
 
 		const cusparseHandle_t& CusparseHandle()
 		{

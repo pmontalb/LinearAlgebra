@@ -9,12 +9,12 @@
 namespace la::routines::cuda
 {
 	template<typename RealT>
-	[[nodiscard]] bool SparseAddEqual(RealT* const __restrict z, const std::size_t sizeZ, const RealT* const __restrict xValues, const int* const __restrict xIndices,
+	[[nodiscard]] bool SparseAddEqual(RealT* const __restrict z, const RealT* const __restrict xValues, const int* const __restrict xIndices,
 									  const std::size_t nnz, const RealT alpha) noexcept;
 
-	extern template bool SparseAddEqual(float* const __restrict, const std::size_t, const float* const __restrict, const int* const __restrict, const std::size_t,
+	extern template bool SparseAddEqual(float* const __restrict, const float* const __restrict, const int* const __restrict, const std::size_t,
 										const float) noexcept;
-	extern template bool SparseAddEqual(double* const __restrict, const std::size_t, const double* const __restrict, const int* const __restrict, const std::size_t,
+	extern template bool SparseAddEqual(double* const __restrict, const double* const __restrict, const int* const __restrict, const std::size_t,
 										const double) noexcept;
 }	 // namespace la::routines::cuda
 
@@ -23,7 +23,7 @@ namespace la::routines::cuda
 namespace la::routines::cuda
 {
 	template<typename RealT>
-	[[nodiscard]] inline bool SparseAddEqual(RealT* const __restrict, const std::size_t, const RealT* const __restrict, const int* const __restrict, const std::size_t,
+	[[nodiscard]] inline bool SparseAddEqual(RealT* const __restrict, const RealT* const __restrict, const int* const __restrict, const std::size_t,
 											 const RealT) noexcept
 	{
 		LA_FAIL();
@@ -54,7 +54,7 @@ namespace la::device::cblas
 			return;
 		if constexpr (ZType::DomainValue == MemoryDomain::Device)
 		{
-			if (!la::routines::cuda::SparseAddEqual(z.Data(), z.Size(), x.Values().Data(), x.Indices().Data(), x.NonZeroes(), alpha))
+			if (!la::routines::cuda::SparseAddEqual(z.Data(), x.Values().Data(), x.Indices().Data(), x.NonZeroes(), alpha))
 				std::abort();	 // LCOV_EXCL_LINE
 		}
 		else

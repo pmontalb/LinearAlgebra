@@ -60,7 +60,7 @@ namespace la
 			if constexpr (OnHost<DomainT>())
 				la::host::kernel::SparseAxpy(ret.Data(), ValuesData(), IndicesData(), NonZeroes(), alpha);
 			else
-				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), ret.Size(), ValuesData(), IndicesData(), NonZeroes(), alpha));
+				LA_CUDA_CHECK(la::routines::cuda::SparseAddEqual(ret.Data(), ValuesData(), IndicesData(), NonZeroes(), alpha));
 		}
 		return ret;
 	}
