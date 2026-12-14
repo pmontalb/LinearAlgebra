@@ -6,7 +6,7 @@ A modern **C++20** templated dense, sparse, and tridiagonal linear algebra libra
 
 ## Highlights
 
-- **Unified Host & Device API** — Write generic code parameterized on `la::Provider` (`Mkl`, `OpenBlas`, `Aocl`, `BlasLapack`, `cuBlas`) with compile-time host/device safety (`la::OnHost<P>()`, `la::OnDevice<P>()`). Element-wise host indexing (`v[i]`, `A(i, j)`) is compile-time disabled on device containers to prevent accidental GPU pointer dereferences.
+- **Unified Host & Device API** — Write generic code parameterized on `la::MemoryDomain` (`Host`, `Device`) with compile-time host/device safety (`la::OnHost<DomainT>()`, `la::OnDevice<DomainT>()`). Element-wise host indexing (`v[i]`, `A(i, j)`) is compile-time disabled on device containers to prevent accidental GPU pointer dereferences.
 - **Static & Dynamic Containers with SIMD Padding** — Compile-time fixed-size containers (`la::Vector<double, P, N>`, `la::ColumnWiseMatrix<double, P, R, C>`) use 64-byte-aligned inline stack storage (`std::array`); dynamic containers use aligned heap/device storage with automatic SIMD padding.
 - **Zero-Copy Strided Views** — Non-owning `VectorView`, `MatrixView`, `TensorView`, `SparseVectorView`, `SparseMatrixView`, and `SparseTensorView` support `SubVector`, `SubMatrix`, `Row`, `Column`, `Slice`, `Fiber*`, and `TransposeView` without allocations.
 - **Hybrid SIMD Kernels + Vendor Backends** — Custom AVX2/AVX-512/NEON SIMD kernels (via `Simd`) beat MKL/OpenBLAS/Eigen on small-to-medium workloads while seamlessly dispatching large operations to Intel oneAPI MKL, OpenBLAS, AMD AOCL, or NVIDIA cuBLAS/cuSPARSE/cuSOLVER.
@@ -37,15 +37,15 @@ A modern **C++20** templated dense, sparse, and tridiagonal linear algebra libra
 
 ## Supported Backends
 
-| Provider (`la::Provider`) | Target | Backend Libraries | CMake Option |
+| Memory Domain (`la::MemoryDomain`) | Target | Backend Libraries | CMake Option |
 | :--- | :---: | :--- | :--- |
-| `la::Provider::Mkl` | CPU | Intel oneAPI MKL (BLAS, LAPACK, PARDISO) | `-DLA_USE_MKL=ON` (default) |
-| `la::Provider::OpenBlas` | CPU | OpenBLAS + LAPACKE | `-DLA_USE_OPENBLAS=ON` |
-| `la::Provider::Aocl` | CPU | AMD AOCL (BLIS + libFLAME) | `-DLA_USE_AOCL=ON` |
-| `la::Provider::BlasLapack` | CPU | Generic CBLAS / LAPACKE + built-in SIMD kernels | — |
-| `la::Provider::cuBlas` | GPU | NVIDIA CUDA (cuBLAS, cuSPARSE, cuSOLVER, cuRAND, CUB) | `-DLA_USE_CUDA=ON` (default) |
+| `la::MemoryDomain::Host` | CPU | Intel oneAPI MKL (BLAS, LAPACK, PARDISO) | `-DLA_USE_MKL=ON` (default) |
+| `la::MemoryDomain::Host` | CPU | OpenBLAS + LAPACKE | `-DLA_USE_OPENBLAS=ON` |
+| `la::MemoryDomain::Host` | CPU | AMD AOCL (BLIS + libFLAME) | `-DLA_USE_AOCL=ON` |
+| `la::MemoryDomain::Host` | CPU | Generic CBLAS / LAPACKE + built-in SIMD kernels | — |
+| `la::MemoryDomain::Device` | GPU | NVIDIA CUDA (cuBLAS, cuSPARSE, cuSOLVER, cuRAND, CUB, cuDSS) | `-DLA_USE_CUDA=ON` (default) |
 
-> **Tip — Provider-free aliases:** You don't need to spell out `la::Provider` on every container or view. Use the `la::host::*` (alias `la::cpu::*`) and `la::device::*` (alias `la::gpu::*`) namespaces instead — e.g. `la::host::Vector<double>`, `la::cpu::Matrix<double>`, `la::device::SparseMatrix<double>`, or `la::gpu::Cube<float>`. They automatically select the active CPU/GPU backend (`defaultHostProvider` / `defaultDeviceProvider`, with `la::device` / `la::gpu` falling back to host when CUDA is disabled), and solvers deduce the element type, extents, and provider automatically via CTAD (e.g. `la::CholeskySolver chol(A);`, `la::PluSolver plu(A);`).
+> **Tip — Domain-free aliases:** You don't need to spell out `la::MemoryDomain` on every container or view. Use the `la::host::*` (alias `la::cpu::*`) and `la::device::*` (alias `la::gpu::*`) namespaces instead — e.g. `la::host::Vector<double>`, `la::cpu::Matrix<double>`, `la::device::SparseMatrix<double>`, or `la::gpu::Cube<float>`. They automatically select `la::MemoryDomain::Host` or `la::MemoryDomain::Device` (`defaultHostDomain` / `defaultDeviceDomain`, with `la::device` / `la::gpu` falling back to host when CUDA is disabled), and solvers deduce the element type, extents, and domain automatically via CTAD (e.g. `la::CholeskySolver chol(A);`, `la::PluSolver plu(A);`).
 
 ---
 
@@ -53,17 +53,17 @@ A modern **C++20** templated dense, sparse, and tridiagonal linear algebra libra
 
 ### Dense (`#include "Dense/Dense.h"` or `#include "LinearAlgebra.h"`)
 
-- **1D:** `la::Vector<T, Provider, Size = Dynamic>`, `la::VectorView<T, Provider, Size, Stride>`
-- **2D:** `la::Matrix<T, Provider>` (alias for `la::ColumnWiseMatrix`), `la::ColumnWiseMatrix<T, Provider, Rows, Cols>`, `la::RowWiseMatrix<T, Provider, Rows, Cols>`, `la::DenseMatrixView<...>`
-- **3D:** `la::Cube<T, Provider>` (alias for `la::Tensor<T, Provider, TensorLayout::RowColSlice>`), `la::Tensor<T, Provider, Layout>` supporting all 6 memory layouts (`RowColSlice`, `ColRowSlice`, `RowSliceCol`, `ColSliceRow`, `SliceRowCol`, `SliceColRow`), and `la::TensorView<...>`
+- **1D:** `la::Vector<T, DomainT, Size = Dynamic>`, `la::VectorView<T, DomainT, Size, Stride>`
+- **2D:** `la::Matrix<T, DomainT>` (alias for `la::ColumnWiseMatrix`), `la::ColumnWiseMatrix<T, DomainT, Rows, Cols>`, `la::RowWiseMatrix<T, DomainT, Rows, Cols>`, `la::DenseMatrixView<...>`
+- **3D:** `la::Cube<T, DomainT>` (alias for `la::Tensor<T, DomainT, TensorLayout::RowColSlice>`), `la::Tensor<T, DomainT, Layout>` supporting all 6 memory layouts (`RowColSlice`, `ColRowSlice`, `RowSliceCol`, `ColSliceRow`, `SliceRowCol`, `SliceColRow`), and `la::TensorView<...>`
 - **Operations:** Level 1/2/3 BLAS (`Dot`, `EuclideanNorm`, `AbsoluteSum`, `Scale`, `ScaledMultiplyAdd`, `Multiply`, `BatchedMultiply`, `KroneckerProduct`, `HadamardProduct`), reductions (`Sum`, `Minimum`, `Maximum`, `AbsoluteMinimum`, `AbsoluteMaximum`), initializers (`Eye`, `LinSpace`, `RandomUniform`, `RandomGaussian`, `RandomShuffle`).
 
 ### Sparse & Tridiagonal (`#include "Sparse/Sparse.h"` or `#include "LinearAlgebra.h"`)
 
-- **Sparse Vector:** `la::SparseVector<T, Provider>`, `la::SparseVectorView<T, Provider>`
-- **Sparse Matrix:** `la::SparseMatrix<T, Provider, SparseFormat::CSR | CSC>`, `la::SparseMatrixView<...>` (automatic triple sorting & duplicate merging, `ToCsc()` / `ToCsr()`, SpMV, SpMM)
-- **Sparse Tensor:** `la::SparseTensor<T, Provider>`, `la::SparseTensorView<T, Provider>` (batched CSR SpMV / SpMM)
-- **Tridiagonal:** `la::TridiagonalMatrix<T, Provider>`, `la::StridedTridiagonalMatrices<T, Provider>`, `la::InterleavedTridiagonalMatrices<T, Provider>`
+- **Sparse Vector:** `la::SparseVector<T, DomainT>`, `la::SparseVectorView<T, DomainT>`
+- **Sparse Matrix:** `la::SparseMatrix<T, DomainT, SparseFormat::CSR | CSC>`, `la::SparseMatrixView<...>` (automatic triple sorting & duplicate merging, `ToCsc()` / `ToCsr()`, SpMV, SpMM)
+- **Sparse Tensor:** `la::SparseTensor<T, DomainT>`, `la::SparseTensorView<T, DomainT>` (batched CSR SpMV / SpMM)
+- **Tridiagonal:** `la::TridiagonalMatrix<T, DomainT>`, `la::StridedTridiagonalMatrices<T, DomainT>`, `la::InterleavedTridiagonalMatrices<T, DomainT>`
 
 ---
 
@@ -80,10 +80,10 @@ A modern **C++20** templated dense, sparse, and tridiagonal linear algebra libra
 | **Dense Direct** | `la::LinearEquationSolver` | High-level solver facade selectable by `LinearSystemSolverType` |
 | **Sparse Iterative** | `la::sparse::CgSolver` | Jacobi-preconditioned Conjugate Gradient (SPD CSR) |
 | **Sparse Iterative** | `la::sparse::BiCgStabSolver` | Jacobi-preconditioned BiCGSTAB (general non-symmetric CSR) |
-| **Sparse Direct** | `la::PardisoLuSparseSolver` | Intel oneAPI MKL PARDISO direct sparse LU (`Provider::Mkl`) |
-| **Sparse Direct** | `la::QrSparseSolver` | NVIDIA cuSOLVER sparse QR (`Provider::cuBlas`) |
+| **Sparse Direct** | `la::PardisoLuSparseSolver` | Intel oneAPI MKL PARDISO direct sparse LU (`MemoryDomain::Host`) |
+| **Sparse Direct** | `la::QrSparseSolver` | NVIDIA cuSOLVER sparse QR (`MemoryDomain::Device`) |
 | **Tridiagonal** | `la::TridiagonalSolver` | Thomas algorithm / LAPACK `gttrf`+`gttrs` |
-| **Tridiagonal** | `la::BatchedTridiagonalSolver` | Batched GPU tridiagonal solver (`Provider::cuBlas`) |
+| **Tridiagonal** | `la::BatchedTridiagonalSolver` | Batched GPU tridiagonal solver (`MemoryDomain::Device`) |
 
 ---
 
@@ -98,22 +98,22 @@ Include the umbrella header in your code:
 ### 1. Dense Vectors, Matrices & Views
 
 ```cpp
-constexpr auto P = la::Provider::Mkl; // or la::Provider::OpenBlas
+constexpr auto D = la::MemoryDomain::Host; // or la::MemoryDomain::Device
 
 // Dynamic-extent containers
-la::Vector<double, P> x = la::LinSpace<double, P>(1.0, 4.0, 4);
-la::Vector<double, P> y(4, 2.0);
+la::Vector<double, D> x = la::LinSpace<double, D>(1.0, 4.0, 4);
+la::Vector<double, D> y(4, 2.0);
 const double dotProd = la::Dot(x, y);
 const double norm2 = la::EuclideanNorm(x);
 
 // Compile-time static-extent containers (inline 64B-aligned stack storage)
-la::Vector<double, P, 4> sx(4, 1.5);
-la::ColumnWiseMatrix<double, P, 4, 4> sA(4, 4, 0.0);
+la::Vector<double, D, 4> sx(4, 1.5);
+la::ColumnWiseMatrix<double, D, 4, 4> sA(4, 4, 0.0);
 for (std::size_t i = 0; i < 4; ++i)
     sA(i, i) = 1.0;
 
 // Zero-copy views & slicing
-la::Matrix<double, P> A = la::LinSpace<double, P>(1.0, 16.0, 4, 4);
+la::Matrix<double, D> A = la::LinSpace<double, D>(1.0, 16.0, 4, 4);
 auto sub = A.SubMatrix(1, 2, 1, 2);   // 2x2 non-owning view starting at (1, 1)
 sub.Scale(2.0);                       // mutates A in-place
 auto col0 = A.Column(0);              // contiguous column VectorView
@@ -124,56 +124,56 @@ const auto At = A.TransposeView();    // zero-copy transposed view
 ### 2. Dense Linear Solvers
 
 ```cpp
-constexpr auto P = la::Provider::Mkl;
+constexpr auto D = la::MemoryDomain::Host;
 
-la::Matrix<double, P> A(3, 3);
+la::Matrix<double, D> A(3, 3);
 A(0, 0) = 4.0; A(0, 1) = 1.0; A(0, 2) = 0.0;
 A(1, 0) = 1.0; A(1, 1) = 3.0; A(1, 2) = 1.0;
 A(2, 0) = 0.0; A(2, 1) = 1.0; A(2, 2) = 2.0;
 
-la::Matrix<double, P> b(3, 1);
+la::Matrix<double, D> b(3, 1);
 b(0, 0) = 5.0; b(1, 0) = 5.0; b(2, 0) = 3.0;
 
 // Cholesky (SPD)
-la::CholeskySolver<la::Dynamic, double, P> chol(A);
-la::Matrix<double, P> x(3, 1);
+la::CholeskySolver<la::Dynamic, double, D> chol(A);
+la::Matrix<double, D> x(3, 1);
 if (chol.Solve(x, b))
 {
     // x == [1, 1, 1]^T
 }
 
 // PLU, QR, and SVD follow the same pattern
-la::PluSolver<la::Dynamic, double, P> plu(A);
-la::QrSolver<la::Dynamic, double, P> qr(A);
-la::SvdSolver<la::Dynamic, la::Dynamic, double, P> svd(A);
+la::PluSolver<la::Dynamic, double, D> plu(A);
+la::QrSolver<la::Dynamic, double, D> qr(A);
+la::SvdSolver<la::Dynamic, la::Dynamic, double, D> svd(A);
 ```
 
 ### 3. CPU & GPU Portability
 
-The same templated algorithm runs unchanged on CPU (`Mkl` / `OpenBlas`) or GPU (`cuBlas`):
+The same templated algorithm runs unchanged on CPU (`MemoryDomain::Host`) or GPU (`MemoryDomain::Device`):
 
 ```cpp
-template<la::Provider P>
+template<la::MemoryDomain DomainT>
 double SolveAndCheck()
 {
-    la::Matrix<double, P> A(4, 4);
+    la::Matrix<double, DomainT> A(4, 4);
     A.Eye();
     A.Scale(2.0);
 
-    la::Vector<double, P> x(4, 3.0);
+    la::Vector<double, DomainT> x(4, 3.0);
     const auto y = A * x;             // GEMV on CPU or cuBLAS on GPU
     return la::EuclideanNorm(y);      // downloads scalar result transparently
 }
 
-const double cpuNorm = SolveAndCheck<la::Provider::Mkl>();
-const double gpuNorm = SolveAndCheck<la::Provider::cuBlas>();
+const double cpuNorm = SolveAndCheck<la::MemoryDomain::Host>();
+const double gpuNorm = SolveAndCheck<la::MemoryDomain::Device>();
 ```
 
 ### 4. Sparse Matrices & Solvers
 
 ```cpp
-constexpr auto P = la::Provider::Mkl;
-using Sm = la::SparseMatrix<double, P, la::SparseFormat::CSR>;
+constexpr auto D = la::MemoryDomain::Host;
+using Sm = la::SparseMatrix<double, D, la::SparseFormat::CSR>;
 
 // Construct from (row, col, value) triples (automatically sorted & merged)
 std::vector<Sm::SparseKeyValueTriple> triples {
@@ -182,19 +182,19 @@ std::vector<Sm::SparseKeyValueTriple> triples {
     { 2, 1, -1.0 }, { 2, 2, 4.0 }
 };
 const Sm A(triples, 3, 3);
-const la::Vector<double, P> b(std::vector<double> { 3.0, 2.0, 3.0 });
+const la::Vector<double, D> b(std::vector<double> { 3.0, 2.0, 3.0 });
 
 // Iterative Conjugate Gradient (SPD)
-la::sparse::CgSolver<double, P> cg(A, /*maxIterations=*/100, /*tolerance=*/1e-12);
-la::Vector<double, P> x(3, 0.0);
+la::sparse::CgSolver<double, D> cg(A, /*maxIterations=*/100, /*tolerance=*/1e-12);
+la::Vector<double, D> x(3, 0.0);
 cg.Solve(x, b);
 
 // Iterative BiCGSTAB (general non-symmetric)
-la::sparse::BiCgStabSolver<double, P> bicg(A, 100, 1e-12);
+la::sparse::BiCgStabSolver<double, D> bicg(A, 100, 1e-12);
 bicg.Solve(x, b);
 
 // Direct sparse LU via Intel MKL PARDISO
-la::PardisoLuSparseSolver<double, P> pardiso;
+la::PardisoLuSparseSolver<double, D> pardiso;
 pardiso.Precompute(A);
 const auto sol = pardiso.Solve(b.AsMatrix());
 ```
@@ -202,8 +202,8 @@ const auto sol = pardiso.Solve(b.AsMatrix());
 ### 5. Tridiagonal Systems
 
 ```cpp
-constexpr auto P = la::Provider::Mkl;
-using Tdm = la::TridiagonalMatrix<double, P>;
+constexpr auto D = la::MemoryDomain::Host;
+using Tdm = la::TridiagonalMatrix<double, D>;
 
 // Rows are { lower, diagonal, upper }
 const Tdm T({
@@ -212,10 +212,10 @@ const Tdm T({
     { -1.0, 4.0,  0.0 }
 });
 
-la::Matrix<double, P> rhs(3, 1);
+la::Matrix<double, D> rhs(3, 1);
 rhs(0, 0) = 3.0; rhs(1, 0) = 2.0; rhs(2, 0) = 3.0;
 
-la::TridiagonalSolver<double, P> solver;
+la::TridiagonalSolver<double, D> solver;
 solver.Precompute(T);
 const auto x = solver.Solve(rhs); // x == [1, 1, 1]^T
 ```
@@ -223,10 +223,10 @@ const auto x = solver.Solve(rhs); // x == [1, 1, 1]^T
 ### 6. 3D Tensors & Batched Operations
 
 ```cpp
-constexpr auto P = la::Provider::Mkl; // or la::Provider::cuBlas
+constexpr auto D = la::MemoryDomain::Host; // or la::MemoryDomain::Device
 
-la::Cube<double, P> A(4, 4, 8, 1.0); // 8 slices of 4x4 matrices
-la::Cube<double, P> B(4, 4, 8, 2.0);
+la::Cube<double, D> A(4, 4, 8, 1.0); // 8 slices of 4x4 matrices
+la::Cube<double, D> B(4, 4, 8, 2.0);
 
 const auto C = A.BatchedMultiply(B); // C[k] = A[k] * B[k] for k = 0..7
 const auto sum = C.SliceWiseSum();   // 4x4 matrix = sum_k C[k]
@@ -235,12 +235,12 @@ const auto sum = C.SliceWiseSum();   // 4x4 matrix = sum_k C[k]
 ### 7. NumPy Serialization
 
 ```cpp
-constexpr auto P = la::Provider::Mkl;
+constexpr auto D = la::MemoryDomain::Host;
 
-la::Matrix<double, P> A = la::LinSpace<double, P>(0.0, 11.0, 3, 4);
+la::Matrix<double, D> A = la::LinSpace<double, D>(0.0, 11.0, 3, 4);
 A.ToBinaryFile("matrix.npy");
 
-la::Matrix<double, P> loaded;
+la::Matrix<double, D> loaded;
 loaded.FromBinaryFile("matrix.npy");
 ```
 

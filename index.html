@@ -78,7 +78,7 @@
       <div class="grid-2">
         <div class="feature-card">
           <h3>Unified Host &amp; Device API</h3>
-          <p>Parameterized on la::Provider (Mkl, OpenBlas, Aocl, BlasLapack, cuBlas) with compile-time la::OnHost&lt;P&gt;() and la::OnDevice&lt;P&gt;() dispatch.</p>
+          <p>Parameterized on la::MemoryDomain (Host, Device) with compile-time la::OnHost&lt;D&gt;() and la::OnDevice&lt;D&gt;() dispatch, plus la::host::* and la::device::* aliases.</p>
         </div>
         <div class="feature-card">
           <h3>Dense, Sparse &amp; Tridiagonal</h3>
